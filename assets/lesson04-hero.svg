@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h4bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <filter id="h4ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h4bg)"/>
+  <text x="60" y="50" fill="#0f5a9e" font-size="21" font-weight="bold">第 4 课 · 模拟世界：ADC 与电位器</text>
+
+  <!-- ===== Blue Pill ===== -->
+  <g transform="translate(200 200)" filter="url(#h4ds)">
+    <rect x="-150" y="-75" width="300" height="150" rx="11" fill="#12608f" stroke="#0b3d5c" stroke-width="4"/>
+    <rect x="-136" y="-68" width="272" height="14" rx="4" fill="#f5b041"/>
+    <rect x="-136" y="54" width="272" height="14" rx="4" fill="#f5b041"/>
+    <rect x="-172" y="-21" width="50" height="42" rx="5" fill="#c9ccd1" stroke="#8a9099" stroke-width="3"/>
+    <rect x="-60" y="-34" width="88" height="84" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="-53" y="-27" width="74" height="74" rx="3" fill="#1c1c22" stroke="#000000" stroke-width="1.5"/>
+    <circle cx="-43" cy="-17" r="3.6" fill="#c9ccd1"/>
+    <text x="-16" y="2" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">STM32</text>
+    <text x="-16" y="20" fill="#8b95a1" font-size="9.5" text-anchor="middle">F103C8T6</text>
+    <rect x="56" y="30" width="42" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="104" y="30" width="42" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <text x="77" y="47" fill="#556" font-size="8.5" text-anchor="middle">BOOT0</text>
+    <text x="125" y="47" fill="#556" font-size="8.5" text-anchor="middle">BOOT1</text>
+    <text x="-136" y="44" fill="#ffffff" font-size="15" font-weight="bold">Blue Pill</text>
+    <rect x="136" y="-50" width="14" height="14" fill="#f5b041"/>
+    <rect x="136" y="-8" width="14" height="14" fill="#f5b041"/>
+    <rect x="136" y="34" width="14" height="14" fill="#2c3e50" stroke="#f5b041" stroke-width="1.5"/>
+    <text x="130" y="-39" fill="#2ecc71" font-size="11" font-weight="bold" text-anchor="end">PA0</text>
+    <text x="130" y="3" fill="#ff8787" font-size="11" font-weight="bold" text-anchor="end">3V3</text>
+    <text x="130" y="45" fill="#dce9f2" font-size="11" font-weight="bold" text-anchor="end">GND</text>
+  </g>
+
+  <!-- 电位器三线：3V3 → 本体上端；PA0 ← 中间抽头；GND → 本体下端 -->
+  <path d="M350 157 H400 V120 H475 V150" fill="none" stroke="#e74c3c" stroke-width="3.5"/>
+  <path d="M350 193 H410 V200 H445" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <path d="M350 233 H380 V280 H475 V250" fill="none" stroke="#2c3e50" stroke-width="3.5"/>
+  <circle cx="350" cy="157" r="5" fill="#e74c3c"/>
+  <circle cx="350" cy="193" r="5" fill="#2980b9"/>
+  <circle cx="350" cy="233" r="5" fill="#2c3e50"/>
+
+  <!-- 电位器本体 10kΩ -->
+  <rect x="460" y="150" width="30" height="100" rx="6" fill="#f0e2c4" stroke="#b98a2f" stroke-width="2.5"/>
+  <rect x="464" y="158" width="5" height="84" fill="#8b5a2b"/>
+  <rect x="473" y="158" width="5" height="84" fill="#c0392b"/>
+  <rect x="482" y="158" width="5" height="84" fill="#c0392b"/>
+  <path d="M445 200 H466" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <path d="M464 193 L478 200 L464 207 Z" fill="#46525e"/>
+  <text x="502" y="205" fill="#8a6b1f" font-size="12" font-weight="bold">10kΩ 电位器</text>
+  <text x="502" y="222" fill="#6b7280" font-size="11">拧旋钮 = 改变抽头位置</text>
+
+  <!-- 徽章 -->
+  <rect x="410" y="62" width="200" height="36" rx="18" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="2.5"/>
+  <text x="510" y="86" fill="#0b6e4f" font-size="12.5" font-weight="bold" text-anchor="middle">PA0 = ADC1_IN0 · 12 位</text>
+  <text x="60" y="396" fill="#6b7280" font-size="12">电位器 = 两颗电阻串起来的分压器：抽头电压随旋钮位置 0 → 3.3V 连续变化</text>
+
+  <!-- ===== 右上：串口绘图器 ===== -->
+  <g transform="translate(610 60)" filter="url(#h4ds)">
+    <rect width="550" height="240" rx="12" fill="#14212b" stroke="#0b1620" stroke-width="3"/>
+    <rect width="550" height="40" rx="12" fill="#1e2f3d"/>
+    <rect y="28" width="550" height="12" fill="#1e2f3d"/>
+    <circle cx="22" cy="20" r="6.5" fill="#e74c3c"/>
+    <circle cx="44" cy="20" r="6.5" fill="#f1c40f"/>
+    <circle cx="66" cy="20" r="6.5" fill="#2ecc71"/>
+    <text x="275" y="25" fill="#9fb6c4" font-size="14" text-anchor="middle">串口绘图器 · raw（0–4095）</text>
+    <g stroke="#2a3140" stroke-width="1">
+      <line x1="60" y1="70" x2="520" y2="70"/>
+      <line x1="60" y1="130" x2="520" y2="130"/>
+      <line x1="60" y1="190" x2="520" y2="190"/>
+      <line x1="60" y1="64" x2="60" y2="196"/>
+    </g>
+    <text x="54" y="74" text-anchor="end" fill="#8fa3bd" font-size="11">4095</text>
+    <text x="54" y="134" text-anchor="end" fill="#8fa3bd" font-size="11">2048</text>
+    <text x="54" y="194" text-anchor="end" fill="#8fa3bd" font-size="11">0</text>
+    <path id="h4curve" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"
+          d="M60 186 L92 180 L124 168 L156 170 L188 152 L220 146 L252 132 L284 134 L316 118 L348 110 L380 112 L412 96 L444 88 L476 90 L508 78"/>
+    <circle r="5.5" fill="#f1c40f">
+      <animateMotion dur="4s" repeatCount="indefinite"
+        path="M60 186 L92 180 L124 168 L156 170 L188 152 L220 146 L252 132 L284 134 L316 118 L348 110 L380 112 L412 96 L444 88 L476 90 L508 78"/>
+    </circle>
+    <text x="60" y="224" fill="#5f7484" font-size="11.5">绿线 = 每 20ms 采一次的 ADC 读数；黄点 = 当前采样</text>
+  </g>
+
+  <!-- ===== 右下：闭环三行代码 ===== -->
+  <g transform="translate(610 315)" filter="url(#h4ds)">
+    <rect width="550" height="100" rx="12" fill="#14212b" stroke="#0b1620" stroke-width="3"/>
+    <rect width="550" height="32" rx="12" fill="#1e2f3d"/>
+    <rect y="20" width="550" height="12" fill="#1e2f3d"/>
+    <text x="18" y="21" fill="#9fb6c4" font-size="12">input → decision → output：拧旋钮，灯随旋钮</text>
+    <g font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#d6e3ea">
+      <text x="18" y="52" fill="#ffe9a8">raw = analogRead(PA0);              // 0–4095</text>
+      <text x="18" y="72" fill="#ffe9a8">brightness = map(raw, 0, 4095, 0, 255);</text>
+      <text x="18" y="92" fill="#ffe9a8">analogWrite(PA8, brightness);       // 灯随旋钮亮暗</text>
+    </g>
+  </g>
+
+  <!-- 底部标语 -->
+  <text x="600" y="434" fill="#0b6e4f" font-size="15" font-weight="bold" text-anchor="middle">analogRead(PA0) → 0–4095 → map() → analogWrite(PA8)：输入接输出，第一次闭环</text>
+</svg>

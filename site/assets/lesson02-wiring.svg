@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="w2bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <radialGradient id="w2glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#ffd24d" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffd24d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="620" fill="url(#w2bg)"/>
+
+  <!-- 标题 -->
+  <text x="60" y="44" fill="#0b3d5c" font-size="24" font-weight="bold">第 2 课接线图 · 按键点灯（先断电接线，再通电）</text>
+  <text x="1140" y="44" fill="#c0392b" font-size="13" text-anchor="end">忘串电阻 = 烧 LED —— 第 1 课的雷本课兑现</text>
+
+  <!-- ===== 面包板底板 ===== -->
+  <rect x="560" y="120" width="560" height="340" rx="10" fill="#f1f3f6" stroke="#c3cad3" stroke-width="3"/>
+  <rect x="566" y="334" width="548" height="36" fill="#e2e7ee"/>
+  <text x="1000" y="357" fill="#8b95a1" font-size="12">中间沟槽（左右两半互不相通）</text>
+
+  <!-- 电源轨：+（本课未用） / - GND -->
+  <line x1="660" y1="150" x2="1100" y2="150" stroke="#e0a33c" stroke-width="3" stroke-dasharray="10 7"/>
+  <text x="654" y="154" fill="#b07d2a" font-size="11" text-anchor="end">＋ 3V3（本课未用）</text>
+  <line x1="660" y1="180" x2="1100" y2="180" stroke="#2c3e50" stroke-width="4"/>
+  <text x="654" y="185" fill="#2c3e50" font-size="12" font-weight="bold" text-anchor="end">－ GND 公共地</text>
+
+  <!-- 面包板孔位：上半 3 行 / 下半 2 行（示意） -->
+  <g fill="#ffffff" stroke="#b9c2cd" stroke-width="1.5">
+    <circle cx="600" cy="235" r="4.5"/><circle cx="640" cy="235" r="4.5"/><circle cx="680" cy="235" r="4.5"/><circle cx="720" cy="235" r="4.5"/><circle cx="760" cy="235" r="4.5"/><circle cx="800" cy="235" r="4.5"/><circle cx="840" cy="235" r="4.5"/><circle cx="880" cy="235" r="4.5"/><circle cx="920" cy="235" r="4.5"/><circle cx="960" cy="235" r="4.5"/><circle cx="1000" cy="235" r="4.5"/><circle cx="1040" cy="235" r="4.5"/><circle cx="1080" cy="235" r="4.5"/>
+    <circle cx="600" cy="270" r="4.5"/><circle cx="640" cy="270" r="4.5"/><circle cx="680" cy="270" r="4.5"/><circle cx="720" cy="270" r="4.5"/><circle cx="760" cy="270" r="4.5"/><circle cx="800" cy="270" r="4.5"/><circle cx="840" cy="270" r="4.5"/><circle cx="880" cy="270" r="4.5"/><circle cx="920" cy="270" r="4.5"/><circle cx="960" cy="270" r="4.5"/><circle cx="1000" cy="270" r="4.5"/><circle cx="1040" cy="270" r="4.5"/><circle cx="1080" cy="270" r="4.5"/>
+    <circle cx="600" cy="305" r="4.5"/><circle cx="640" cy="305" r="4.5"/><circle cx="680" cy="305" r="4.5"/><circle cx="720" cy="305" r="4.5"/><circle cx="760" cy="305" r="4.5"/><circle cx="800" cy="305" r="4.5"/><circle cx="840" cy="305" r="4.5"/><circle cx="880" cy="305" r="4.5"/><circle cx="920" cy="305" r="4.5"/><circle cx="960" cy="305" r="4.5"/><circle cx="1000" cy="305" r="4.5"/><circle cx="1040" cy="305" r="4.5"/><circle cx="1080" cy="305" r="4.5"/>
+    <circle cx="600" cy="400" r="4.5"/><circle cx="640" cy="400" r="4.5"/><circle cx="680" cy="400" r="4.5"/><circle cx="720" cy="400" r="4.5"/><circle cx="760" cy="400" r="4.5"/><circle cx="800" cy="400" r="4.5"/><circle cx="840" cy="400" r="4.5"/><circle cx="880" cy="400" r="4.5"/><circle cx="920" cy="400" r="4.5"/><circle cx="960" cy="400" r="4.5"/><circle cx="1000" cy="400" r="4.5"/><circle cx="1040" cy="400" r="4.5"/><circle cx="1080" cy="400" r="4.5"/>
+    <circle cx="600" cy="435" r="4.5"/><circle cx="640" cy="435" r="4.5"/><circle cx="680" cy="435" r="4.5"/><circle cx="720" cy="435" r="4.5"/><circle cx="760" cy="435" r="4.5"/><circle cx="800" cy="435" r="4.5"/><circle cx="840" cy="435" r="4.5"/><circle cx="880" cy="435" r="4.5"/><circle cx="920" cy="435" r="4.5"/><circle cx="960" cy="435" r="4.5"/><circle cx="1000" cy="435" r="4.5"/><circle cx="1040" cy="435" r="4.5"/><circle cx="1080" cy="435" r="4.5"/>
+  </g>
+  <text x="960" y="252" fill="#16a085" font-size="11">虚线 = 同一竖列内部铜条连通</text>
+
+  <!-- ===== Blue Pill 板卡 ===== -->
+  <g transform="translate(220 240)">
+    <rect x="-150" y="-100" width="300" height="200" rx="10" fill="#12608f" stroke="#0b3d5c" stroke-width="4"/>
+    <rect x="-136" y="-92" width="272" height="13" rx="4" fill="#f5b041"/>
+    <rect x="-136" y="79" width="272" height="13" rx="4" fill="#f5b041"/>
+    <!-- mini-USB -->
+    <rect x="-172" y="-18" width="46" height="40" rx="5" fill="#c9ccd1" stroke="#8a9099" stroke-width="3"/>
+    <!-- 芯片 -->
+    <rect x="-60" y="-30" width="88" height="88" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="-53" y="-23" width="74" height="74" rx="3" fill="#1c1c22" stroke="#000000" stroke-width="1.5"/>
+    <circle cx="-43" cy="-13" r="3.6" fill="#c9ccd1"/>
+    <text x="-16" y="6" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">STM32</text>
+    <text x="-16" y="24" fill="#8b95a1" font-size="9.5" text-anchor="middle">F103C8T6</text>
+    <!-- BOOT 跳帽 -->
+    <rect x="56" y="34" width="42" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="104" y="34" width="42" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <text x="77" y="51" fill="#556" font-size="8.5" text-anchor="middle">BOOT0</text>
+    <text x="125" y="51" fill="#556" font-size="8.5" text-anchor="middle">BOOT1</text>
+    <text x="-136" y="70" fill="#ffffff" font-size="15" font-weight="bold">Blue Pill</text>
+    <!-- 引脚焊盘与丝印 -->
+    <rect x="130" y="-47" width="14" height="14" fill="#f5b041"/>
+    <rect x="130" y="-7" width="14" height="14" fill="#f5b041"/>
+    <rect x="130" y="46" width="14" height="14" fill="#2c3e50" stroke="#f5b041" stroke-width="1.5"/>
+    <text x="124" y="-36" fill="#2ecc71" font-size="12" font-weight="bold" text-anchor="end">PA8</text>
+    <text x="124" y="4" fill="#2ecc71" font-size="12" font-weight="bold" text-anchor="end">PB12</text>
+    <text x="124" y="57" fill="#dce9f2" font-size="12" font-weight="bold" text-anchor="end">GND</text>
+  </g>
+
+  <!-- 板侧说明 -->
+  <text x="380" y="191" fill="#0b6e4f" font-size="11" font-weight="bold">PA8 输出 HIGH → 灯亮（高电平点亮）</text>
+  <text x="380" y="231" fill="#2980b9" font-size="11" font-weight="bold">PB12 输入 · INPUT_PULLUP（按下 = LOW）</text>
+
+  <!-- ===== 导线：PA8 → 电阻 → LED → GND ===== -->
+  <path d="M364 200 H712 C740 200 760 210 760 235" fill="none" stroke="#0b6e4f" stroke-width="3.5"/>
+  <path d="M364 200 H712 C740 200 760 210 760 235" fill="none" stroke="#7ee0bd" stroke-width="3.5" stroke-dasharray="10 16">
+    <animate attributeName="stroke-dashoffset" values="0;-26" dur="1s" repeatCount="indefinite"/>
+  </path>
+  <circle cx="760" cy="235" r="5" fill="#0b6e4f"/>
+
+  <!-- 电阻 220Ω：跨 column 760 → 840 -->
+  <line x1="760" y1="235" x2="786" y2="235" stroke="#7f8ea3" stroke-width="2.5"/>
+  <rect x="786" y="225" width="44" height="20" rx="3" fill="#f0e2c4" stroke="#b98a2f" stroke-width="2"/>
+  <rect x="791" y="226" width="6" height="18" fill="#c0392b"/>
+  <rect x="801" y="226" width="6" height="18" fill="#c0392b"/>
+  <rect x="811" y="226" width="6" height="18" fill="#8b5a2b"/>
+  <rect x="821" y="226" width="5" height="18" fill="#d4af37"/>
+  <line x1="830" y1="235" x2="840" y2="235" stroke="#7f8ea3" stroke-width="2.5"/>
+  <text x="808" y="218" fill="#8a6b1f" font-size="12" font-weight="bold" text-anchor="middle">220Ω</text>
+
+  <!-- 竖列内部连通（虚线） -->
+  <line x1="840" y1="235" x2="840" y2="270" stroke="#16a085" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <line x1="920" y1="235" x2="920" y2="270" stroke="#16a085" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <line x1="640" y1="235" x2="640" y2="305" stroke="#16a085" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <line x1="680" y1="400" x2="680" y2="435" stroke="#16a085" stroke-width="2.5" stroke-dasharray="6 5"/>
+
+  <!-- LED（长脚/阳极在左，短脚/阴极在右） -->
+  <circle cx="877" cy="270" r="34" fill="url(#w2glow)">
+    <animate attributeName="opacity" values="0.7;1;0.7" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <line x1="840" y1="270" x2="864" y2="270" stroke="#7f8ea3" stroke-width="2.5"/>
+  <path d="M864 260 L864 280 L890 270 Z" fill="#ff8787" stroke="#c0392b" stroke-width="2"/>
+  <line x1="890" y1="257" x2="890" y2="283" stroke="#c0392b" stroke-width="3"/>
+  <line x1="890" y1="270" x2="920" y2="270" stroke="#7f8ea3" stroke-width="2.5"/>
+  <text x="878" y="330" fill="#c0392b" font-size="12" font-weight="bold" text-anchor="middle">LED：长脚(+) 接电阻 · 短脚(−) 回 GND</text>
+
+  <!-- 阴极 → GND 轨 -->
+  <path d="M920 235 V180" fill="none" stroke="#2c3e50" stroke-width="3.5"/>
+  <circle cx="920" cy="180" r="5" fill="#2c3e50"/>
+
+  <!-- ===== 导线：PB12 → 按键 ===== -->
+  <path d="M364 240 H520 C560 240 560 222 600 222 H640 V235" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <path d="M364 240 H520 C560 240 560 222 600 222 H640 V235" fill="none" stroke="#8ec6f0" stroke-width="3.5" stroke-dasharray="10 16">
+    <animate attributeName="stroke-dashoffset" values="0;-26" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <circle cx="640" cy="235" r="5" fill="#2980b9"/>
+
+  <!-- 轻触按键：跨在沟槽两侧 -->
+  <rect x="616" y="318" width="88" height="66" rx="10" fill="#2c3e50" stroke="#1e272e" stroke-width="2.5"/>
+  <circle cx="660" cy="351" r="17" fill="none" stroke="#7f8ea3" stroke-width="2"/>
+  <text x="660" y="355" fill="#dce9f2" font-size="11" font-weight="bold" text-anchor="middle">按键</text>
+  <line x1="640" y1="318" x2="640" y2="305" stroke="#4a5568" stroke-width="3"/>
+  <line x1="680" y1="318" x2="680" y2="305" stroke="#4a5568" stroke-width="3"/>
+  <line x1="640" y1="384" x2="640" y2="400" stroke="#4a5568" stroke-width="3"/>
+  <line x1="680" y1="384" x2="680" y2="400" stroke="#4a5568" stroke-width="3"/>
+
+  <!-- 按键另一脚 → GND（绕板边汇入 GND 轨） -->
+  <path d="M680 435 V452 H1150" fill="none" stroke="#2c3e50" stroke-width="3.5"/>
+  <!-- 板卡 GND → GND 轨 -->
+  <path d="M364 293 H420 V490 H1150 V180 H1100" fill="none" stroke="#2c3e50" stroke-width="3.5"/>
+  <circle cx="1150" cy="452" r="5" fill="#2c3e50"/>
+  <circle cx="1100" cy="180" r="5" fill="#2c3e50"/>
+  <text x="1150" y="510" fill="#6b7280" font-size="11" text-anchor="middle">GND 绕板边汇合</text>
+
+  <!-- 底部结论卡 -->
+  <rect x="70" y="536" width="520" height="46" rx="23" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="2.5"/>
+  <text x="330" y="565" fill="#0b6e4f" font-size="14" font-weight="bold" text-anchor="middle">✔ 电阻 / LED / 按键都跨不同竖列，按键跨沟槽</text>
+  <rect x="614" y="536" width="516" height="46" rx="23" fill="#fdeee9" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="872" y="565" fill="#c0392b" font-size="14" font-weight="bold" text-anchor="middle">✖ 同竖列两脚 = 内部短路，按不按都没反应</text>
+  <text x="600" y="606" fill="#6b7280" font-size="13" text-anchor="middle">接线口诀：LED 跟着电阻走（串联回路），按键一头引脚一头地（配合 INPUT_PULLUP）</text>
+</svg>

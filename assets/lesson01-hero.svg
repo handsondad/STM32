@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h1bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <radialGradient id="h1glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#ffd24d" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd24d" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="h1ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+    <marker id="h1arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0f5a9e"/>
+    </marker>
+    <pattern id="h1hdrT" patternUnits="userSpaceOnUse" x="-136" y="-69" width="24" height="15">
+      <circle cx="12" cy="7.5" r="3.4" fill="#8a6b1f"/>
+    </pattern>
+    <pattern id="h1hdrB" patternUnits="userSpaceOnUse" x="-136" y="54" width="24" height="15">
+      <circle cx="12" cy="7.5" r="3.4" fill="#8a6b1f"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h1bg)"/>
+
+  <!-- ===== 左：Blue Pill 板卡 ===== -->
+  <g transform="translate(210 205)" filter="url(#h1ds)">
+    <rect x="-150" y="-72" width="300" height="144" rx="12" fill="#12608f" stroke="#0b3d5c" stroke-width="4"/>
+    <rect x="-136" y="-69" width="272" height="15" rx="4" fill="#f5b041"/>
+    <rect x="-136" y="-69" width="272" height="15" rx="4" fill="url(#h1hdrT)"/>
+    <rect x="-136" y="54" width="272" height="15" rx="4" fill="#f5b041"/>
+    <rect x="-136" y="54" width="272" height="15" rx="4" fill="url(#h1hdrB)"/>
+    <!-- mini-USB -->
+    <rect x="-172" y="-21" width="50" height="42" rx="5" fill="#c9ccd1" stroke="#8a9099" stroke-width="3"/>
+    <rect x="-166" y="-14" width="38" height="28" rx="3" fill="#8b95a1"/>
+    <!-- STM32 芯片 -->
+    <rect x="-42" y="-40" width="84" height="84" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="-35" y="-33" width="70" height="70" rx="3" fill="#1c1c22" stroke="#000000" stroke-width="1.5"/>
+    <circle cx="-25" cy="-23" r="3.6" fill="#c9ccd1"/>
+    <text x="0" y="-2" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">STM32</text>
+    <text x="0" y="16" fill="#8b95a1" font-size="9.5" text-anchor="middle">F103C8T6</text>
+    <!-- BOOT0 / BOOT1 跳帽 -->
+    <rect x="64" y="-14" width="40" height="30" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="70" y="-8" width="28" height="18" rx="3" fill="#dfe4e8"/>
+    <rect x="106" y="-14" width="40" height="30" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="112" y="-8" width="28" height="18" rx="3" fill="#dfe4e8"/>
+    <text x="84" y="32" fill="#dce9f2" font-size="9" text-anchor="middle">BOOT0</text>
+    <text x="126" y="32" fill="#dce9f2" font-size="9" text-anchor="middle">BOOT1</text>
+    <!-- 板载 LED（PC13，低电平点亮，闪烁动画） -->
+    <circle cx="52" cy="-44" r="27" fill="url(#h1glow)">
+      <animate attributeName="opacity" values="1;1;0.12;0.12;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <rect x="43" y="-53" width="18" height="18" rx="3" fill="#ffe9a8" stroke="#e6a700" stroke-width="2.5">
+      <animate attributeName="fill" values="#ffe9a8;#ffe9a8;#4c5a66;#4c5a66;#ffe9a8" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="stroke" values="#e6a700;#e6a700;#66727e;#66727e;#e6a700" dur="2s" repeatCount="indefinite"/>
+    </rect>
+    <!-- 贴片元件与丝印 -->
+    <rect x="-116" y="-40" width="20" height="10" rx="2" fill="#e8e2d0"/>
+    <rect x="-116" y="-24" width="20" height="10" rx="2" fill="#e8e2d0"/>
+    <rect x="-116" y="18" width="34" height="9" rx="2" fill="#cbd5c8"/>
+    <rect x="58" y="42" width="34" height="8" rx="2" fill="#e8e2d0"/>
+    <text x="-138" y="46" fill="#ffffff" font-size="14" font-weight="bold">Blue Pill</text>
+  </g>
+
+  <!-- PC13 标注（指引线 + 徽章） -->
+  <line x1="262" y1="86" x2="262" y2="132" stroke="#c0392b" stroke-width="2.5"/>
+  <circle cx="262" cy="132" r="4.5" fill="#c0392b"/>
+  <rect x="150" y="42" width="290" height="44" rx="22" fill="#ffffff" stroke="#c0392b" stroke-width="2.5"/>
+  <text x="295" y="70" fill="#c0392b" font-size="17" font-weight="bold" text-anchor="middle">板载 LED @ PC13 · 低电平点亮</text>
+
+  <!-- 低/高电平说明卡 -->
+  <rect x="60" y="296" width="300" height="42" rx="21" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="2.5"/>
+  <text x="210" y="323" fill="#0b6e4f" font-size="16" font-weight="bold" text-anchor="middle">LOW → 亮 · HIGH → 灭</text>
+  <text x="210" y="372" fill="#6b7280" font-size="14" text-anchor="middle">灌电流点亮：引脚输出 0V，电流流入芯片</text>
+
+  <!-- ===== 连线 ===== -->
+  <g stroke="#0f5a9e" stroke-width="3" fill="none" stroke-dasharray="8 6">
+    <path d="M360 170 C 396 170, 396 132, 430 132">
+      <animate attributeName="stroke-dashoffset" values="0;-28" dur="1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M360 244 C 396 244, 396 300, 430 300">
+      <animate attributeName="stroke-dashoffset" values="0;-28" dur="1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M784 200 H806" marker-end="url(#h1arrow)"/>
+  </g>
+  <text x="795" y="188" fill="#0f5a9e" font-size="13" font-weight="bold" text-anchor="middle">串口</text>
+
+  <!-- ===== 中：代码框 ===== -->
+  <g transform="translate(430 52)" filter="url(#h1ds)">
+    <rect width="350" height="310" rx="12" fill="#14212b" stroke="#0b1620" stroke-width="3"/>
+    <rect width="350" height="40" rx="12" fill="#1e2f3d"/>
+    <rect y="28" width="350" height="12" fill="#1e2f3d"/>
+    <circle cx="22" cy="20" r="6.5" fill="#e74c3c"/>
+    <circle cx="44" cy="20" r="6.5" fill="#f1c40f"/>
+    <circle cx="66" cy="20" r="6.5" fill="#2ecc71"/>
+    <text x="175" y="25" fill="#9fb6c4" font-size="14" text-anchor="middle">sketch_f103_blink.ino</text>
+    <rect x="8" y="76" width="334" height="26" rx="4" fill="#1e3f52"/>
+    <g font-family="Consolas, Courier New, monospace" font-size="15.5" fill="#d6e3ea">
+      <text x="18" y="66">void loop() {</text>
+      <text x="18" y="94" fill="#ffe9a8">  digitalWrite(PC13, LOW);</text>
+      <text x="18" y="120" fill="#6fbf8f">  // LOW  → 引脚输出 0V，灯亮</text>
+      <text x="18" y="146">  delay(500);</text>
+      <text x="18" y="172" fill="#ffe9a8">  digitalWrite(PC13, HIGH);</text>
+      <text x="18" y="198" fill="#6fbf8f">  // HIGH → 引脚输出 3.3V，灯灭</text>
+      <text x="18" y="224">  delay(500);</text>
+      <text x="18" y="250">}</text>
+      <text x="18" y="286" fill="#5f7484">  // 每 500ms 翻转一次状态</text>
+    </g>
+  </g>
+
+  <!-- ===== 右：串口监视器 ===== -->
+  <g transform="translate(810 52)" filter="url(#h1ds)">
+    <rect width="350" height="310" rx="12" fill="#14212b" stroke="#0b1620" stroke-width="3"/>
+    <rect width="350" height="40" rx="12" fill="#1e2f3d"/>
+    <rect y="28" width="350" height="12" fill="#1e2f3d"/>
+    <circle cx="22" cy="20" r="6.5" fill="#e74c3c"/>
+    <circle cx="44" cy="20" r="6.5" fill="#f1c40f"/>
+    <circle cx="66" cy="20" r="6.5" fill="#2ecc71"/>
+    <text x="175" y="25" fill="#9fb6c4" font-size="14" text-anchor="middle">串口监视器 · 115200</text>
+    <g font-family="Consolas, Courier New, monospace" font-size="19">
+      <text x="20" y="76" fill="#8fd6bd">LED ON</text>
+      <text x="20" y="108" fill="#5f7484">LED OFF</text>
+      <text x="20" y="140" fill="#8fd6bd">LED ON</text>
+      <text x="20" y="172" fill="#5f7484">LED OFF</text>
+      <text x="20" y="204" fill="#8fd6bd">LED ON</text>
+      <text x="20" y="236" fill="#5f7484">LED OFF</text>
+      <text x="20" y="268" fill="#8fd6bd">LED ON</text>
+      <rect x="104" y="54" width="12" height="24" fill="#8fd6bd">
+        <animate attributeName="opacity" values="1;1;0;0;1" dur="1s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+    <!-- 状态卡 -->
+    <g transform="translate(156 58)">
+      <rect width="176" height="200" rx="10" fill="#0d1821" stroke="#243542" stroke-width="2"/>
+      <text x="88" y="30" fill="#9fb6c4" font-size="13.5" text-anchor="middle">PC13 引脚状态</text>
+      <circle cx="88" cy="96" r="36" fill="#132733"/>
+      <circle cx="88" cy="96" r="27" fill="#ffd24d">
+        <animate attributeName="fill" values="#ffd24d;#ffd24d;#3a4550;#3a4550;#ffd24d" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="88" y="152" fill="#ffd24d" font-size="16" font-weight="bold" text-anchor="middle">LOW → 亮</text>
+      <text x="88" y="180" fill="#5f7484" font-size="14" text-anchor="middle">HIGH → 灭</text>
+    </g>
+  </g>
+
+  <!-- 底部标语 -->
+  <text x="600" y="424" fill="#0b6e4f" font-size="17" font-weight="bold" text-anchor="middle">digitalWrite(PC13, LOW) → 引脚输出 0V → 板载 LED 亮 → 同步打印 LED ON 到串口监视器</text>
+</svg>

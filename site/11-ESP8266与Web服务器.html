@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段四 · 外接无线物联 · 第 11 / 15 课</span>
+  <span class="quick-jump">
+    <a href="10-%E8%93%9D%E7%89%99%E6%8E%A7%E5%88%B6%E4%B8%8Emillis.html" title="第 10 课：蓝牙控制与 millis——delay 的罪状">‹ 上一课</a>
+    <a href="12-MQTT%E4%B8%8E%E4%BA%91%E5%B9%B3%E5%8F%B0.html" title="第 12 课：MQTT 与云平台——数据上云">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯</h1>
+<blockquote>
+<p><strong>阶段四 · 外接无线物联</strong> ｜ 难度：★★★★☆ ｜ 预计用时：70 分钟（接线 15 分钟 + AT 摸底 15 分钟 + 写代码 40 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>ESP8266 模块 ×1</strong>（推荐自带 3.3V 稳压的开发板；ESP-01S 亦可，见接线注）、杜邦线若干
+<strong>供电警告</strong>：ESP8266 <strong>发射瞬间峰值电流可达 300–500mA</strong>——板载 LDO 只有约 300mA，<strong>能跑但余量不足</strong>；最稳做法是给 ESP 独立 3.3V 供电（或至少并在 VCC–GND 间加一颗 100µF 电容），<strong>无论怎么接，GND 必须与 Blue Pill 共地</strong>
+<strong>无硬件替代</strong>：Wokwi 的 <code>board-esp-01</code> 元件（ESP-01 模块，内置 Espressif ESP-AT 官方固件）→ 按接线表接 <code>PA2/PA3</code> → 粘贴本课代码点 Start：<strong>AT 握手、<code>AT+CWSAP</code> 建热点、<code>AT+CIPSERVER=1,80</code> 起服务的每条 <code>OK</code> 都会打进串口终端，指令链路可完整复现</strong>。⚠️ <strong>仿真中无法验证的部分</strong>：Wokwi 里没有第二台设备会去连它自建的 <code>BluePill</code> 热点（免费版只提供 <code>Wokwi-GUEST</code> 一个开放热点，自建热点 <code>wokwi-wifi-ap</code> 是付费功能），所以 <strong>&quot;手机浏览器点 192.168.4.1 点灯&quot;那一步请在真机上完成</strong>，或先在本课组件里跑通那半段链路</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson11-hero.svg" alt="第 11 课效果预告：手机浏览器打开 Blue Pill 上的网页控灯"></p>
+<blockquote>
+<p>你将做出：<strong>手机连上 Blue Pill 自建的 Wi-Fi，浏览器输入一个网址，点网页上的按钮，面包板上的灯随之亮灭</strong>——没有屏幕的芯片，第一次拥有了一个&quot;网页&quot;。</p>
+</blockquote>
+<p>第 10 课的蓝牙射程只有 10 米，还得装 App。这一课换更通用的路：<strong>让 Blue Pill 直接上网</strong>——它自己没有无线电，所以要借一块 <strong>ESP8266</strong>。同时你会结清第 5 课埋的账：<strong>串口只有一对，WiFi、调试、蓝牙怎么分？</strong></p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 5 课挑战 3 的伏笔：<strong>串口资源的取舍</strong>（ESP 走 <code>Serial2</code>，调试走 <code>Serial1</code>）</li>
+<li>✅ 掌握 <strong>AT 指令</strong>的对话模型（发文本 → 收 <code>OK</code>），跑通 Wi-Fi 配网四连击</li>
+<li>✅ 理解 <strong>AP 模式 vs STA 模式</strong>，本课用 AP 模式自建热点</li>
+<li>✅ 看懂 <strong>HTTP 请求的最小骨架</strong>（<code>GET /path</code> + 200 OK 响应），解析 <code>+IPD</code> 字节流</li>
+<li>✅ 写出<strong>非阻塞的请求解析 loop</strong>（millis 时代的第 5 次上岗）</li>
+</ol>
+<hr>
+<h2>🔁 开课先清算：第 5 课埋的串口账</h2>
+<p>第 5 课挑战 3 让你把打印搬到 <code>Serial2</code>，当时的答案是预告；第 10 课蓝牙占了 <code>Serial1</code>；这一课 ESP8266 又要一对串口——<strong>账终于算不下去了，必须给出最终方案</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>串口</th>
+<th>引脚</th>
+<th>本课职责</th>
+<th>为什么不挤在一起</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Serial1</strong>（USART1）</td>
+<td><code>PA9/PA10</code></td>
+<td><strong>调试日志</strong> + 烧录口</td>
+<td>你和电脑的&quot;电话线&quot;，必须时刻干净</td>
+</tr>
+<tr>
+<td><strong>Serial2</strong>（USART2）</td>
+<td><code>PA2=TX2 / PA3=RX2</code></td>
+<td><strong>ESP8266 AT 通道</strong></td>
+<td>AT 响应和 <code>+IPD</code> 字节流不能被 <code>println</code> 插队</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>⚠️ <strong>反例现场</strong>（上方组件里可以亲手切到&quot;挤同一串口&quot;看）：调试打印一旦插进 AT 回复中间，<code>OK</code> 会被拦腰截断，解析直接发疯——<strong>这就是&quot;串口取舍&quot;的物理原因</strong>，不是洁癖。</p>
+<p>📌 <strong>本课最终接线</strong>：ESP8266 ↔ <code>PA2/PA3</code>；调试日志照旧走 <code>PA9/PA10</code>（第 5 课的 USB-TTL 照插不误）。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：AT 指令——发文本，收 OK</h2>
+<p><strong>AT（Attention）指令</strong>是一套 1980 年代发明、今天仍在蜂窝/WiFi 模块上通用的对话协议，模型简单到令人愉悦：</p>
+<pre><code>你：  AT\r\n                 ← 发一行文本
+模块：OK\r\n                 ← 回一行确认
+你：  AT+CWMODE=2\r\n        ← 设置模式
+模块：OK\r\n
+</code></pre>
+<p><strong>要点三条</strong>：① 每条指令以 <code>\r\n</code> 结尾（少一个回车模块就不理你）；② 每条指令必须等 <code>OK</code>/<code>ERROR</code> 再发下一条（乱发会把模块状态机打乱）；③ <strong>指令本身是 ASCII 文本</strong>——所以你在串口监视器里手敲 <code>AT</code> 也能驱动它，这是 AT 最大的好处：<strong>不需要任何库</strong>。</p>
+<p><strong>本课的 Wi-Fi 配网四连击</strong>（AP 模式 = 蓝牙热点的同类物，Blue Pill 自己当路由器）：</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AT+CWMODE=2</code></td>
+<td>设为 <strong>AP 模式</strong>（自建热点；=1 是 STA 模式去连家里的路由器）</td>
+</tr>
+<tr>
+<td><code>AT+CWSAP=&quot;BluePill&quot;,&quot;12345678&quot;,5,3</code></td>
+<td>热点名 <code>BluePill</code>、密码 <code>12345678</code>、信道 5、加密 WPA2</td>
+</tr>
+<tr>
+<td><code>AT+CIPMUX=1</code></td>
+<td>允许多路连接（网页可能开多个 TCP 连接）</td>
+</tr>
+<tr>
+<td><code>AT+CIPSERVER=1,80</code></td>
+<td><strong>开 80 端口当 HTTP 服务器</strong>——浏览器的默认端口</td>
+</tr>
+</tbody></table>
+<p><strong>AP vs STA 一句话</strong>：<strong>AP = 你去连它</strong>（无需路由器，现场演示神器，本课用它）；<strong>STA = 它去连你家路由器</strong>（能进互联网、能被全屋访问，课后挑战 2 的方向）。</p>
+<p><!-- 组件：ESP8266 AT 指令与请求链路 · 用于第 11 课 -->
+<div class="wgt wgt-esp" id="wg-esp">
+  <div class="wgt-head"><span>⚡ 交互实验：AT 握手 → 手机浏览器点一下 → 灯亮（完整链路）</span><span class="wgt-badge">先跑 AT 序列，再用右边的"手机"点灯</span></div>
+  <div class="wgt-body">
+    <div class="wg-esp-ctl">
+      <button type="button" id="wg-esp-run" class="active">▶ 执行 AT 握手序列</button>
+      <button type="button" id="wg-esp-share" class="bad">✖ 调试打印与 AT 挤同一串口</button>
+      <button type="button" id="wg-esp-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-esp-main">
+      <!-- 终端 -->
+      <div class="wg-esp-term">
+        <div class="wg-esp-termhead">Serial2（PA2/PA3 ↔ ESP8266）· 115200</div>
+        <div id="wg-esp-log"><div class="wg-esp-idle">点「执行 AT 握手序列」开始…</div></div>
+      </div>
+
+      <!-- 手机浏览器 -->
+      <div class="wg-esp-phone">
+        <div class="wg-esp-bar"><span id="wg-esp-url">http://192.168.4.1/</span></div>
+        <div class="wg-esp-page">
+          <div class="wg-esp-title">Blue Pill Web 控灯</div>
+          <div class="wg-esp-led" id="wg-esp-led"></div>
+          <div class="wg-esp-state" id="wg-esp-state">LED = OFF</div>
+          <div class="wg-esp-btns">
+            <button type="button" id="wg-esp-on">打开 LED</button>
+            <button type="button" id="wg-esp-off">关闭 LED</button>
+            <button type="button" id="wg-esp-refresh">刷新页面</button>
+          </div>
+          <div class="wg-esp-note">这就是普通网页——服务器跑在 Blue Pill 上</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wg-esp-verdict" id="wg-esp-verdict">还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。</div>
+
+    <p class="wgt-hint">链路一共五段：<b>手机点按钮 → 浏览器发 HTTP GET → ESP8266 收下并通过串口吐出 <code>+IPD,1,10:GET /led=1</code> → Blue Pill 解析这行字 → 改写 PA8</b>。注意两件事：① AT 握手里 <code>AT+CIPSERVER=1,80</code> 让 ESP 变成 80 端口的 TCP 服务器，浏览器的请求才有人收；② 调试打印若和 AT 响应挤在同一对串口上，<b>你的 println 会插进 AT 回复中间把 <code>OK</code> 打断</b>——解析直接发疯。所以本课的取舍是：<b>ESP 走 Serial2（PA2/PA3），调试走 Serial1（PA9/PA10）</b>，第 5 课挑战 3 的伏笔在这里兑现。Wokwi 的 <code>board-esp-01</code> 元件自带 ESP-AT 固件，<b>AT 握手这一半可在仿真里完整复现</b>；后半段"手机连它自建的热点"在免费版 Wokwi 里没有对应设备，请到真机验证。</p>
+  </div>
+</div>
+<style>
+.wgt-esp .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-esp-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-esp-ctl button { font-size: .84em; padding: .45em .8em; }
+.wg-esp-main { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.wg-esp-term { background: #14212b; border-radius: 8px; padding: .5em .7em; font-family: Consolas, "Courier New", monospace; font-size: .76em; color: #8fd6bd; min-height: 280px; display: flex; flex-direction: column; }
+.wg-esp-termhead { color: #9fb6c4; border-bottom: 1px solid #2a3140; padding-bottom: .4em; margin-bottom: .4em; }
+#wg-esp-log { flex: 1; overflow: hidden; line-height: 1.6; }
+.wg-esp-idle { color: #5f7484; }
+.wg-esp-tx { color: #ffe9a8; }
+.wg-esp-rx { color: #8fd6bd; }
+.wg-esp-bad { color: #ff7675; }
+.wg-esp-dim { color: #5f7484; }
+.wg-esp-phone { background: #f2f4f7; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.wg-esp-bar { background: #e4e8ee; padding: .45em .6em; font-family: Consolas, monospace; font-size: .74em; color: #445; border-bottom: 1px solid var(--border); }
+.wg-esp-page { flex: 1; padding: 1em .8em; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .55em; }
+.wg-esp-title { font-weight: 700; color: var(--accent); font-size: .95em; }
+.wg-esp-led { width: 42px; height: 42px; border-radius: 50%; background: #c9d2dd; border: 4px solid #9aa7b6; transition: all .15s; }
+.wg-esp-led.on { background: #ffd36b; border-color: #e6a700; box-shadow: 0 0 18px rgba(255,211,107,.9); }
+.wg-esp-state { font-size: .85em; color: #445; font-family: Consolas, monospace; }
+.wg-esp-btns { display: flex; gap: .45em; flex-wrap: wrap; justify-content: center; }
+.wg-esp-btns button { font-size: .8em; padding: .4em .7em; }
+.wg-esp-note { font-size: .7em; color: var(--muted); margin-top: auto; }
+.wg-esp-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-esp-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-esp-main { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-esp');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-esp-run');
+  var shareBtn = document.getElementById('wg-esp-share');
+  var resetBtn = document.getElementById('wg-esp-reset');
+  var logEl = document.getElementById('wg-esp-log');
+  var verdictEl = document.getElementById('wg-esp-verdict');
+  var ledEl = document.getElementById('wg-esp-led');
+  var stateEl = document.getElementById('wg-esp-state');
+  var onBtn = document.getElementById('wg-esp-on');
+  var offBtn = document.getElementById('wg-esp-off');
+  var refreshBtn = document.getElementById('wg-esp-refresh');
+
+  var shared = false;         // 调试打印与 AT 挤同串口（反例）
+  var online = false;         // AT 序列跑完
+  var ledOn = false;
+  var busy = false;
+
+  function log(text, cls) {
+    var idle = logEl.querySelector('.wg-esp-idle');
+    if (idle) idle.remove();
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    logEl.appendChild(d);
+    while (logEl.children.length > 12) logEl.removeChild(logEl.firstChild);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var SEQ = [
+    ['>> AT', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CWMODE=2        (AP 模式)', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CWSAP="BluePill","12345678",5,3', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CIPMUX=1        (允许多连接)', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CIPSERVER=1,80  (开 80 端口 HTTP)', 'tx'],
+    ['<< OK', 'rx'],
+    ['<< WIFI CONNECTED      (手机已连上)', 'rx'],
+    ['>> ready: 串口日志改走 Serial1，AT 走 Serial2', 'dim']
+  ];
+
+  function runSeq() {
+    if (busy) return;
+    busy = true;
+    runBtn.textContent = '握手中…';
+    logEl.innerHTML = '';
+    var i = 0;
+    (function step() {
+      if (i >= SEQ.length) {
+        busy = false;
+        online = true;
+        runBtn.textContent = '✔ AT 握手完成';
+        verdictEl.className = 'wg-esp-verdict good';
+        verdictEl.textContent = '链路五段全部打通：手机的每一次点击都会变成一行 +IPD 字节流进 Blue Pill。现在点右边的按钮试试。';
+        return;
+      }
+      var item = SEQ[i++];
+      if (shared && item[1] === 'rx') {
+        log('debug>> 电压=3.30V  ' + item[0], 'wg-esp-bad');   // 打印插进 AT 回复中间
+      }
+      log(item[0], 'wg-esp-' + item[1]);
+      setTimeout(step, 260);
+    })();
+  }
+
+  function request(path) {
+    if (!online) {
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。';
+      return;
+    }
+    if (shared) {
+      log('debug>> 正在采样…(打印插队)', 'wg-esp-bad');
+      log('+IPD,0,14:GET ' + path + ' HTTP/1.1', 'wg-esp-bad');
+      log('OK  ← 被 println 截断的回复，解析失败', 'wg-esp-bad');
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '挤在同一串口：调试打印插进 AT/IPD 字节流里，Blue Pill 解析到脏数据——灯没反应。这就是"串口取舍"的反例。';
+      return;
+    }
+    log('+IPD,0,14:GET ' + path + ' HTTP/1.1', 'wg-esp-rx');
+    if (path.indexOf('led=1') >= 0) ledOn = true;
+    if (path.indexOf('led=0') >= 0) ledOn = false;
+    if (path === '/') { /* 刷新：状态不变 */ }
+    ledEl.className = 'wg-esp-led' + (ledOn ? ' on' : '');
+    stateEl.textContent = 'LED = ' + (ledOn ? 'ON' : 'OFF');
+    log('>> digitalWrite(PA8, ' + (ledOn ? 'HIGH' : 'LOW') + ')', 'wg-esp-tx');
+    log('>> HTTP/1.1 200 OK  (响应原路返回)', 'wg-esp-tx');
+    verdictEl.className = 'wg-esp-verdict good';
+    verdictEl.textContent = '请求 ' + path + ' 已处理：ESP 只是搬运工，真正的服务器是 Blue Pill 上你写的那几十行代码。';
+  }
+
+  runBtn.addEventListener('click', runSeq);
+  shareBtn.addEventListener('click', function () {
+    shared = !shared;
+    shareBtn.textContent = shared ? '✖ 调试打印与 AT 挤同一串口' : '✔ 调试走 Serial1，AT 走 Serial2';
+    shareBtn.className = shared ? 'bad' : 'good';
+    if (shared) {
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '反例模式：调试打印会插进 AT 回复中间——握手和请求都可能被脏数据打断（点按钮看现场）。';
+    } else {
+      verdictEl.className = online ? 'wg-esp-verdict good' : 'wg-esp-verdict';
+      verdictEl.textContent = online ? '两条串口各干各的：AT 响应干净、日志随便打——这就是本课的最终方案。' : '已切回正确方案：先跑 AT 握手。';
+    }
+  });
+  resetBtn.addEventListener('click', function () {
+    online = false; ledOn = false; busy = false;
+    runBtn.textContent = '▶ 执行 AT 握手序列';
+    ledEl.className = 'wg-esp-led';
+    stateEl.textContent = 'LED = OFF';
+    logEl.innerHTML = '<div class="wg-esp-idle">点「执行 AT 握手序列」开始…</div>';
+    verdictEl.className = 'wg-esp-verdict';
+    verdictEl.textContent = '还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。';
+  });
+  onBtn.addEventListener('click', function () { request('/led=1'); });
+  offBtn.addEventListener('click', function () { request('/led=0'); });
+  refreshBtn.addEventListener('click', function () { request('/'); });
+})();
+</script>
+</p>
+<hr>
+<h2>📡 新知识二：HTTP 请求长什么样（50 字节就够）</h2>
+<p>浏览器点一下&quot;打开 LED&quot;，实际发出的字节是这样的：</p>
+<pre><code>GET /led=1 HTTP/1.1\r\nHost: 192.168.4.1\r\n...\r\n\r\n
+</code></pre>
+<p><strong>你只需要认第一段：<code>GET /led=1</code></strong>——斜杠后面就是&quot;路径&quot;。Blue Pill 的策略是<strong>子串匹配</strong>：收到的字节里找 <code>/led=1</code>、<code>/led=0</code>、<code>GET / </code>，命中就干活。</p>
+<p>回给浏览器的响应也只需要四行：</p>
+<pre><code>HTTP/1.1 200 OK\r\n
+Content-Type: text/html\r\n
+Connection: close\r\n
+\r\n
+&lt;h1&gt;LED ON&lt;/h1&gt;...
+</code></pre>
+<p><strong><code>200 OK</code> 是状态码</strong>（404 = 找不到、500 = 服务器炸了），<code>\r\n\r\n</code> 是<strong>头与正文的分界线</strong>。这 60 多个字节就是&quot;一个网站&quot;的全部协议成本——<strong>没有框架、没有库，你亲手写的就是互联网</strong>。</p>
+<hr>
+<h2>🔌 接线（ESP8266 ↔ Blue Pill）</h2>
+<p>断电操作！以<strong>自带稳压的 ESP 开发板</strong>为例（ESP-01S 见注）：</p>
+<table>
+<thead>
+<tr>
+<th>从（ESP8266）</th>
+<th>到（Blue Pill / 面包板）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>VCC</strong></td>
+<td><strong>3.3V</strong>（或独立 3.3V 电源正极）</td>
+<td>⚠️ 峰值电流大，余量不足时用独立供电</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td>面包板 GND 轨</td>
+<td><strong>必须与 Blue Pill 共地</strong>（独立供电也不例外！）</td>
+</tr>
+<tr>
+<td><strong>TXD</strong></td>
+<td><strong>PA3</strong>（RX2）</td>
+<td>ESP 发 → 板收</td>
+</tr>
+<tr>
+<td><strong>RXD</strong></td>
+<td><strong>PA2</strong>（TX2）</td>
+<td>板发 → ESP 收（交叉）</td>
+</tr>
+<tr>
+<td><strong>EN / CH_PD</strong></td>
+<td>3.3V（ESP-01S 必做）</td>
+<td>不拉高芯片不工作；开发板已内置</td>
+</tr>
+<tr>
+<td><strong>GPIO0</strong></td>
+<td>悬空/上拉（ESP-01S）</td>
+<td>运行模式；拉低进下载模式（烧 ESP 固件才用）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>&quot;ESP 走 2 口，日志走 1 口，地线永远共&quot;</strong>。</p>
+<p>🔌 <strong>ESP-01S 注</strong>：它只有 8 个脚且<strong>没有稳压</strong>，3.3V 必须来自<strong>能供 500mA 以上的电源</strong>——Blue Pill 板载 LDO 顶不住时会表现为&quot;重启循环/AT 无响应&quot;（诊断表第 1 条）。</p>
+<p>🔌 <strong>烧录纪律不变</strong>：烧 Blue Pill 程序时，<code>PA9/PA10</code>（Serial1）归烧录器；本课 ESP 在 <code>PA2/PA3</code>，<strong>互不冲突</strong>——这就是分串口的红利。</p>
+</blockquote>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 11 课：ESP8266 AP 模式 Web 服务器——手机浏览器控灯
+// ESP 接 Serial2（PA2=TX2 / PA3=RX2）；调试日志走 Serial1（PA9/PA10）
+// ============================================
+
+// —— 实例化 Serial2（Blue Pill 默认只启用了 Serial1，Serial2 要手动&quot;点名&quot;）——
+// PA3=RX2、PA2=TX2（第 6 课引脚表的&quot;USART2 默认脚&quot;）；不同核心版本类名不同：
+#if !defined(HAVE_HWSERIAL2)                    // 环境已自动实例化时跳过，避免重复定义
+  #if defined(STM32_CORE_VERSION) &amp;&amp; (STM32_CORE_VERSION &gt;= 0x03000000)
+Uart Serial2(PA3, PA2);      // 核心 3.x：类名 Uart
+  #else
+HardwareSerial Serial2(PA3, PA2);   // 核心 2.x：类名 HardwareSerial
+  #endif
+#endif
+
+const int LED_PIN = PA8;            // 外接 LED（沿用第 3 课）
+
+char rxBuf[128];                    // 收字节滚动缓冲
+int  rxLen = 0;
+bool ledOn = false;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);             // 调试日志（PA9/PA10）
+  Serial2.begin(115200);            // ESP8266（PA2/PA3）
+
+  Serial.println(&quot;L11 boot...&quot;);
+  // —— Wi-Fi 配网四连击（带超时轮询，无 delay）——
+  if (!sendAT(&quot;AT&quot;, &quot;OK&quot;, 1000))               Serial.println(&quot;!! ESP no response (电源/接线)&quot;);
+  if (!sendAT(&quot;AT+CWMODE=2&quot;, &quot;OK&quot;, 1000))      Serial.println(&quot;!! CWMODE fail&quot;);
+  if (!sendAT(&quot;AT+CWSAP=\&quot;BluePill\&quot;,\&quot;12345678\&quot;,5,3&quot;, &quot;OK&quot;, 2000)) Serial.println(&quot;!! CWSAP fail&quot;);
+  if (!sendAT(&quot;AT+CIPMUX=1&quot;, &quot;OK&quot;, 1000))      Serial.println(&quot;!! CIPMUX fail&quot;);
+  if (!sendAT(&quot;AT+CIPSERVER=1,80&quot;, &quot;OK&quot;, 1500)) Serial.println(&quot;!! SERVER fail&quot;);
+
+  Serial.println(&quot;AP ready: SSID=BluePill  PASS=12345678&quot;);
+  Serial.println(&quot;open http://192.168.4.1/ in phone browser&quot;);
+}
+
+void loop() {
+  // —— 非阻塞收字节：边收边找&quot;路径&quot;，命中就响应 ——
+  while (Serial2.available()) {
+    char c = Serial2.read();
+    if (rxLen &gt;= (int)sizeof(rxBuf) - 1) rxLen = 0;   // 缓冲将满，从头再来
+    rxBuf[rxLen++] = c;
+    rxBuf[rxLen] = 0;
+
+    if (strstr(rxBuf, &quot;/led=1&quot;))      { ledOn = true;  handleRequest(); }
+    else if (strstr(rxBuf, &quot;/led=0&quot;)) { ledOn = false; handleRequest(); }
+    else if (strstr(rxBuf, &quot;GET / &quot;)) { handleRequest(); }        // 首页刷新
+    else if (rxLen &gt;= (int)sizeof(rxBuf) - 2) rxLen = 0;
+  }
+}
+
+// —— 命中路径后的完整动作：点灯 + 回网页 ——
+void handleRequest() {
+  rxLen = 0;                                    // 本次请求处理完，清缓冲
+  digitalWrite(LED_PIN, ledOn ? HIGH : LOW);    // PA8 高电平点亮（外接 LED）
+  Serial.print(&quot;req -&gt; LED &quot;);
+  Serial.println(ledOn ? &quot;ON&quot; : &quot;OFF&quot;);
+
+  char page[200];
+  int n = snprintf(page, sizeof(page),
+    &quot;HTTP/1.1 200 OK\r\n&quot;
+    &quot;Content-Type: text/html\r\n&quot;
+    &quot;Connection: close\r\n&quot;
+    &quot;\r\n&quot;
+    &quot;&lt;h1&gt;LED %s&lt;/h1&gt;&lt;p&gt;&lt;a href=&#39;/led=1&#39;&gt;ON&lt;/a&gt; | &lt;a href=&#39;/led=0&#39;&gt;OFF&lt;/a&gt;&lt;/p&gt;&quot;,
+    ledOn ? &quot;ON&quot; : &quot;OFF&quot;);
+
+  Serial2.print(&quot;AT+CIPSEND=0,&quot;);               // 单客户端场景，连接号 0
+  Serial2.println(n);                           // 告诉 ESP：我要发 n 个字节
+  if (waitReply(&quot;&gt;&quot;, 800)) {                    // ESP 回 &#39;&gt;&#39; = 可以灌数据
+    Serial2.write((const uint8_t *)page, n);    // 灌入 HTTP 响应原字节
+    waitReply(&quot;SEND OK&quot;, 800);                  // 等它发出去
+  }
+}
+
+// —— 发一条 AT 并等指定回执（毫秒轮询，零 delay）——
+bool sendAT(const char *cmd, const char *token, unsigned long timeout) {
+  Serial2.println(cmd);
+  return waitReply(token, timeout);
+}
+
+// —— 从 Serial2 收字节，直到超时或命中 token / ERROR ——
+bool waitReply(const char *token, unsigned long timeout) {
+  unsigned long start = millis();
+  char buf[96];
+  int n = 0;
+  buf[0] = 0;
+  while (millis() - start &lt; timeout) {
+    while (Serial2.available()) {
+      char c = Serial2.read();
+      if (n &lt; (int)sizeof(buf) - 1) buf[n++] = c;
+      buf[n] = 0;
+      if (strstr(buf, token))  return true;
+      if (strstr(buf, &quot;ERROR&quot;)) return false;
+    }
+  }
+  return false;
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong>开头那段 <code>#if ... Serial2 ... #endif</code>（先看这个，能救命）</strong>
+Blue Pill 的变体默认只启用 <code>Serial1</code>（<code>Serial</code> 就是它的别名），<strong><code>Serial2</code> 在链接时根本不存在</strong>——不加这段会报 <code>undefined reference to Serial2</code>。所以要手动&quot;点名&quot;实例化，且<strong>两个核心版本类名不同</strong>：3.x 是 <code>Uart</code>、2.x 是 <code>HardwareSerial</code>（用 <code>STM32_CORE_VERSION</code> 自动二选一，Wokwi 等已预启用的环境则靠 <code>HAVE_HWSERIAL2</code> 跳过）。<strong>第 13 课讲 PlatformIO 时你会明白：这种&quot;环境差异&quot;正是工程化配置要解决的问题。</strong></p>
+<p><strong><code>Serial2.begin(115200);</code></strong>
+一行完成两件事：USART2 外设上电 + 引脚切到复用模式（<code>PA2</code> 自动变 TX2、<code>PA3</code> 变 RX2）。<strong>实例化后 <code>PA2/PA3</code> 就是它的默认脚</strong>——第 6 课引脚表里&quot;USART2 默认脚&quot;的兑现。</p>
+<p><strong>四连击 <code>sendAT(...)</code> + 失败打印</strong>
+每条都带超时（1–2 秒），失败只打印 <code>!!</code> 不死循环——<strong>配网失败时你还能看到串口日志判断卡在哪一步</strong>。<code>CWSAP</code> 里嵌套的 <code>\&quot;</code> 是 C 字符串转义，指令原文仍是标准 AT 文本。</p>
+<p><strong><code>strstr(rxBuf, &quot;/led=1&quot;)</code> 子串匹配</strong>
+ESP 送来的 <code>+IPD</code> 字节流里裹着完整 HTTP 请求，<strong>你不需要解析 HTTP 协议</strong>——认准路径子串就够。注意匹配顺序：<code>/led=1</code> 必须在 <code>GET / </code> 之前判（否则 <code>/led=1</code> 里的 <code>GET /</code> 分支抢跑……其实 <code>GET / </code> 带空格不会误配，但<strong>先特例后一般</strong>是解析代码的好习惯）。</p>
+<p><strong><code>AT+CIPSEND=0,&lt;n&gt;</code> 三步回包</strong>
+① 报长度 → ② 等 <code>&gt;</code> 提示符 → ③ 灌原字节。<strong>为什么这么绕？</strong> 因为 ESP 的 AT 固件不知道你的 HTTP 响应多长，必须你先申报——这是 AT 协议&quot;半手工&quot;的典型特征。<code>n</code> 用 <code>snprintf</code> 算出，<strong>改网页内容长度自动跟着变</strong>（手数长度是新手最常翻的车）。</p>
+<p><strong><code>waitReply</code> 的毫秒轮询</strong>
+<code>while (millis() - start &lt; timeout)</code> 里不断 <code>available()/read()</code>——<strong>这是带超时的等待，不是 <code>delay</code></strong>：等待期间至少把字节及时捞进缓冲，且永远有时限（第 10 课的纪律）。它仍会占用 loop 若干毫秒——<strong>完全非阻塞的状态机版留作课后挑战 4</strong>。</p>
+<p><strong><code>rxBuf</code> 滚动缓冲</strong>
+TCP 是字节流，<strong>一条 <code>GET</code> 可能分两包到</strong>，缓冲跨包累积才找得到完整路径；处理完立刻 <code>rxLen = 0</code>，防止上一次请求的残留字节和下一次串味。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：ESP TX→PA3、RX→PA2（交叉）、GND 共地、供电 3.3V 且余量足够（ESP-01S 需 ≥500mA）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 一次编译上传无报错，串口（115200）看到 <code>AP ready: SSID=BluePill</code>（没有 <code>!!</code> 报错行）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 手机搜到 Wi-Fi 热点 <code>BluePill</code>，密码 <code>12345678</code> 连接成功</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 浏览器输入 <code>192.168.4.1</code> 打开页面，点 ON → 灯亮、页面变 <code>LED ON</code>；点 OFF → 灭</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 串口日志看到 <code>req -&gt; LED ON/OFF</code>，且<strong>日志与 AT 互不干扰</strong>（对照组件里的反例模式）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拔地线实验</strong>：断开 ESP 与 Blue Pill 的共地（独立供电场景）——记录 AT 无响应/乱码现象，接回恢复（第 5 课共地铁律的第三次目击）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①AT 指令是什么 ②AP 和 STA 模式区别 ③为什么串口必须分成两对</li>
+</ul>
+<p><strong>全部打勾 → 你的板子已经是一个网站了。进入第 12 课，把它接进云端。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>读数上网页（必做）</strong>：把第 4 课的电位器 <code>analogRead(PA0)</code> 拼进网页正文（<code>snprintf</code> 里加 <code>&lt;p&gt;raw=%d&lt;/p&gt;</code>），手机上看到实时读数刷新——<strong>这就是&quot;物联网仪表盘&quot;的雏形</strong>。</li>
+<li><strong>STA 模式连家里路由器（重点）</strong>：把四连击换成 <code>AT+CWMODE=1</code> + <code>AT+CWJAP=&quot;你的SSID&quot;,&quot;你的密码&quot;</code>，用 <code>AT+CIFSR</code> 查板子拿到的 IP——<strong>它从&quot;孤岛热点&quot;变成了局域网公民</strong>（注意 2.4GHz，ESP8266 不支持 5GHz）。</li>
+<li><strong>404 页面（选做）</strong>：给没匹配到的路径回 <code>HTTP/1.1 404 Not Found</code>——第一次亲手写状态码。</li>
+<li><strong>完全非阻塞（进阶，必做更好）</strong>：把 <code>waitReply</code> 改成状态机（记录&quot;当前在等什么回执&quot;，loop 每圈只推进一小步）——<strong>对照第 10 课的心跳逻辑，你会发现自己已经会写状态机了</strong>。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>编译报 <code>undefined reference to &#39;Serial2&#39;</code> 或 <code>&#39;Uart&#39; was not declared</code></td>
+<td>Blue Pill 默认未启用 Serial2 / 新旧核心类名不同（3.x=<code>Uart</code>，2.x=<code>HardwareSerial</code>）</td>
+<td>直接用本课代码开头的实例化块（已按核心版本自动二选一）</td>
+</tr>
+<tr>
+<td>串口打印 <code>!! ESP no response</code></td>
+<td>① TX/RX 没交叉 ② ESP 供电不足（重启循环） ③ 共地缺失</td>
+<td>核对接线；ESP 换独立 3.3V（≥500mA）并加 100µF 电容；接共地</td>
+</tr>
+<tr>
+<td><code>!! CWMODE fail</code></td>
+<td>模块固件不是 AT 固件（刷了 MicroPython/裸 SDK）</td>
+<td>烧回 AT 固件（安信可/乐鑫官方 bin），或换带 AT 固件的模块</td>
+</tr>
+<tr>
+<td>手机搜不到 <code>BluePill</code> 热点</td>
+<td>配网指令没跑成功（往前找第一个 <code>!!</code>）</td>
+<td>看串口日志定位失败的那条 AT；逐条手敲复现</td>
+</tr>
+<tr>
+<td>浏览器打不开 192.168.4.1</td>
+<td>① <code>CIPSERVER</code> 没成功 ② 手机连的不是这个热点 ③ 防火墙/代理</td>
+<td>核对 <code>AT+CIFSR</code> 返回；确认手机 Wi-Fi 图标</td>
+</tr>
+<tr>
+<td>网页能开但点了没反应</td>
+<td>响应没发出去：<code>CIPSEND</code> 卡在 <code>&gt;</code> 之前</td>
+<td>看 <code>+IPD</code> 后有没有 <code>&gt;</code>；连接号是否为 0（多客户端见挑战）</td>
+</tr>
+<tr>
+<td>日志与 AT 回复互相穿插、解析发疯</td>
+<td><strong>两对串口挤成一对</strong>（组件里的反例）</td>
+<td><code>Serial2</code> 给 ESP，<code>Serial1</code> 给日志，各归各位</td>
+</tr>
+<tr>
+<td><code>AT+CWSAP</code> 报 ERROR</td>
+<td>特殊字符/密码长度不对</td>
+<td>密码 8–63 位；指令内引号用 <code>\&quot;</code> 转义</td>
+</tr>
+<tr>
+<td>能连热点但几秒后掉线</td>
+<td>供电纹波导致 ESP 复位</td>
+<td>100µF + 0.1µF 电容并联在 ESP 电源脚，或换独立电源</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>网页控灯已经通了，但&quot;打开网页才能看&quot;还不够——<strong>真正的物联网是设备主动把数据推上云</strong>。<strong>第 12 课：MQTT 与云平台——数据上云</strong>：你会学到<strong>发布/订阅</strong>这种和 HTTP 完全不同的对话模型，把温度、气压按 Topic 命名发到 EMQX/公共 broker，在<strong>手机上远程仪表盘</strong>里实时看到——第 8 课的传感器数据，将在这一课飞出房间、上到云端。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="10-%E8%93%9D%E7%89%99%E6%8E%A7%E5%88%B6%E4%B8%8Emillis.html"><span class="dir">← 上一课</span><span class="ttl">第 10 课：蓝牙控制与 millis——delay 的罪状</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="12-MQTT%E4%B8%8E%E4%BA%91%E5%B9%B3%E5%8F%B0.html"><span class="dir">下一课 →</span><span class="ttl">第 12 课：MQTT 与云平台——数据上云</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "11";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

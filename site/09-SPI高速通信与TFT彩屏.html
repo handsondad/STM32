@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 9 课：SPI 高速通信——TFT 彩屏刷起来 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段三 · 通信 · 第 9 / 15 课</span>
+  <span class="quick-jump">
+    <a href="08-I2C%E4%BC%A0%E6%84%9F%E5%99%A8%E5%AE%9E%E6%88%98.html" title="第 8 课：I2C 传感器实战——温压与姿态">‹ 上一课</a>
+    <a href="10-%E8%93%9D%E7%89%99%E6%8E%A7%E5%88%B6%E4%B8%8Emillis.html" title="第 10 课：蓝牙控制与 millis——delay 的罪状">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 9 课：SPI 高速通信——TFT 彩屏刷起来</h1>
+<blockquote>
+<p><strong>阶段三 · 通信</strong> ｜ 难度：★★★★☆ ｜ 预计用时：70 分钟（接线 20 分钟 + 库与代码 35 分钟 + 实测对比 15 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>TFT 彩屏（ST7735，1.8 寸 128×160 或 160×128）×1</strong>、面包板、杜邦线若干
+<strong>软件依赖</strong>：库管理器安装 <strong>Adafruit ST7735 and ST7789 Library</strong>（GFX 沿用第 7 课）
+<strong>无硬件替代</strong>：Wokwi 项目里 <code>+ Add Part</code> 搜 <code>st7735</code> 加入 TFT 元件，按接线表接四线 + 两根控制线 → 粘贴本课代码点 Start；<strong>Wokwi 不还原真实 SPI 时钟速率</strong>，刷屏耗时以真机为准，速率对比可先用本课组件推演</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson09-hero.svg" alt="第 9 课效果预告：SPI 四线驱动 TFT 彩屏，与 I2C 速率差出数量级"></p>
+<blockquote>
+<p>你将做出：<strong>一块彩色 TFT 上弹跳的小球 + 实时帧率显示</strong>——每个像素都经 <code>PA5/PA7</code> 两根线高速灌进屏幕，并在串口打印&quot;刷一屏到底花多少微秒&quot;。</p>
+</blockquote>
+<p>第 7、8 课的 I2C 是&quot;省线派&quot;：两根线挂一堆低速设备。但彩屏是<strong>数据黑洞</strong>——160×128 的屏，<strong>每个像素 2 字节，一帧就是 40KB</strong>；240×320 更是 150KB。用 I2C 400kHz 刷一帧要 0.9 秒，<strong>做动画就是幻灯片</strong>。这一课换一条哲学完全不同的总线：<strong>SPI——四根线、全双工、没有应答、时钟随便开</strong>。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 理解 SPI 的四线制：<code>SCK / MOSI / MISO / CS</code> 各干什么，<strong>为什么它能比 I2C 快一个数量级</strong></li>
+<li>✅ 掌握 <strong>RGB565</strong>：16 位颜色是怎么&quot;塞&quot;出来的，2 字节怎么写进屏幕</li>
+<li>✅ 亲手实测：<strong>同一块屏，SPI vs I2C 的刷屏耗时</strong>（第 8 课埋的速率对比雷，本课回收）</li>
+<li>✅ 建立<strong>片选</strong>（CS）思维：SPI 没有地址，靠&quot;拉低谁的 CS 谁听话&quot;来选设备</li>
+<li>✅ 用 <code>micros()</code> 做微秒级性能测量——工程师的&quot;测速枪&quot;</li>
+</ol>
+<hr>
+<h2>🔁 开课先回收：第 8 课埋的速率问题</h2>
+<p>第 8 课结尾问过：<strong>刷一块彩屏要几十 KB 数据，I2C 会刷到你怀疑人生</strong>。先用组件把账算清楚：</p>
+<p><!-- 组件：SPI 速率与 RGB565 · 用于第 9 课 -->
+<div class="wgt wgt-spi" id="wg-spi">
+  <div class="wgt-head"><span>⚡ 交互实验：SPI 到底比 I2C 快多少 + RGB565 颜色是怎么塞进 16 位的</span><span class="wgt-badge">先调颜色，再换屏看刷屏时间</span></div>
+  <div class="wgt-body">
+    <div class="wg-spi-rgb">
+      <label class="wg-spi-slider"><span>R</span><input type="range" id="wg-spi-r" min="0" max="31" value="31"><b id="wg-spi-rv">31</b></label>
+      <label class="wg-spi-slider"><span>G</span><input type="range" id="wg-spi-g" min="0" max="63" value="128"><b id="wg-spi-gv">128</b></label>
+      <label class="wg-spi-slider"><span>B</span><input type="range" id="wg-spi-b" min="0" max="31" value="76"><b id="wg-spi-bv">76</b></label>
+      <div class="wg-spi-swatch" id="wg-spi-swatch"></div>
+      <div class="wg-spi-hex"><span>16 位颜色（RGB565）</span><b id="wg-spi-hex">0x</b></div>
+    </div>
+
+    <div class="wg-spi-ctl">
+      <label class="wg-spi-slider"><span>屏幕</span>
+        <select id="wg-spi-panel">
+          <option value="128,64">OLED 128×64（I2C 也能刷）</option>
+          <option value="128,128">ST7735 128×128</option>
+          <option value="160,128" selected>ST7735 160×128</option>
+          <option value="240,320">ILI9341 240×320</option>
+        </select>
+      </label>
+      <label class="wg-spi-slider"><span>SPI 速率</span>
+        <select id="wg-spi-clk">
+          <option value="9000000">9 MHz</option>
+          <option value="18000000" selected>18 MHz</option>
+          <option value="36000000">36 MHz（极限，线要短）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="wg-spi-bars" id="wg-spi-bars">
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">I2C 100kHz（第 7/8 课那条）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b1"></i></div>
+        <b id="wg-spi-t1">—</b>
+      </div>
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">I2C 400kHz（快速模式）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b2"></i></div>
+        <b id="wg-spi-t2">—</b>
+      </div>
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">SPI（本课 PA5/PA6/PA7 + CS）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b3" class="fast"></i></div>
+        <b id="wg-spi-t3">—</b>
+      </div>
+    </div>
+
+    <div class="wg-spi-verdict" id="wg-spi-verdict">选一块彩屏，看三条耗时条拉开差距。</div>
+
+    <p class="wgt-hint">同一个任务——把整屏像素推给显示器——两条总线的差距是<b>数量级</b>的。I2C 每传 1 个字节要 9 个时钟（8 数据 + 1 应答），还得靠上拉电阻"松手才变高"，速度天然受限；SPI 是<b>推挽直推、全双工四线</b>，一个时钟一个比特，没有应答、没有地址开销。<b>160×128 的屏一帧 = 40960 字节</b>，I2C 400kHz 要近 1 秒（动画直接卡成幻灯片），SPI 18MHz 只要 18ms（60fps 轻松）。<b>选型直觉：小数据、多设备、省引脚 → I2C；大数据、高刷新 → SPI。</b>RGB565 则是彩屏的通用压缩：16 位塞下红 5 位、绿 6 位（人眼对绿最敏感）、蓝 5 位，2 字节一个像素。</p>
+  </div>
+</div>
+<style>
+.wgt-spi .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-spi-rgb { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.wg-spi-slider { display: flex; align-items: center; gap: 6px; font-size: .82em; color: var(--muted); }
+.wg-spi-slider input { width: 110px; accent-color: var(--accent); }
+.wg-spi-slider select { font-size: .95em; padding: .2em .3em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; }
+.wg-spi-slider b { min-width: 3em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-spi-swatch { width: 54px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #f00; }
+.wg-spi-hex span { display: block; font-size: .72em; color: var(--muted); }
+.wg-spi-hex b { font-family: Consolas, monospace; color: var(--accent); }
+.wg-spi-ctl { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; }
+.wg-spi-bars { display: flex; flex-direction: column; gap: 10px; }
+.wg-spi-row { display: grid; grid-template-columns: 210px 1fr 90px; gap: 10px; align-items: center; }
+.wg-spi-name { font-size: .8em; color: var(--muted); }
+.wg-spi-track { background: #eef1f5; border-radius: 6px; height: 22px; overflow: hidden; }
+.wg-spi-track i { display: block; height: 100%; width: 0; background: #e67e22; border-radius: 6px; transition: width .35s ease; }
+.wg-spi-track i.fast { background: #27ae60; }
+.wg-spi-row b { font-size: .85em; color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
+.wg-spi-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-spi-row { grid-template-columns: 1fr; } .wg-spi-track { height: 16px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-spi');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var rIn = document.getElementById('wg-spi-r');
+  var gIn = document.getElementById('wg-spi-g');
+  var bIn = document.getElementById('wg-spi-b');
+  var rV = document.getElementById('wg-spi-rv');
+  var gV = document.getElementById('wg-spi-gv');
+  var bV = document.getElementById('wg-spi-bv');
+  var swatch = document.getElementById('wg-spi-swatch');
+  var hexEl = document.getElementById('wg-spi-hex');
+  var panelSel = document.getElementById('wg-spi-panel');
+  var clkSel = document.getElementById('wg-spi-clk');
+  var b1 = document.getElementById('wg-spi-b1');
+  var b2 = document.getElementById('wg-spi-b2');
+  var b3 = document.getElementById('wg-spi-b3');
+  var t1 = document.getElementById('wg-spi-t1');
+  var t2 = document.getElementById('wg-spi-t2');
+  var t3 = document.getElementById('wg-spi-t3');
+  var verdict = document.getElementById('wg-spi-verdict');
+
+  function refreshColor() {
+    var R = parseInt(rIn.value, 10), G = parseInt(gIn.value, 10), B = parseInt(bIn.value, 10);
+    rV.textContent = R; gV.textContent = G; bV.textContent = B;
+    var hex16 = (R << 11) | (G << 5) | B;              // RGB565 打包：R5 G6 B5
+    var r8 = (R << 3) | (R >> 2);                       // 还原到 8bit 供显示
+    var g8 = (G << 2) | (G >> 4);
+    var b8 = (B << 3) | (B >> 2);
+    swatch.style.background = 'rgb(' + r8 + ',' + g8 + ',' + b8 + ')';
+    hexEl.textContent = '0x' + ('0000' + hex16.toString(16).toUpperCase()).slice(-4) +
+      '  =  ' + R.toString(2).padStart(5, '0') + ' ' + G.toString(2).padStart(6, '0') + ' ' + B.toString(2).padStart(5, '0');
+  }
+
+  function fmt(ms) {
+    if (ms >= 1000) return (ms / 1000).toFixed(2) + ' s';
+    if (ms >= 1) return ms.toFixed(1) + ' ms';
+    return (ms * 1000).toFixed(0) + ' μs';
+  }
+
+  function refreshTime() {
+    var parts = panelSel.value.split(',');
+    var w = parseInt(parts[0], 10), h = parseInt(parts[1], 10);
+    var bytes = w * h * 2;                               // RGB565 每像素 2 字节
+    var clk = parseInt(clkSel.value, 10);
+
+    // I2C：9 个时钟/字节（8 数据 + 1 ACK）；SPI：8 个时钟/字节，无开销
+    var ms1 = bytes * 9 / 100000 * 1000;
+    var ms2 = bytes * 9 / 400000 * 1000;
+    var ms3 = bytes * 8 / clk * 1000;
+
+    var max = Math.max(ms1, ms2, ms3);
+    b1.style.width = (ms1 / max * 100).toFixed(1) + '%';
+    b2.style.width = (ms2 / max * 100).toFixed(1) + '%';
+    b3.style.width = (ms3 / max * 100).toFixed(1) + '%';
+    t1.textContent = fmt(ms1);
+    t2.textContent = fmt(ms2);
+    t3.textContent = fmt(ms3);
+
+    var ratio = ms2 / ms3;
+    verdict.textContent = w + '×' + h + ' 一帧 ' + (bytes / 1024).toFixed(1) + 'KB：SPI 比 I2C 400kHz 快约 ' +
+      ratio.toFixed(0) + ' 倍（' + fmt(ms2) + ' → ' + fmt(ms3) + '）——' +
+      (ms3 <= 33 ? '流畅 60fps 没问题' : (ms3 <= 100 ? '动画可用，掉帧轻微' : '这速度刷动画会卡'));
+  }
+
+  [rIn, gIn, bIn].forEach(function (el) { el.addEventListener('input', refreshColor); });
+  panelSel.addEventListener('change', refreshTime);
+  clkSel.addEventListener('change', refreshTime);
+
+  refreshColor();
+  refreshTime();
+})();
+</script>
+</p>
+<p>把屏幕切到 <code>ILI9341 240×320</code> 看一眼：一帧 150KB，I2C 400kHz 要 <strong>3.4 秒</strong>，SPI 18MHz 只要 <strong>67 毫秒</strong>——<strong>50 倍</strong>的差距，直接决定&quot;能做动画&quot;和&quot;只能做静态图&quot;。这就是本课要换总线的全部理由。</p>
+<hr>
+<h2>📡 新知识一：SPI 的四根线</h2>
+<pre><code>   Blue Pill                                  TFT 彩屏
+   ┌────────┐                                ┌────────┐
+   │  PA5   │ ──── SCK（时钟，主机产生）──→   │ SCK    │
+   │  PA7   │ ──── MOSI（主机出 → 屏收）──→   │ MOSI   │
+   │  PA6   │ ←─── MISO（屏出 ← 主机收）      │ MISO   │  ← 彩屏用不上，可悬空
+   │  PB0   │ ──── CS（片选，拉低=选中）──→   │ CS     │
+   │  PB1   │ ──── DC（数据/命令选择）──→     │ DC/RS  │
+   │  PB5   │ ──── RST（硬复位）──→           │ RST    │
+   │  GND   │ ──── 共地 ─────────────────→    │ GND    │
+   │  3V3   │ ──── 供电 ────────────────→     │ VCC    │
+   └────────┘                                └────────┘
+</code></pre>
+<p><strong>四根核心线的分工</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>线</th>
+<th>全名</th>
+<th>方向</th>
+<th>一句话职责</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>SCK</strong></td>
+<td>Serial Clock</td>
+<td>主机 → 从机</td>
+<td><strong>节拍器</strong>：主机每打一个时钟沿，线上就过一个比特</td>
+</tr>
+<tr>
+<td><strong>MOSI</strong></td>
+<td>Master Out Slave In</td>
+<td>主 → 从</td>
+<td><strong>主机说话的嘴</strong>：像素数据从这里出去</td>
+</tr>
+<tr>
+<td><strong>MISO</strong></td>
+<td>Master In Slave Out</td>
+<td>从 → 主</td>
+<td><strong>从机说话的嘴</strong>：读屏幕显存、读 Flash 时用（彩屏通常用不上）</td>
+</tr>
+<tr>
+<td><strong>CS</strong></td>
+<td>Chip Select（也叫 NSS/SS）</td>
+<td>主 → 从</td>
+<td><strong>点名</strong>：拉低哪片的 CS，哪片就上工（低电平有效）</td>
+</tr>
+</tbody></table>
+<p><strong>为什么 SPI 快？四个原因叠加</strong>：</p>
+<ol>
+<li><strong>推挽驱动</strong>：SCK/MOSI 用的是普通推挽输出（第 7 课开漏的反面），<strong>主动拉高也有力</strong>，不需要上拉电阻等待——上升沿陡峭，频率能开到几十 MHz。</li>
+<li><strong>没有应答位</strong>：I2C 每字节要花 1 个时钟等对方 ACK；SPI <strong>发完就走，不管对方收没收到</strong>（可靠性换速度）。</li>
+<li><strong>没有地址开销</strong>：I2C 每帧要传 7 位地址 + 读写位；SPI 用 <strong>CS 硬件点名</strong>，一个电平搞定。</li>
+<li><strong>全双工</strong>：MOSI 和 MISO <strong>同时</strong>收发——读屏幕数据时不耽误写数据。</li>
+</ol>
+<blockquote>
+<p>💡 <strong>CS 的思维一定要转过来</strong>：I2C 靠&quot;软件地址&quot;选设备，<strong>SPI 靠&quot;每台设备一根 CS 线&quot;</strong>。挂 3 个 SPI 设备 = 多花 3 根 GPIO。<strong>这就是 SPI&quot;快但费线&quot;的代价</strong>——和 I2C 的&quot;慢但省线&quot;正好对称。选型口诀升级为：<strong>大数据快刷新 → SPI；小数据多设备省引脚 → I2C。</strong></p>
+</blockquote>
+<p><strong>DC/RST 是彩屏特有</strong>：ST7735 没有地址，那怎么区分&quot;你发的是像素还是命令&quot;？<strong>用 DC 引脚的状态来分</strong>：DC=0 表示命令（设置窗口、开显示），DC=1 表示数据（像素）。RST 是硬件复位，上电时拉一下让屏进已知状态。</p>
+<hr>
+<h2>📡 新知识二：RGB565——2 字节塞进 65536 色</h2>
+<p>真彩色（24 位）一个像素 3 字节，160×128 一帧 60KB，SPI 也吃力。彩屏通用的折中方案是 <strong>RGB565</strong>：</p>
+<pre><code>  16 bit：  R R R R R  G G G G G G  B B B B B
+           └─5位─┘   └──6位──┘    └─5位─┘
+           0–31       0–63         0–31
+</code></pre>
+<ul>
+<li><strong>红 5 位（32 级）、蓝 5 位（32 级）、绿 6 位（64 级）</strong>——绿色多给 1 位，因为<strong>人眼对绿色最敏感</strong>（白天视觉的峰值就在绿光附近）。</li>
+<li>组合起来 2¹⁶ = <strong>65536 色</strong>，肉眼看渐变已经相当顺滑，而数据量只有 24 位真彩的 <strong>2/3</strong>。</li>
+<li>打包成 16 位整数就一行：<code>color = (R &lt;&lt; 11) | (G &lt;&lt; 5) | B;</code>（你可以在上面组件里拖滑块看每一位怎么排的）。</li>
+</ul>
+<p><strong>一帧的完整账单</strong>：<code>160 × 128 × 2 = 40960 字节 ≈ 40KB</code>——回到组件里，这就是所有耗时数字的来源。</p>
+<hr>
+<h2>🔌 接线（TFT ↔ Blue Pill）</h2>
+<p>断电操作！ST7735 模块常见 8 脚（VCC/GND/SCL/SDA/RES/DC/CS/BLK）：</p>
+<table>
+<thead>
+<tr>
+<th>从（TFT 引脚）</th>
+<th>到（Blue Pill）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>VCC</strong></td>
+<td><strong>3V3</strong></td>
+<td>⚠️ 有的模块丝印写 5V 且带稳压，但<strong>按 3.3V 接最稳</strong>（本系列铁律）</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td>面包板 GND 轨</td>
+<td>共地</td>
+</tr>
+<tr>
+<td><strong>SCK / SCL</strong></td>
+<td><strong>PA5</strong></td>
+<td>SPI1_SCK</td>
+</tr>
+<tr>
+<td><strong>SDA / MOSI</strong></td>
+<td><strong>PA7</strong></td>
+<td>SPI1_MOSI（彩屏只写不读，MISO 不接）</td>
+</tr>
+<tr>
+<td><strong>CS</strong></td>
+<td><strong>PB0</strong></td>
+<td>片选，代码里 <code>TFT_CS</code></td>
+</tr>
+<tr>
+<td><strong>DC / RS</strong></td>
+<td><strong>PB1</strong></td>
+<td>数据/命令选择，代码里 <code>TFT_DC</code></td>
+</tr>
+<tr>
+<td><strong>RES / RST</strong></td>
+<td><strong>PB5</strong></td>
+<td>硬复位，代码里 <code>TFT_RST</code></td>
+</tr>
+<tr>
+<td><strong>BLK</strong></td>
+<td>3V3（或悬空）</td>
+<td>背光；接 3.3V 全亮，也可用三极管/PWM 调亮度</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>&quot;时钟数据两根线，CS 点名、DC 分类、RST 重启&quot;</strong>。</p>
+<p>🔍 <strong>为什么选 PB0/PB1/PB5 当控制脚？</strong> 它们都是<strong>普通 GPIO、无复用冲突</strong>（PB1 虽是 ADC_IN9 但当数字输出没问题；PB5 是 TIM3_CH2 但本课不用 PWM）。<strong>避开</strong> <code>PA13/PA14</code>（SWD）、<code>PA15/PB3/PB4</code>（JTAG）、<code>PC13</code>（弱驱动）——第 6 课的功课直接落地。</p>
+</blockquote>
+<p><strong>Wokwi 无硬件方案</strong>：<code>+ Add Part</code> 搜 <code>st7735</code>，四根信号线 + CS/DC/RST 按上表接，代码一致。<strong>仿真不模拟真实时钟速率</strong>，帧率数字仅供功能验证，性能对比用本课组件 + 真机实测。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 9 课：SPI 驱动 TFT 彩屏 + 帧率实测
+// 依赖库：Adafruit ST7735 and ST7789 Library、Adafruit GFX
+// ============================================
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_ST7735.h&gt;
+
+#define TFT_CS   PB0     // 片选（低电平选中）
+#define TFT_DC   PB1     // 0=命令 1=数据
+#define TFT_RST  PB5     // 硬复位
+
+Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS, TFT_DC, TFT_RST);
+
+const unsigned long FRAME_MS = 33;    // 目标 30fps（33ms 一帧）
+unsigned long lastFrame = 0;
+
+float ballX = 20, ballY = 20;         // 小球位置
+float vx = 2.2, vy = 1.7;             // 速度（像素/帧）
+unsigned long fpsT0 = 0;              // 帧率统计窗口
+int fpsCount = 0;
+
+void setup() {
+  Serial.begin(115200);
+
+  tft.initR(INITR_BLACKTAB);          // ① 初始化；颜色花屏就试 INITR_GREENTAB / INITR_144TAB
+  tft.setRotation(1);                 // ② 横屏：160 宽 × 128 高
+
+  // ③ 开局自检：刷五条彩条 + 打印耗时（微秒级测速枪 micros）
+  unsigned long t0 = micros();
+  tft.fillScreen(ST7735_BLACK);
+  unsigned long dt = micros() - t0;
+  Serial.print(&quot;fillScreen 160x128: &quot;);
+  Serial.print(dt);
+  Serial.println(&quot; us&quot;);
+
+  drawBars();
+  delay(800);                         // setup 阶段短暂等待，给人眼看清彩条
+
+  tft.fillScreen(ST7735_BLACK);
+  tft.setTextColor(ST7735_CYAN);
+  tft.setTextSize(1);
+  tft.setCursor(4, 4);
+  tft.print(&quot;L9 SPI + TFT&quot;);
+
+  fpsT0 = millis();
+  Serial.println(&quot;fps:&quot;);
+}
+
+void loop() {
+  if (millis() - lastFrame &lt; FRAME_MS) return;   // ④ 没到 33ms 直接返回，零 delay
+  lastFrame = millis();
+
+  // —— 擦旧球、移位置、画新球（经典&quot;擦-移-画&quot;动画三步）——
+  tft.fillCircle((int)ballX, (int)ballY, 5, ST7735_BLACK);
+  ballX += vx;
+  ballY += vy;
+  if (ballX &lt; 5  || ballX &gt; 154) vx = -vx;       // 撞墙反弹
+  if (ballY &lt; 18 || ballY &gt; 122) vy = -vy;
+  tft.fillCircle((int)ballX, (int)ballY, 5, ST7735_RED);
+
+  // —— 每秒报一次帧率 ——
+  fpsCount++;
+  if (millis() - fpsT0 &gt;= 1000) {
+    tft.setTextColor(ST7735_BLACK);              // 旧数字盖黑
+    tft.setCursor(4, 4);
+    tft.print(&quot;fps=&quot;);
+    tft.setTextColor(ST7735_CYAN);
+    tft.setCursor(4, 4);
+    tft.print(fpsCount);
+    Serial.println(fpsCount);
+    fpsCount = 0;
+    fpsT0 = millis();
+  }
+}
+
+// 开局五条彩条（顺便验证 RGB565 的五原色）
+void drawBars() {
+  uint16_t colors[5] = {ST7735_RED, ST7735_YELLOW, ST7735_GREEN, ST7735_BLUE, ST7735_MAGENTA};
+  for (int i = 0; i &lt; 5; i++) {
+    tft.fillRect(i * 32, 0, 32, 128, colors[i]);
+  }
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong><code>tft.initR(INITR_BLACKTAB); tft.setRotation(1);</code></strong>
+不同厂家的 ST7735 玻璃排布不一样，<strong>初始化序列 + 色彩顺序会差一截</strong>：花屏、颜色反了（红蓝互换）、显示区域错位，统统先想到这里——换 <code>INITR_GREENTAB</code> / <code>INITR_144TAB</code> 试。<code>setRotation(1)</code> 决定横竖屏与坐标原点，<strong>改它之前先想清楚你的 <code>fillRect</code> 坐标</strong>。</p>
+<p><strong>③ <code>micros()</code> 测速枪</strong>
+<code>millis()</code> 精度是 1 毫秒，<strong>测一屏刷新太粗</strong>；<code>micros()</code> 精度 1 微秒（约 72 个时钟周期），正合适。串口打印出来的这个数字，就是你板子上<strong>真实的刷屏速度</strong>——和上面组件里的理论值对照，差太多说明库跑在较低的默认 SPI 时钟上（不同版本库默认 4–8MHz 不等），<strong>实测永远比查资料可靠</strong>。</p>
+<p><strong>④ <code>if (millis() - lastFrame &lt; FRAME_MS) return;</code></strong>
+第 3 课的非阻塞骨架第 N 次上岗。这次它多了个身份：<strong>帧率节拍器</strong>——33ms 一帧 = 30fps 上限。注意 <code>return</code> 而不是 <code>delay</code>：不画的时候 <code>loop()</code> 照转，以后想顺手读串口、读传感器都不耽误。</p>
+<p><strong>&quot;擦-移-画&quot;三步</strong>
+在没有&quot;图层&quot;的廉价彩屏上做动画的标准套路：先用<strong>背景色把旧位置涂掉</strong>，坐标加增量，再画新位置。<strong>你看到的流畅动画 = 每秒 30 次的涂黑 + 重画</strong>——这就是为什么帧率是彩屏的生命线，也是为什么 I2C 刷不动它。</p>
+<p><strong><code>tft.setTextColor(ST7735_BLACK)</code> 先盖黑再写</strong>
+直接写新数字会和旧数字叠印（<code>fps=12</code> 再写 <code>9</code> 变成 <code>fps=19</code> 的鬼影）。<strong>先用背景色抹掉再写</strong>是无清屏刷新的基本功——整屏 <code>fillScreen</code> 太慢，局部抹才划算。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：SCK→PA5、MOSI→PA7、CS→PB0、DC→PB1、RST→PB5、供电 3.3V、共地</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 库安装完成，一次编译无报错</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 上电刷出<strong>五条彩条</strong>（红黄绿蓝品红），颜色顺序与代码一致（花屏/偏色 → 换 <code>INITR_*</code> 重试）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 串口打印 <code>fillScreen 160x128: xxxx us</code>，记下这个数字（你的板子真实速度）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 小球在屏上流畅弹跳，左上角 <code>fps=</code> 数字每秒刷新（真机目标 ≥ 25）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拔 CS 实验</strong>：断开 CS 那根线再上电——屏幕应该<strong>毫无反应</strong>（片选没拉低，从机根本不上工）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①SPI 为什么快 ②CS 是干什么的 ③RGB565 怎么用 16 位表示颜色</li>
+</ul>
+<p><strong>全部打勾 → 两大总线你都握在手里了。进入阶段四，把这颗板子接进无线世界。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>画点画线写字（必做）</strong>：用 <code>tft.drawPixel</code> / <code>tft.drawLine</code> / <code>tft.setTextSize(2)</code> 在屏上自由创作——绕过动画程序，直接体验坐标系。</li>
+<li><strong>测速对比（重点）</strong>：分别在 <code>INITR_BLACKTAB</code> 和默认 SPI 时钟下测 <code>fillScreen</code> 耗时；再把 <code>FRAME_MS</code> 从 33 改成 16（60fps 目标），看帧率数字能不能跟上——<strong>测出来的数字才是你的真相</strong>。</li>
+<li><strong>MISO 读屏实验（选做，进阶）</strong>：接上 MISO（PA6），尝试读屏幕 JEDEC ID（<code>tft.readcommand8(ST7735_RDDID)</code> 一类，不同库函数名略有差异）——<strong>验证 SPI 全双工真的在&quot;双向&quot;</strong>。</li>
+<li><strong>双设备共存（选做）</strong>：把第 8 课的 BMP280 和 TFT 同时接上——<strong>I2C 两根线 + SPI 四根线互不打架</strong>，这就是产品里最常见的&quot;混合总线&quot;布局。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>屏幕全白/全黑无反应</td>
+<td>① CS 没接或没拉低 ② SPI 接错脚（SCK/MOSI 接反） ③ 没供电/没共地</td>
+<td>按接线表核对；确认代码里 <code>TFT_CS</code> 常量与实际接线一致</td>
+</tr>
+<tr>
+<td>彩条颜色顺序错乱/花屏</td>
+<td>初始化序列与玻璃型号不匹配</td>
+<td>换 <code>INITR_GREENTAB</code> / <code>INITR_144TAB</code> / <code>INITR_MINI160x80</code> 逐个试</td>
+</tr>
+<tr>
+<td>显示只有一半/区域错位</td>
+<td><code>setRotation</code> 与实际分辨率不符</td>
+<td>改 <code>setRotation(0..3)</code>；确认屏是 128×160 还是 160×128</td>
+</tr>
+<tr>
+<td>编译报 <code>Adafruit_ST7735.h: No such file</code></td>
+<td>库没装全</td>
+<td>装 <code>Adafruit ST7735 and ST7789 Library</code>（GFX 第 7 课已有）</td>
+</tr>
+<tr>
+<td>帧率极低（个位数）</td>
+<td>① 库跑在低默认 SPI 时钟 ② 每帧做了整屏清屏</td>
+<td>用 <code>micros()</code> 实测；用&quot;局部擦除&quot;代替 <code>fillScreen</code></td>
+</tr>
+<tr>
+<td>画到一半颜色突变/鬼影</td>
+<td>无</td>
+<td>检查是否忘了背景色先盖掉旧内容（本课已示范）</td>
+</tr>
+<tr>
+<td>接上 TFT 后 I2C 设备失灵</td>
+<td>两者共用 3.3V，TFT 背光电流大导致供电跌落</td>
+<td>TFT 的 BLK 单独供电/限流，或换供电能力更强的电源</td>
+</tr>
+<tr>
+<td>Wokwi 里屏不亮</td>
+<td>元件接线顺序与代码常量不一致</td>
+<td>对照 Wokwi 元件引脚标签逐一核对 CS/DC/RST</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>至此，板内的传感、显示、总线你全通关了——但<strong>Blue Pill 身上没有一格无线电</strong>（第 1 课的真相）。<strong>阶段四 · 外接无线物联</strong> 的第一课，<strong>第 10 课：蓝牙控制与 millis 的罪状</strong>：接上 HC-05 蓝牙模块，用手机遥控小车般的灯光——然后你会亲眼看到 <code>delay()</code> 的罪状：<strong>它一罚站，蓝牙就断线</strong>。第 3 课埋的&quot;delay 原地罚站&quot;、第 2 课埋的&quot;按键抖动&quot;，都将在这一课用 <code>millis()</code> 状态机一并根治。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="08-I2C%E4%BC%A0%E6%84%9F%E5%99%A8%E5%AE%9E%E6%88%98.html"><span class="dir">← 上一课</span><span class="ttl">第 8 课：I2C 传感器实战——温压与姿态</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="10-%E8%93%9D%E7%89%99%E6%8E%A7%E5%88%B6%E4%B8%8Emillis.html"><span class="dir">下一课 →</span><span class="ttl">第 10 课：蓝牙控制与 millis——delay 的罪状</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "09";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

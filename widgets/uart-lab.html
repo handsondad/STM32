@@ -1,0 +1,170 @@
+<!-- 组件：串口三要素试验台 · 用于第 5 课 -->
+<div class="wgt wgt-uart" id="wg-uart">
+  <div class="wgt-head"><span>⚡ 交互实验：串口"三要素"试验台（PA9=TX / PA10=RX）</span><span class="wgt-badge">故意接错一根线，看电脑屏幕上发生什么</span></div>
+  <div class="wgt-body">
+    <div class="wg-uart-ctl">
+      <button type="button" id="wg-uart-wire" class="good">✔ TX↔RX 已交叉</button>
+      <button type="button" id="wg-uart-gnd" class="good">✔ GND 已共地</button>
+      <button type="button" id="wg-uart-baud" class="good">✔ 波特率一致 115200</button>
+      <button type="button" id="wg-uart-send">▶ 发送一帧数据</button>
+      <button type="button" id="wg-uart-auto" class="active">⏸ 自动连发中</button>
+    </div>
+
+    <div class="wg-uart-panes">
+      <div class="wg-uart-dev">
+        <div class="wg-uart-name">Blue Pill（发送端）</div>
+        <div class="wg-uart-lines" id="wg-uart-tx">每 500ms 主动汇报：<br><code>raw=1832</code><br><code>raw=2047</code></div>
+        <div class="wg-uart-pins" id="wg-uart-pins">PA9=TX → 对方 RX ｜ PA10=RX ← 对方 TX</div>
+      </div>
+      <div class="wg-uart-link" id="wg-uart-link" aria-hidden="true">
+        <span class="wg-uart-w1" id="wg-uart-w1"></span>
+        <span class="wg-uart-w2" id="wg-uart-w2"></span>
+        <span class="wg-uart-w3" id="wg-uart-w3"></span>
+      </div>
+      <div class="wg-uart-dev">
+        <div class="wg-uart-name">电脑 / 串口监视器</div>
+        <div class="wg-uart-term" id="wg-uart-term"><div class="wg-uart-hint">点上方「发送一帧数据」…</div></div>
+        <div class="wg-uart-pins" id="wg-uart-rx">USB-TTL：RX ← Blue Pill TX ｜ TX → Blue Pill RX</div>
+      </div>
+    </div>
+
+    <div class="wg-uart-verdict" id="wg-uart-verdict">三要素全绿：数据能一来一回，这是唯一能工作的状态。</div>
+
+    <p class="wgt-hint">三个开关分别对应串口最常见的三次翻车：<b>交叉接线</b>——两端的"嘴"对着"嘴"、"耳朵"对着"耳朵"，谁也听不见谁（<b>一帧都收不到</b>）；<b>共地</b>——串口判断高低电平靠的是<b>相对电压</b>，两块板没有共同的 0V 基准，对方发的波形在你眼里就是随机抖动（<b>收到的全是乱码</b>，第 1 课 GND 词条的伏笔在这兑现）；<b>波特率</b>——收发双方数电平快慢必须一模一样，差 4 倍就直接崩（<b>乱码 + 帧错误</b>）。<b>真机上这三种现象各不相同，乱码是"没共地"的标志性签名</b>，Wokwi 仿真无法复现"没共地"的物理噪声，得真机接一次才刻骨铭心。</p>
+  </div>
+</div>
+<style>
+.wgt-uart .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-uart-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-uart-ctl button { font-size: .85em; padding: .45em .8em; }
+.wg-uart-panes { display: grid; grid-template-columns: 1fr 90px 1fr; gap: 10px; align-items: stretch; }
+.wg-uart-dev { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .8em; display: flex; flex-direction: column; }
+.wg-uart-name { font-size: .85em; font-weight: 700; color: var(--accent); margin-bottom: .5em; }
+.wg-uart-lines { font-size: .8em; color: var(--muted); line-height: 1.7; flex: 1; }
+.wg-uart-lines code { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.wg-uart-term { background: #14212b; border-radius: 8px; min-height: 96px; padding: .5em .6em; font-family: Consolas, "Courier New", monospace; font-size: .78em; color: #8fd6bd; flex: 1; overflow: hidden; line-height: 1.6; }
+.wg-uart-hint { color: #5f7484; }
+.wg-uart-bad { color: #ff7675; }
+.wg-uart-pins { font-size: .72em; color: var(--muted); margin-top: .5em; }
+.wg-uart-link { position: relative; }
+.wg-uart-link span { position: absolute; height: 3px; border-radius: 2px; }
+.wg-uart-w1 { left: 0; right: 0; top: 34%; background: #27ae60; transform: rotate(9deg); }
+.wg-uart-w2 { left: 0; right: 0; top: 50%; background: #2980b9; transform: rotate(-9deg); }
+.wg-uart-w3 { left: 0; right: 0; top: 70%; background: #2c3e50; }
+.wg-uart-link.bad span { background: #b9c2cd !important; border-top: 2px dashed #e74c3c; }
+.wg-uart-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-uart-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 640px) { .wg-uart-panes { grid-template-columns: 1fr; } .wg-uart-link { height: 60px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-uart');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var wireBtn = document.getElementById('wg-uart-wire');
+  var gndBtn = document.getElementById('wg-uart-gnd');
+  var baudBtn = document.getElementById('wg-uart-baud');
+  var sendBtn = document.getElementById('wg-uart-send');
+  var autoBtn = document.getElementById('wg-uart-auto');
+  var termEl = document.getElementById('wg-uart-term');
+  var verdictEl = document.getElementById('wg-uart-verdict');
+  var pinsEl = document.getElementById('wg-uart-pins');
+  var rxEls = document.getElementById('wg-uart-rx');
+  var linkEl = document.getElementById('wg-uart-link');
+  var w1 = document.getElementById('wg-uart-w1');
+  var w2 = document.getElementById('wg-uart-w2');
+  var w3 = document.getElementById('wg-uart-w3');
+
+  var okWire = true, okGnd = true, okBaud = true;
+  var auto = true;
+  var timer = 0;
+  var seq = 1832;
+
+  var BAD_CHARS = '¤¥¦§©«¬®¯°±³µ¶·¹º»¼½¾¿×÷ÐÑ×÷ÿŠŒŽšœžÿ';
+  function garble(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += BAD_CHARS.charAt(Math.floor(Math.random() * BAD_CHARS.length));
+    return s;
+  }
+
+  function setBtn(btn, ok, yes, no) {
+    btn.textContent = (ok ? '✔ ' : '✖ ') + (ok ? yes : no);
+    btn.className = ok ? 'good' : 'bad';
+  }
+
+  function refreshPins() {
+    if (okWire) {
+      pinsEl.textContent = 'PA9=TX → 对方 RX ｜ PA10=RX ← 对方 TX';
+      rxEls.textContent = 'USB-TTL：RX ← Blue Pill TX ｜ TX → Blue Pill RX';
+      linkEl.classList.remove('bad');
+    } else {
+      pinsEl.textContent = 'PA9=TX → 对方 TX（嘴对嘴！）';
+      rxEls.textContent = 'USB-TTL：TX → Blue Pill TX（没人听）';
+      linkEl.classList.add('bad');
+    }
+    w1.style.opacity = okGnd ? '1' : '.25';
+    w3.style.opacity = okGnd ? '1' : '.25';
+    w2.style.opacity = okBaud ? '1' : '.35';
+  }
+
+  function line(html, bad) {
+    var hint = termEl.querySelector('.wg-uart-hint');
+    if (hint) hint.remove();
+    var d = document.createElement('div');
+    if (bad) d.className = 'wg-uart-bad';
+    d.innerHTML = html;
+    termEl.appendChild(d);
+    while (termEl.children.length > 7) termEl.removeChild(termEl.firstChild);
+  }
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function send() {
+    if (!okWire) {
+      line('<span class="wg-uart-bad">（什么都没有——TX 对着 TX，对方向也在喊，没人听）</span>', true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '交叉没接：一帧都收不到。串口必须 TX→RX、RX→TX 两根线对调。';
+      return;
+    }
+    seq = 1832 + Math.floor(Math.random() * 60);
+    var msg = 'raw=' + seq;
+    if (!okGnd) {
+      line(esc(garble(6)) + esc(garble(6)), true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '没共地：收到一堆乱码——电平没有共同的 0V 基准，波形在你眼里随机漂。';
+      return;
+    }
+    if (!okBaud) {
+      line(esc(msg.slice(0, 2)) + garble(4) + ' ¡¿', true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '波特率不一致：采样节拍对不上，起始位都数错 → 乱码 + 帧错误。';
+      return;
+    }
+    line('> ' + esc(msg));
+    verdictEl.className = 'wg-uart-verdict';
+    verdictEl.textContent = '三要素全对：发得出去、收得回来（raw=' + seq + '）。';
+  }
+
+  function tick() {
+    if (!auto) return;
+    send();
+    timer = setTimeout(tick, 900);
+  }
+
+  wireBtn.addEventListener('click', function () { okWire = !okWire; setBtn(wireBtn, okWire, 'TX↔RX 已交叉', 'TX 接到 TX 了'); refreshPins(); });
+  gndBtn.addEventListener('click', function () { okGnd = !okGnd; setBtn(gndBtn, okGnd, 'GND 已共地', '地线断开！'); refreshPins(); });
+  baudBtn.addEventListener('click', function () { okBaud = !okBaud; setBtn(baudBtn, okBaud, '波特率一致 115200', '对方是 9600！'); refreshPins(); });
+  sendBtn.addEventListener('click', send);
+  autoBtn.addEventListener('click', function () {
+    auto = !auto;
+    autoBtn.textContent = auto ? '⏸ 自动连发中' : '▶ 已暂停，手动发';
+    autoBtn.className = auto ? 'active' : '';
+    if (auto) tick();
+    else if (timer) { clearTimeout(timer); timer = 0; }
+  });
+
+  refreshPins();
+  tick();
+})();
+</script>

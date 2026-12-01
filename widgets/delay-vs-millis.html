@@ -1,0 +1,251 @@
+<!-- 组件：delay 阻塞 vs millis 调度 · 用于第 3 课 -->
+<div class="wgt wgt-dvm" id="wg-dvm">
+  <div class="wgt-head"><span>⚡ 交互对比：delay() 阻塞 vs millis() 调度</span><span class="wgt-badge">为什么 delay 做不了"边呼吸边读串口"</span></div>
+  <div class="wgt-body">
+    <div class="wg-dvm-ctl">
+      <button type="button" id="wg-dvm-run" class="active">⏸ 暂停</button>
+      <button type="button" id="wg-dvm-burst">📨 模拟串口来 1 条消息</button>
+      <label class="wg-dvm-slider"><span>step 延时</span><input type="range" id="wg-dvm-step" min="100" max="600" step="50" value="300"><b id="wg-dvm-step-txt">300ms</b></label>
+      <span class="wg-dvm-legend"><i class="wg-dvm-dot-a"></i>主 loop 时间轴　<i class="wg-dvm-dot-b"></i>消息到达</span>
+    </div>
+
+    <div class="wg-dvm-track">
+      <div class="wg-dvm-row">
+        <div class="wg-dvm-name">delay(300) 版</div>
+        <div class="wg-dvm-lane" id="wg-dvm-lane-a"></div>
+        <div class="wg-dvm-stat" id="wg-dvm-stat-a">消息响应：—</div>
+      </div>
+      <div class="wg-dvm-row">
+        <div class="wg-dvm-name">millis() 版</div>
+        <div class="wg-dvm-lane" id="wg-dvm-lane-b"></div>
+        <div class="wg-dvm-stat" id="wg-dvm-stat-b">消息响应：—</div>
+      </div>
+      <div class="wg-dvm-axis"><span>0s</span><span id="wg-dvm-clock">0.0s</span><span>6s</span></div>
+    </div>
+
+    <div class="wg-dvm-scores">
+      <div class="wg-dvm-card"><div class="wg-dvm-k">delay 版 · 灯的呼吸</div><div class="wg-dvm-v" id="wg-dvm-score-a">平滑</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">delay 版 · 消息延迟</div><div class="wg-dvm-v" id="wg-dvm-lag-a">—</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">millis 版 · 灯的呼吸</div><div class="wg-dvm-v" id="wg-dvm-score-b">平滑</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">millis 版 · 消息延迟</div><div class="wg-dvm-v good" id="wg-dvm-lag-b">—</div></div>
+    </div>
+
+    <p class="wgt-hint">上面两条泳道是<b>同一个 6 秒时间轴</b>：delay 版每个 step 期间整段被"罚站"（灰色块），消息在灰色块中间到达时，要等当前 step 结束才被读走——<b>最坏等满一个 step</b>；millis 版 loop 每圈只做一次非阻塞判断，消息到达后<b>下一圈（毫秒级）</b>就被读走。<b>第 3 课</b>先让你看见 delay 版为什么不行，点上面<b>「模拟串口来 1 条消息」</b>亲手发一条对比两版；<b>第 10 课</b>把 millis 状态机真身请出来，接上蓝牙/MQTT 才不会互相卡死。</p>
+  </div>
+</div>
+<style>
+.wgt-dvm .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-dvm-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-dvm-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-dvm-slider input { width: 120px; accent-color: var(--accent); }
+.wg-dvm-slider b { min-width: 3.6em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-dvm-legend { font-size: .8em; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.wg-dvm-dot-a, .wg-dvm-dot-b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.wg-dvm-dot-a { background: #b9c2cd; }
+.wg-dvm-dot-b { background: #e74c3c; }
+.wg-dvm-track { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .9em 1em .6em; }
+.wg-dvm-row { display: grid; grid-template-columns: 96px 1fr 132px; gap: 10px; align-items: center; margin-bottom: 10px; }
+.wg-dvm-name { font-size: .8em; color: var(--muted); text-align: right; }
+.wg-dvm-lane { position: relative; height: 34px; background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.wg-dvm-block { position: absolute; top: 4px; bottom: 4px; background: #b9c2cd; border-radius: 4px; }
+.wg-dvm-block.work { background: linear-gradient(90deg, #8ec6f0, var(--accent)); }
+.wg-dvm-msg { position: absolute; top: 0; bottom: 0; width: 3px; background: #e74c3c; z-index: 3; }
+.wg-dvm-msg::after { content: '▼'; position: absolute; top: -3px; left: -5px; color: #e74c3c; font-size: 10px; }
+.wg-dvm-pick { position: absolute; top: 4px; bottom: 4px; width: 3px; background: #f39c12; z-index: 4; opacity: 0; }
+.wg-dvm-stat { font-size: .78em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wg-dvm-stat.good { color: #16a085; font-weight: 600; }
+.wg-dvm-stat.bad { color: #c0392b; font-weight: 600; }
+.wg-dvm-axis { display: flex; justify-content: space-between; font-size: .75em; color: var(--muted); padding-left: 106px; }
+.wg-dvm-scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 6px; }
+.wg-dvm-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-dvm-k { font-size: .76em; color: var(--muted); min-height: 2.4em; }
+.wg-dvm-v { font-size: 1.05em; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-dvm-v.good { color: #16a085; }
+.wg-dvm-v.bad { color: #c0392b; }
+@media (max-width: 640px) {
+  .wg-dvm-scores { grid-template-columns: 1fr 1fr; }
+  .wg-dvm-row { grid-template-columns: 64px 1fr; }
+  .wg-dvm-stat { grid-column: 2; }
+  .wg-dvm-axis { padding-left: 74px; }
+  .wg-dvm-legend { margin-left: 0; }
+}
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-dvm');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-dvm-run');
+  var burstBtn = document.getElementById('wg-dvm-burst');
+  var stepEl = document.getElementById('wg-dvm-step');
+  var stepTxt = document.getElementById('wg-dvm-step-txt');
+  var laneA = document.getElementById('wg-dvm-lane-a');
+  var laneB = document.getElementById('wg-dvm-lane-b');
+  var statA = document.getElementById('wg-dvm-stat-a');
+  var statB = document.getElementById('wg-dvm-stat-b');
+  var clockEl = document.getElementById('wg-dvm-clock');
+  var lagA = document.getElementById('wg-dvm-lag-a');
+  var lagB = document.getElementById('wg-dvm-lag-b');
+
+  var SPAN = 6000; // 时间轴 6 秒
+  var playing = true;
+  var rafId = 0;
+  var t = 0;
+  var lastTs = 0;
+  var msgTime = -1;     // 消息到达时刻，-1 表示未发送
+  var pickedA = -1;      // delay 版读到消息的时刻
+  var pickedB = -1;
+  var blocksA = [], blocksB = [];
+
+  function step() { return parseInt(stepEl.value, 10); }
+  function pct(ms) { return (ms / SPAN * 100).toFixed(2) + '%'; }
+
+  function buildLanes() {
+    var s = step();
+    laneA.innerHTML = '';
+    laneB.innerHTML = '';
+    blocksA = [];
+    blocksB = [];
+    // delay 版：灰块（阻塞等待） + 蓝块（工作）交替
+    var x = 0;
+    while (x < SPAN) {
+      var wait = Math.min(s, SPAN - x);
+      var work = Math.min(20, SPAN - x - wait);
+      var g = document.createElement('div');
+      g.className = 'wg-dvm-block';
+      g.style.left = pct(x);
+      g.style.width = pct(wait);
+      laneA.appendChild(g);
+      blocksA.push({ start: x, end: x + wait }); // 消息在 [start,end) 内 → 要等 end
+      x += wait;
+      if (work > 0) {
+        var w = document.createElement('div');
+        w.className = 'wg-dvm-block work';
+        w.style.left = pct(x);
+        w.style.width = pct(work);
+        laneA.appendChild(w);
+        x += work;
+      }
+    }
+    // millis 版：每 20ms 一小段工作块，无阻塞
+    var y = 0;
+    while (y < SPAN) {
+      var seg = Math.min(20, SPAN - y);
+      var b = document.createElement('div');
+      b.className = 'wg-dvm-block work';
+      b.style.left = pct(y);
+      b.style.width = pct(Math.max(seg - 6, 4));
+      laneB.appendChild(b);
+      blocksB.push({ start: y, end: y + seg });
+      y += seg;
+    }
+    // 重放消息标记
+    if (msgTime >= 0) placeMsg();
+    evaluate(-1);
+  }
+
+  function placeMsg() {
+    var old = laneA.querySelector('.wg-dvm-msg');
+    if (old) old.remove();
+    var oldB = laneB.querySelector('.wg-dvm-msg');
+    if (oldB) oldB.remove();
+    var a = document.createElement('div');
+    a.className = 'wg-dvm-msg';
+    a.style.left = pct(msgTime);
+    laneA.appendChild(a);
+    var b = document.createElement('div');
+    b.className = 'wg-dvm-msg';
+    b.style.left = pct(msgTime);
+    laneB.appendChild(b);
+  }
+
+  function evaluate(now) {
+    if (msgTime < 0) {
+      statA.textContent = '消息响应：点上方按钮发一条';
+      statA.className = 'wg-dvm-stat';
+      statB.textContent = '消息响应：点上方按钮发一条';
+      statB.className = 'wg-dvm-stat';
+      lagA.textContent = '—'; lagA.className = 'wg-dvm-v';
+      lagB.textContent = '—'; lagB.className = 'wg-dvm-v good';
+      return;
+    }
+    // delay 版：所在灰块结束时才能读
+    if (pickedA < 0) {
+      for (var i = 0; i < blocksA.length; i++) {
+        if (msgTime >= blocksA[i].start && msgTime < blocksA[i].end) { pickedA = blocksA[i].end; break; }
+        if (msgTime < blocksA[i].start) { pickedA = blocksA[i].start; break; }
+      }
+      if (pickedA < 0) pickedA = msgTime;
+    }
+    if (pickedB < 0) {
+      for (var j = 0; j < blocksB.length; j++) {
+        if (msgTime >= blocksB[j].start && msgTime < blocksB[j].end) { pickedB = blocksB[j].end; break; }
+      }
+      if (pickedB < 0) pickedB = msgTime;
+    }
+    var visible = now < 0 ? SPAN : now;
+    var lagAms = Math.max(0, pickedA - msgTime);
+    var lagBms = Math.max(0, pickedB - msgTime);
+
+    if (visible >= pickedA) {
+      statA.textContent = '已读到（等了 ' + lagAms + 'ms）';
+      statA.className = 'wg-dvm-stat ' + (lagAms <= 25 ? 'good' : 'bad');
+      lagA.textContent = lagAms + ' ms';
+      lagA.className = 'wg-dvm-v ' + (lagAms <= 25 ? 'good' : 'bad');
+    } else {
+      statA.textContent = '还没轮到读…（已等 ' + Math.max(0, Math.round(visible - msgTime)) + 'ms）';
+      statA.className = 'wg-dvm-stat bad';
+      lagA.textContent = '等待中';
+      lagA.className = 'wg-dvm-v bad';
+    }
+    if (visible >= pickedB) {
+      statB.textContent = '已读到（等了 ' + lagBms + 'ms）';
+      statB.className = 'wg-dvm-stat good';
+      lagB.textContent = lagBms + ' ms';
+      lagB.className = 'wg-dvm-v good';
+    } else {
+      statB.textContent = '还没轮到读…';
+      statB.className = 'wg-dvm-stat';
+      lagB.textContent = '等待中';
+      lagB.className = 'wg-dvm-v';
+    }
+  }
+
+  function frame(ts) {
+    if (!playing) { rafId = 0; return; }
+    if (!lastTs) lastTs = ts;
+    t += (ts - lastTs);
+    lastTs = ts;
+    if (t > SPAN) t = 0;
+    clockEl.textContent = (t / 1000).toFixed(1) + 's';
+    evaluate(t);
+    rafId = requestAnimationFrame(frame);
+  }
+
+  runBtn.addEventListener('click', function () {
+    playing = !playing;
+    runBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+    runBtn.className = playing ? 'active' : '';
+    if (playing) { lastTs = 0; frame(performance.now()); }
+    else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  });
+
+  burstBtn.addEventListener('click', function () {
+    msgTime = Math.min(Math.max(t, 50), SPAN - 50);
+    pickedA = -1; pickedB = -1;
+    placeMsg();
+    evaluate(t);
+  });
+
+  stepEl.addEventListener('input', function () {
+    stepTxt.textContent = stepEl.value + 'ms';
+    pickedA = -1; pickedB = -1;
+    buildLanes();
+  });
+
+  stepTxt.textContent = stepEl.value + 'ms';
+  buildLanes();
+  frame(performance.now());
+})();
+</script>

@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段一 · 破冰与建立信心 · 第 3 / 15 课</span>
+  <span class="quick-jump">
+    <a href="02-%E6%95%B0%E5%AD%97%E4%BF%A1%E5%8F%B7%E4%B8%8E%E5%9F%BA%E6%9C%AC%E7%94%B5%E8%B7%AF.html" title="第 2 课：数字信号与基本电路——按键点灯">‹ 上一课</a>
+    <a href="04-%E6%A8%A1%E6%8B%9F%E4%B8%96%E7%95%8C%E4%B8%8EADC%E7%94%B5%E4%BD%8D%E5%99%A8.html" title="第 4 课：模拟世界——ADC 与电位器">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次</h1>
+<blockquote>
+<p><strong>阶段一 · 破冰与建立信心</strong> ｜ 难度：★★☆☆☆ ｜ 预计用时：45–60 分钟</p>
+<p><strong>本课材料</strong>：沿用第 2 课的接线（Blue Pill + 面包板 + LED + 220Ω，仍在 <code>PA8</code>），一根 USB 线，别的什么都不用动
+<strong>无硬件替代</strong>：Wokwi <strong>STM32 Blue Pill</strong> 模板（沿用第 2 课项目，只换代码）→ 点 Start；Wokwi 已模拟 <strong>TIM1–4</strong>，<code>analogWrite</code> 波形可在仿真里验证——加一个 <strong>Logic Analyzer / 示波器组件</strong>挂在 <code>PA8</code> 上即可看占空比变化；<strong>真实占空比频率、人眼观感、手机摄像头条纹属真机行为，仿真无法验证</strong>，真机验证法见 Checklist</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson03-hero.svg" alt="第 3 课效果预告：LED 呼吸灯平滑渐明渐暗"></p>
+<blockquote>
+<p>你将做出：<strong>面包板上的 LED 像睡着的人一样呼吸——亮度从全灭平滑升到全亮，再平滑降回，循环往复，没有一丝卡顿。</strong></p>
+</blockquote>
+<p>上一课的灯只有&quot;全亮 / 全灭&quot;两档，像开关；这一课它有了&quot;半亮&quot;，像调光旋钮。而实现它的方式，会彻底改变你写程序的方式。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 1 课伏笔：<strong>数字只有 0 和 1，为什么不能输出 1.5V</strong>——答案在本课</li>
+<li>✅ 理解 PWM：芯片如何用&quot;快速开关&quot;骗过眼睛，得到连续亮度</li>
+<li>✅ 掌握 <code>analogWrite()</code> 与<strong>占空比（Duty Cycle）</strong>，亲手做出呼吸灯</li>
+<li>✅ <strong>扔掉 <code>delay()</code></strong>：用&quot;记录时间&quot;代替&quot;原地罚站&quot;，非阻塞思维第一次落地</li>
+<li>✅ 亲眼看 delay 版的抽搐 vs 非阻塞版的丝滑</li>
+</ol>
+<hr>
+<h2>🔁 开课先回收：为什么不能直接输出 1.5V？</h2>
+<p>第 1 课拆解 <code>digitalWrite</code> 时留了个问题：<strong>数字信号只有 0 和 1 两档，为什么不能输出 1.5V 让灯半亮？</strong></p>
+<p>现在你能拿到完整答案：</p>
+<ol>
+<li><strong><code>digitalWrite</code> 的硬件本质是个开关</strong>——它只能接通 3.3V 或接通 0V，没有&quot;接通一半&quot;的物理状态。就像水龙头只能全开或全关。</li>
+<li>那怎么得到&quot;中间值&quot;？<strong>换个思路：不调电压，调时间。</strong></li>
+</ol>
+<h3>PWM：用速度换连续</h3>
+<p><strong>PWM（Pulse Width Modulation，脉冲宽度调制）</strong> 的想法极其巧妙：</p>
+<blockquote>
+<p>与其输出一个&quot;半吊子电压&quot;，不如<strong>全速开关很多次</strong>——高电平占的时间多，平均下来就&quot;显得&quot;电压高。</p>
+</blockquote>
+<pre><code>占空比 25%： ██░░░░░░  亮 1/4 时间 → 平均亮度 ≈ 25%
+占空比 50%： ████░░░░  亮一半时间 → 平均亮度 ≈ 50%
+占空比 75%： ██████░░  亮 3/4 时间 → 平均亮度 ≈ 75%
+占空比100%： ████████  常亮        → 亮度 100%
+
+（█ = 高电平 3.3V，░ = 低电平 0V）
+</code></pre>
+<p><strong>关键在&quot;快&quot;</strong>：人眼大约在每秒几十次以上的闪烁就分不出明暗，只看到<strong>平均亮度</strong>。LED 还来不及暗下去，下一个脉冲又来了——于是它&quot;以为&quot;自己一直亮着，只是没那么亮。</p>
+<blockquote>
+<p>💡 <strong>回到第 1 课的问题</strong>：所以&quot;输出 1.5V&quot;的正确姿势不是找一个 1.5V 档位，而是 <strong>50% 占空比的 PWM</strong>。你拧台灯调光、手机滑动亮度条，背后全是这套把戏。</p>
+</blockquote>
+<p><!-- 组件：PWM 占空比与平均电压 · 用于第 3 课 -->
+<div class="wgt wgt-pwm" id="wg-pwm">
+  <div class="wgt-head"><span>⚡ 交互实验：PWM 占空比 → 平均电压（PA8 / TIM1_CH1）</span><span class="wgt-badge">拖动滑块，灯不闪的秘密在这里</span></div>
+  <div class="wgt-body">
+    <div class="wg-pwm-ctl">
+      <label class="wg-pwm-slider">
+        <span>占空比</span>
+        <input type="range" id="wg-pwm-duty" min="0" max="100" step="1" value="50">
+        <b id="wg-pwm-duty-txt">50%</b>
+      </label>
+      <label class="wg-pwm-slider">
+        <span>周期</span>
+        <input type="range" id="wg-pwm-freq" min="0" max="4" step="1" value="2">
+        <b id="wg-pwm-freq-txt">20ms（50Hz）</b>
+      </label>
+      <button type="button" id="wg-pwm-run" class="active">⏸ 暂停动画</button>
+    </div>
+
+    <div class="wg-pwm-scope">
+      <svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PWM 方波与平均电压">
+        <rect x="0" y="0" width="640" height="210" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="40" x2="620" y2="40"></line>
+          <line x1="40" y1="160" x2="620" y2="160"></line>
+          <line x1="40" y1="30" x2="40" y2="175"></line>
+        </g>
+        <text x="34" y="44" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="34" y="164" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <!-- 方波 -->
+        <path id="wg-pwm-wave" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 平均电压虚线 -->
+        <line id="wg-pwm-avg" x1="40" y1="100" x2="620" y2="100" stroke="#f1c40f" stroke-width="2" stroke-dasharray="7 5"></line>
+        <text id="wg-pwm-avg-txt" x="616" y="94" fill="#f1c40f" font-size="12" text-anchor="end">平均 1.65V</text>
+        <!-- 播放头 -->
+        <line id="wg-pwm-head" x1="40" y1="25" x2="40" y2="180" stroke="#e74c3c" stroke-width="1.5" opacity="0"></line>
+        <text x="40" y="196" fill="#7f8ea3" font-size="11">一个周期</text>
+        <text x="620" y="196" fill="#7f8ea3" font-size="11" text-anchor="end">持续滚动中…</text>
+      </svg>
+    </div>
+
+    <div class="wg-pwm-out">
+      <div class="wg-pwm-led" id="wg-pwm-led" aria-hidden="true"></div>
+      <div class="wg-pwm-facts">
+        <div><span>平均电压</span><b id="wg-pwm-vavg">1.65 V</b></div>
+        <div><span>LED 视觉亮度</span><b id="wg-pwm-bright">50%</b></div>
+        <div><span>板上真实感受</span><b id="wg-pwm-note">亮一半，且完全不闪</b></div>
+      </div>
+    </div>
+
+    <p class="wgt-hint">绿线是 PA8 引脚上<b>真实存在的方波</b>——它一直在满幅 3.3V 与 0V 之间高速跳变；黄虚线是它的<b>平均电压</b>，LED 和万用表"感受到"的就是这条黄线。<b>占空比</b>就是"高电平占一个周期的百分比"：<code>analogWrite(PA8, x)</code> 里 x 取 0–255（STM32duino 默认 8 位），127 约等于 50%。周期滑到 <b>1ms</b> 时人眼彻底分辨不出闪烁——这正是呼吸灯平滑的秘密；周期拉回 <b>500ms</b> 就能肉眼看到闪烁，对应本课"从 delay 改成 PWM"的对照实验。</p>
+  </div>
+</div>
+<style>
+.wgt-pwm .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pwm-ctl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; }
+.wg-pwm-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-pwm-slider input[type="range"] { width: 130px; accent-color: var(--accent); }
+.wg-pwm-slider b { min-width: 6.5em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-pwm-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-pwm-out { display: flex; align-items: center; gap: 18px; margin: 14px 0 6px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .8em 1em; }
+.wg-pwm-led { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; background: #c9d2dd; border: 3px solid #9aa7b6; transition: background .12s, box-shadow .12s; }
+.wg-pwm-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .85em; }
+.wg-pwm-facts span { color: var(--muted); margin-right: 6px; }
+.wg-pwm-facts b { color: var(--accent); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .wg-pwm-out { flex-direction: column; align-items: flex-start; } .wg-pwm-slider input[type="range"] { width: 100px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pwm');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var dutyEl = document.getElementById('wg-pwm-duty');
+  var dutyTxt = document.getElementById('wg-pwm-duty-txt');
+  var freqEl = document.getElementById('wg-pwm-freq');
+  var freqTxt = document.getElementById('wg-pwm-freq-txt');
+  var runBtn = document.getElementById('wg-pwm-run');
+  var waveEl = document.getElementById('wg-pwm-wave');
+  var avgEl = document.getElementById('wg-pwm-avg');
+  var avgTxt = document.getElementById('wg-pwm-avg-txt');
+  var headEl = document.getElementById('wg-pwm-head');
+  var ledEl = document.getElementById('wg-pwm-led');
+  var vavgEl = document.getElementById('wg-pwm-vavg');
+  var brightEl = document.getElementById('wg-pwm-bright');
+  var noteEl = document.getElementById('wg-pwm-note');
+
+  var FREQS = [
+    { label: '500ms（2Hz · 肉眼可见闪烁）', ms: 500 },
+    { label: '100ms（10Hz · 有点晃）', ms: 100 },
+    { label: '20ms（50Hz · 完全不闪）', ms: 20 },
+    { label: '5ms（200Hz）', ms: 5 },
+    { label: '1ms（1kHz · 呼吸灯手感）', ms: 1 }
+  ];
+  var X0 = 40, X1 = 620, Y_HI = 40, Y_LO = 160;
+  var playing = true;
+  var rafId = 0;
+
+  function duty() { return parseInt(dutyEl.value, 10) / 100; }
+  function periodMs() { return FREQS[parseInt(freqEl.value, 10)].ms; }
+
+  // 画 3 个周期的方波
+  function drawWave() {
+    var d = duty();
+    // 极端占空比直接画直线，避免周期边界出现零宽缺口
+    if (d <= 0) { waveEl.setAttribute('d', 'M ' + X0 + ' ' + Y_LO + ' H ' + X1); }
+    else if (d >= 1) { waveEl.setAttribute('d', 'M ' + X0 + ' ' + Y_HI + ' H ' + X1); }
+    else {
+      var cycles = 3;
+      var seg = (X1 - X0) / cycles;
+      var parts = [];
+      for (var c = 0; c < cycles; c++) {
+        var sx = X0 + c * seg;
+        var hiEnd = sx + seg * d;
+        if (c === 0) parts.push('M ' + sx + ' ' + (d > 0 ? Y_HI : Y_LO));
+        else parts.push('L ' + sx + ' ' + Y_LO);
+        parts.push('L ' + sx.toFixed(2) + ' ' + Y_HI);
+        parts.push('L ' + hiEnd.toFixed(2) + ' ' + Y_HI);
+        parts.push('L ' + hiEnd.toFixed(2) + ' ' + Y_LO);
+        parts.push('L ' + (sx + seg).toFixed(2) + ' ' + Y_LO);
+      }
+      waveEl.setAttribute('d', parts.join(' '));
+    }
+    // 平均线
+    var yAvg = Y_HI + (Y_LO - Y_HI) * (1 - d);
+    avgEl.setAttribute('y1', yAvg.toFixed(2));
+    avgEl.setAttribute('y2', yAvg.toFixed(2));
+    avgTxt.setAttribute('y', (yAvg - 6).toFixed(2));
+  }
+
+  function refresh() {
+    var d = duty();
+    var pct = Math.round(d * 100);
+    dutyTxt.textContent = pct + '%';
+    freqTxt.textContent = FREQS[parseInt(freqEl.value, 10)].label;
+    var v = (3.3 * d);
+    avgTxt.textContent = '平均 ' + v.toFixed(2) + 'V';
+    vavgEl.textContent = v.toFixed(2) + ' V';
+    brightEl.textContent = pct + '%';
+    if (pct === 0) noteEl.textContent = '完全熄灭（analogWrite(PA8, 0)）';
+    else if (pct === 100) noteEl.textContent = '常亮不灭（analogWrite(PA8, 255)）';
+    else if (periodMs() >= 100) noteEl.textContent = '能看见一闪一闪';
+    else if (pct < 25) noteEl.textContent = '昏暗但稳定';
+    else if (pct < 75) noteEl.textContent = '亮一半，且完全不闪';
+    else noteEl.textContent = '接近全亮，且完全不闪';
+    var g = Math.round(255 - 120 * d);
+    var b = Math.round(255 - 210 * d);
+    ledEl.style.background = pct === 0 ? '#c9d2dd' : 'rgb(255,' + g + ',' + b + ')';
+    ledEl.style.boxShadow = pct === 0 ? 'none' : '0 0 ' + (4 + 16 * d) + 'px rgba(255,' + g + ',' + b + ',.85)';
+    drawWave();
+  }
+
+  function animate() {
+    if (!playing) { rafId = 0; return; }
+    var cycleMs = Math.min(periodMs() * 3, 900); // 三个周期的动画时长
+    var t0 = 0;
+    function frame(ts) {
+      if (!playing) { rafId = 0; return; }
+      if (!t0) t0 = ts;
+      var p = ((ts - t0) % cycleMs) / cycleMs;
+      var x = X0 + p * (X1 - X0);
+      headEl.setAttribute('opacity', '1');
+      headEl.setAttribute('x1', x.toFixed(2));
+      headEl.setAttribute('x2', x.toFixed(2));
+      // 播放头所在瞬间的真实电平（3 个周期内的相位）
+      var d = duty();
+      var phase = p * 3 - Math.floor(p * 3);
+      var hi = phase < d;
+      var g = Math.round(255 - 120 * (hi ? 1 : d));
+      var b = Math.round(255 - 210 * (hi ? 1 : d));
+      ledEl.style.background = hi ? 'rgb(255,' + g + ',' + b + ')' : (d === 0 ? '#c9d2dd' : '#3a4150');
+      ledEl.style.boxShadow = hi ? '0 0 16px rgba(255,200,60,.9)' : 'none';
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  dutyEl.addEventListener('input', refresh);
+  freqEl.addEventListener('input', refresh);
+  runBtn.addEventListener('click', function () {
+    playing = !playing;
+    runBtn.textContent = playing ? '⏸ 暂停动画' : '▶ 播放动画';
+    runBtn.className = playing ? 'active' : '';
+    if (playing) { refresh(); animate(); }
+    else { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } headEl.setAttribute('opacity', '0'); refresh(); }
+  });
+
+  refresh();
+  animate();
+})();
+</script>
+</p>
+<hr>
+<h2>📡 新知识：<code>analogWrite()</code>——名字骗人，写的是&quot;占空比&quot;</h2>
+<p>Arduino 的 API 名字有历史包袱：<code>analogWrite</code> 听起来像&quot;输出模拟电压&quot;，实际是<strong>设置 PWM 占空比</strong>：</p>
+<pre><code class="language-cpp">analogWrite(PA8, 0);      // 占空比 0%   → 全灭
+analogWrite(PA8, 64);     // 占空比 25%  → 微亮（64/255）
+analogWrite(PA8, 128);    // 占空比 50%  → 半亮（约 128/255）
+analogWrite(PA8, 255);   // 占空比 100% → 全亮
+</code></pre>
+<p><strong>取值范围 0–255</strong>（8 位），255 是全亮。第 2 课的 <code>digitalWrite(HIGH/LOW)</code> 其实就是 <code>analogWrite(255)</code> 和 <code>analogWrite(0)</code> 的特例——<strong>数字输出是 PWM 的两个极端</strong>。</p>
+<h3>两个必须知道的脾气</h3>
+<ol>
+<li><strong>PWM 只在有定时器通道的引脚上产生波形。</strong> <code>analogWrite()</code> 在没有定时器通道的引脚上<strong>不会产生任何波形</strong>——不是坏了，是不支持。本课用的 <strong><code>PA8</code> = TIM1 通道 1</strong>，天生能做 PWM，所以第 2 课接线一动不动。<strong>把 <code>LED_PIN</code> 换到 <code>PC13</code> 之类没有定时器通道的脚会发生什么？本课 Checklist 让你亲手试一次（雷已埋好，第 6 课给定时器引脚表）。</strong></li>
+<li><strong>别写旧 Maple 核心的老语法。</strong> 网上有些 STM32 教程用的是已退役的 Roger Clark 核心，写法是 <code>pinMode(PA8, PWM)</code> 和 <code>pwmWrite(PA8, 值)</code>——<strong>在本教程使用的 ST 官方 STM32duino 上根本编译不过</strong>。统一用 <code>analogWrite(PA8, 值)</code>；看到 <code>pwmWrite</code> 就知道那是旧核心写法，<strong>勿用</strong>。</li>
+</ol>
+<hr>
+<h2>🎭 本课的重头戏：把 delay 扔掉</h2>
+<h3>先看 delay 版呼吸灯为什么不行</h3>
+<p>最直觉的写法（也是新手必经之路）。下面只列出核心差异，<strong>这是片段示意，不是完整 sketch</strong>：</p>
+<pre><code class="language-cpp">// ❌ delay 版（片段示意）：每一档亮度之间罚站 10ms
+for (int b = 0; b &lt;= 255; b++) {
+  analogWrite(PA8, b);
+  delay(10);        // 等 10ms 再升一档
+}
+</code></pre>
+<p>它能亮，但有两个致命伤：</p>
+<ol>
+<li><strong>呼吸变成抽搐</strong>：<code>delay(10)</code> 期间程序完全冻结，每档实际耗时还会被中断打扰得忽长忽短——亮度台阶不均匀，眼睛看到的是&quot;卡顿的爬楼梯&quot;而不是&quot;丝滑的斜坡&quot;。</li>
+<li><strong>罚站期间全世界停摆</strong>：这 255 × 10ms ≈ 2.5 秒里，串口不响应、按键读不了、任何事都干不了。第 1 课你已经知道 delay 是原地罚站——<strong>呼吸灯是它第一次疼到你</strong>，而第 10 课它会把蓝牙搞断线。</li>
+</ol>
+<h3>换个思路：不&quot;等时间&quot;，&quot;记时间&quot;</h3>
+<p>非阻塞的秘诀只有一句话：</p>
+<blockquote>
+<p><strong>不去&quot;等 10ms&quot;，而是&quot;记住上次变化是什么时候，现在看看够不够 10ms&quot;。</strong></p>
+</blockquote>
+<p>（下面同样只列核心骨架，<strong>完整可复制版在本课末尾的「💡 完整代码」</strong>）</p>
+<pre><code class="language-cpp">// ✅ millis() 版（片段示意）：程序永远在跑，只在&quot;该变的时候&quot;才变
+unsigned long lastChange = 0;      // 上次改变亮度的时刻
+int brightness = 0;                // 当前亮度
+int step = 5;                      // 每次变化量
+
+void loop() {
+  unsigned long now = millis();    // 读当前开机毫秒数
+
+  if (now - lastChange &gt;= 10) {    // 距上次变化已过 10ms？
+    lastChange = now;              // 记下这次的时刻
+    brightness += step;            // 亮度进一档
+    if (brightness &gt;= 255 || brightness &lt;= 0) {
+      step = -step;                // 到头反向
+      brightness = constrain(brightness, 0, 255);
+    }
+    analogWrite(PA8, brightness);
+  }
+
+  // —— 等待期间，这里可以随便干别的：读按键、发串口 ——
+}
+</code></pre>
+<p>逐行拆解这三个新朋友：</p>
+<p><strong><code>unsigned long now = millis();</code></strong>
+<code>millis()</code> 返回<strong>程序上电以来经过的毫秒数</strong>，只增不减的时钟。它不阻塞——读它的瞬间就返回，程序继续跑。</p>
+<p><strong><code>now - lastChange &gt;= 10</code></strong>
+时间差够不够 10ms？够了才执行变化。<strong>这是&quot;检查&quot;，不是&quot;等待&quot;</strong>——没到 10ms 时 <code>if</code> 不成立，<code>loop</code> 立刻转下一圈，什么都不耽误。</p>
+<p><strong><code>step = -step</code>（到头反向）</strong>
+亮度升到 255 就把步长变负开始下降，降到 0 再变正——一个变量实现来回往返，呼吸就此循环。</p>
+<blockquote>
+<p>🔑 <strong>心智模型切换</strong>：</p>
+<ul>
+<li><code>delay</code> 思维 = &quot;<strong>我要等 10ms</strong>&quot; → 程序停下来</li>
+<li><code>millis</code> 思维 = &quot;<strong>到点了吗？没到我先干别的</strong>&quot; → 程序一直活着</li>
+</ul>
+<p>这是嵌入式编程最重要的一次思维升级。<strong>从今天起，&quot;定时&quot;尽量用 <code>millis</code> 记时间</strong>；<code>delay</code> 只许出现在&quot;我确实什么都不用做&quot;的场合（比如烧录后短暂稳定）。到第 10 课，我们把它彻底赶出业务代码。</p>
+</blockquote>
+<p><!-- 组件：delay 阻塞 vs millis 调度 · 用于第 3 课 -->
+<div class="wgt wgt-dvm" id="wg-dvm">
+  <div class="wgt-head"><span>⚡ 交互对比：delay() 阻塞 vs millis() 调度</span><span class="wgt-badge">为什么 delay 做不了"边呼吸边读串口"</span></div>
+  <div class="wgt-body">
+    <div class="wg-dvm-ctl">
+      <button type="button" id="wg-dvm-run" class="active">⏸ 暂停</button>
+      <button type="button" id="wg-dvm-burst">📨 模拟串口来 1 条消息</button>
+      <label class="wg-dvm-slider"><span>step 延时</span><input type="range" id="wg-dvm-step" min="100" max="600" step="50" value="300"><b id="wg-dvm-step-txt">300ms</b></label>
+      <span class="wg-dvm-legend"><i class="wg-dvm-dot-a"></i>主 loop 时间轴　<i class="wg-dvm-dot-b"></i>消息到达</span>
+    </div>
+
+    <div class="wg-dvm-track">
+      <div class="wg-dvm-row">
+        <div class="wg-dvm-name">delay(300) 版</div>
+        <div class="wg-dvm-lane" id="wg-dvm-lane-a"></div>
+        <div class="wg-dvm-stat" id="wg-dvm-stat-a">消息响应：—</div>
+      </div>
+      <div class="wg-dvm-row">
+        <div class="wg-dvm-name">millis() 版</div>
+        <div class="wg-dvm-lane" id="wg-dvm-lane-b"></div>
+        <div class="wg-dvm-stat" id="wg-dvm-stat-b">消息响应：—</div>
+      </div>
+      <div class="wg-dvm-axis"><span>0s</span><span id="wg-dvm-clock">0.0s</span><span>6s</span></div>
+    </div>
+
+    <div class="wg-dvm-scores">
+      <div class="wg-dvm-card"><div class="wg-dvm-k">delay 版 · 灯的呼吸</div><div class="wg-dvm-v" id="wg-dvm-score-a">平滑</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">delay 版 · 消息延迟</div><div class="wg-dvm-v" id="wg-dvm-lag-a">—</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">millis 版 · 灯的呼吸</div><div class="wg-dvm-v" id="wg-dvm-score-b">平滑</div></div>
+      <div class="wg-dvm-card"><div class="wg-dvm-k">millis 版 · 消息延迟</div><div class="wg-dvm-v good" id="wg-dvm-lag-b">—</div></div>
+    </div>
+
+    <p class="wgt-hint">上面两条泳道是<b>同一个 6 秒时间轴</b>：delay 版每个 step 期间整段被"罚站"（灰色块），消息在灰色块中间到达时，要等当前 step 结束才被读走——<b>最坏等满一个 step</b>；millis 版 loop 每圈只做一次非阻塞判断，消息到达后<b>下一圈（毫秒级）</b>就被读走。<b>第 3 课</b>先让你看见 delay 版为什么不行，点上面<b>「模拟串口来 1 条消息」</b>亲手发一条对比两版；<b>第 10 课</b>把 millis 状态机真身请出来，接上蓝牙/MQTT 才不会互相卡死。</p>
+  </div>
+</div>
+<style>
+.wgt-dvm .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-dvm-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-dvm-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-dvm-slider input { width: 120px; accent-color: var(--accent); }
+.wg-dvm-slider b { min-width: 3.6em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-dvm-legend { font-size: .8em; color: var(--muted); display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.wg-dvm-dot-a, .wg-dvm-dot-b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.wg-dvm-dot-a { background: #b9c2cd; }
+.wg-dvm-dot-b { background: #e74c3c; }
+.wg-dvm-track { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .9em 1em .6em; }
+.wg-dvm-row { display: grid; grid-template-columns: 96px 1fr 132px; gap: 10px; align-items: center; margin-bottom: 10px; }
+.wg-dvm-name { font-size: .8em; color: var(--muted); text-align: right; }
+.wg-dvm-lane { position: relative; height: 34px; background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.wg-dvm-block { position: absolute; top: 4px; bottom: 4px; background: #b9c2cd; border-radius: 4px; }
+.wg-dvm-block.work { background: linear-gradient(90deg, #8ec6f0, var(--accent)); }
+.wg-dvm-msg { position: absolute; top: 0; bottom: 0; width: 3px; background: #e74c3c; z-index: 3; }
+.wg-dvm-msg::after { content: '▼'; position: absolute; top: -3px; left: -5px; color: #e74c3c; font-size: 10px; }
+.wg-dvm-pick { position: absolute; top: 4px; bottom: 4px; width: 3px; background: #f39c12; z-index: 4; opacity: 0; }
+.wg-dvm-stat { font-size: .78em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wg-dvm-stat.good { color: #16a085; font-weight: 600; }
+.wg-dvm-stat.bad { color: #c0392b; font-weight: 600; }
+.wg-dvm-axis { display: flex; justify-content: space-between; font-size: .75em; color: var(--muted); padding-left: 106px; }
+.wg-dvm-scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 6px; }
+.wg-dvm-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-dvm-k { font-size: .76em; color: var(--muted); min-height: 2.4em; }
+.wg-dvm-v { font-size: 1.05em; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-dvm-v.good { color: #16a085; }
+.wg-dvm-v.bad { color: #c0392b; }
+@media (max-width: 640px) {
+  .wg-dvm-scores { grid-template-columns: 1fr 1fr; }
+  .wg-dvm-row { grid-template-columns: 64px 1fr; }
+  .wg-dvm-stat { grid-column: 2; }
+  .wg-dvm-axis { padding-left: 74px; }
+  .wg-dvm-legend { margin-left: 0; }
+}
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-dvm');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-dvm-run');
+  var burstBtn = document.getElementById('wg-dvm-burst');
+  var stepEl = document.getElementById('wg-dvm-step');
+  var stepTxt = document.getElementById('wg-dvm-step-txt');
+  var laneA = document.getElementById('wg-dvm-lane-a');
+  var laneB = document.getElementById('wg-dvm-lane-b');
+  var statA = document.getElementById('wg-dvm-stat-a');
+  var statB = document.getElementById('wg-dvm-stat-b');
+  var clockEl = document.getElementById('wg-dvm-clock');
+  var lagA = document.getElementById('wg-dvm-lag-a');
+  var lagB = document.getElementById('wg-dvm-lag-b');
+
+  var SPAN = 6000; // 时间轴 6 秒
+  var playing = true;
+  var rafId = 0;
+  var t = 0;
+  var lastTs = 0;
+  var msgTime = -1;     // 消息到达时刻，-1 表示未发送
+  var pickedA = -1;      // delay 版读到消息的时刻
+  var pickedB = -1;
+  var blocksA = [], blocksB = [];
+
+  function step() { return parseInt(stepEl.value, 10); }
+  function pct(ms) { return (ms / SPAN * 100).toFixed(2) + '%'; }
+
+  function buildLanes() {
+    var s = step();
+    laneA.innerHTML = '';
+    laneB.innerHTML = '';
+    blocksA = [];
+    blocksB = [];
+    // delay 版：灰块（阻塞等待） + 蓝块（工作）交替
+    var x = 0;
+    while (x < SPAN) {
+      var wait = Math.min(s, SPAN - x);
+      var work = Math.min(20, SPAN - x - wait);
+      var g = document.createElement('div');
+      g.className = 'wg-dvm-block';
+      g.style.left = pct(x);
+      g.style.width = pct(wait);
+      laneA.appendChild(g);
+      blocksA.push({ start: x, end: x + wait }); // 消息在 [start,end) 内 → 要等 end
+      x += wait;
+      if (work > 0) {
+        var w = document.createElement('div');
+        w.className = 'wg-dvm-block work';
+        w.style.left = pct(x);
+        w.style.width = pct(work);
+        laneA.appendChild(w);
+        x += work;
+      }
+    }
+    // millis 版：每 20ms 一小段工作块，无阻塞
+    var y = 0;
+    while (y < SPAN) {
+      var seg = Math.min(20, SPAN - y);
+      var b = document.createElement('div');
+      b.className = 'wg-dvm-block work';
+      b.style.left = pct(y);
+      b.style.width = pct(Math.max(seg - 6, 4));
+      laneB.appendChild(b);
+      blocksB.push({ start: y, end: y + seg });
+      y += seg;
+    }
+    // 重放消息标记
+    if (msgTime >= 0) placeMsg();
+    evaluate(-1);
+  }
+
+  function placeMsg() {
+    var old = laneA.querySelector('.wg-dvm-msg');
+    if (old) old.remove();
+    var oldB = laneB.querySelector('.wg-dvm-msg');
+    if (oldB) oldB.remove();
+    var a = document.createElement('div');
+    a.className = 'wg-dvm-msg';
+    a.style.left = pct(msgTime);
+    laneA.appendChild(a);
+    var b = document.createElement('div');
+    b.className = 'wg-dvm-msg';
+    b.style.left = pct(msgTime);
+    laneB.appendChild(b);
+  }
+
+  function evaluate(now) {
+    if (msgTime < 0) {
+      statA.textContent = '消息响应：点上方按钮发一条';
+      statA.className = 'wg-dvm-stat';
+      statB.textContent = '消息响应：点上方按钮发一条';
+      statB.className = 'wg-dvm-stat';
+      lagA.textContent = '—'; lagA.className = 'wg-dvm-v';
+      lagB.textContent = '—'; lagB.className = 'wg-dvm-v good';
+      return;
+    }
+    // delay 版：所在灰块结束时才能读
+    if (pickedA < 0) {
+      for (var i = 0; i < blocksA.length; i++) {
+        if (msgTime >= blocksA[i].start && msgTime < blocksA[i].end) { pickedA = blocksA[i].end; break; }
+        if (msgTime < blocksA[i].start) { pickedA = blocksA[i].start; break; }
+      }
+      if (pickedA < 0) pickedA = msgTime;
+    }
+    if (pickedB < 0) {
+      for (var j = 0; j < blocksB.length; j++) {
+        if (msgTime >= blocksB[j].start && msgTime < blocksB[j].end) { pickedB = blocksB[j].end; break; }
+      }
+      if (pickedB < 0) pickedB = msgTime;
+    }
+    var visible = now < 0 ? SPAN : now;
+    var lagAms = Math.max(0, pickedA - msgTime);
+    var lagBms = Math.max(0, pickedB - msgTime);
+
+    if (visible >= pickedA) {
+      statA.textContent = '已读到（等了 ' + lagAms + 'ms）';
+      statA.className = 'wg-dvm-stat ' + (lagAms <= 25 ? 'good' : 'bad');
+      lagA.textContent = lagAms + ' ms';
+      lagA.className = 'wg-dvm-v ' + (lagAms <= 25 ? 'good' : 'bad');
+    } else {
+      statA.textContent = '还没轮到读…（已等 ' + Math.max(0, Math.round(visible - msgTime)) + 'ms）';
+      statA.className = 'wg-dvm-stat bad';
+      lagA.textContent = '等待中';
+      lagA.className = 'wg-dvm-v bad';
+    }
+    if (visible >= pickedB) {
+      statB.textContent = '已读到（等了 ' + lagBms + 'ms）';
+      statB.className = 'wg-dvm-stat good';
+      lagB.textContent = lagBms + ' ms';
+      lagB.className = 'wg-dvm-v good';
+    } else {
+      statB.textContent = '还没轮到读…';
+      statB.className = 'wg-dvm-stat';
+      lagB.textContent = '等待中';
+      lagB.className = 'wg-dvm-v';
+    }
+  }
+
+  function frame(ts) {
+    if (!playing) { rafId = 0; return; }
+    if (!lastTs) lastTs = ts;
+    t += (ts - lastTs);
+    lastTs = ts;
+    if (t > SPAN) t = 0;
+    clockEl.textContent = (t / 1000).toFixed(1) + 's';
+    evaluate(t);
+    rafId = requestAnimationFrame(frame);
+  }
+
+  runBtn.addEventListener('click', function () {
+    playing = !playing;
+    runBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+    runBtn.className = playing ? 'active' : '';
+    if (playing) { lastTs = 0; frame(performance.now()); }
+    else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  });
+
+  burstBtn.addEventListener('click', function () {
+    msgTime = Math.min(Math.max(t, 50), SPAN - 50);
+    pickedA = -1; pickedB = -1;
+    placeMsg();
+    evaluate(t);
+  });
+
+  stepEl.addEventListener('input', function () {
+    stepTxt.textContent = stepEl.value + 'ms';
+    pickedA = -1; pickedB = -1;
+    buildLanes();
+  });
+
+  stepTxt.textContent = stepEl.value + 'ms';
+  buildLanes();
+  frame(performance.now());
+})();
+</script>
+</p>
+<p>上面两条泳道是<strong>同一个时间轴</strong>：上排是 delay 版，灰色块就是它&quot;原地罚站&quot;的 step 区间；下排是 millis 版，loop 一圈圈从不停歇。点 <strong>「模拟串口来 1 条消息」</strong> 发一条消息，看两版分别在什么时候才把它读走——这个差距，就是第 10 课蓝牙断线的伏笔。</p>
+<hr>
+<h2>🔌 接线（沿用第 2 课，零改动）</h2>
+<p>本课不需要动任何线：LED 仍在 <code>PA8</code>（经 220Ω），按键（<code>PB12</code>）本课用不上但留着无妨——最后的 Checklist 还要拿它做&quot;程序还活着&quot;的证据。</p>
+<blockquote>
+<p><strong>Wokwi 方案</strong>：沿用第 2 课项目，只换代码，点 Start；想看波形就 <code>+ Add Part</code> 加一个逻辑分析仪挂在 <code>PA8</code>。</p>
+</blockquote>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 3 课：呼吸灯 —— PWM + millis 非阻塞
+// ============================================
+const int LED_PIN = PA8;           // 外接 LED，PA8 = TIM1_CH1，可做 PWM
+
+int brightness = 0;                // 当前亮度 0–255（就是占空比）
+int step = 5;                      // 每次变化量（负值 = 变暗）
+unsigned long lastChange = 0;      // 上次变化的时刻（millis 记录）
+
+const unsigned long INTERVAL = 10; // 每 10ms 变一档
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println(&quot;Breathing LED (non-blocking)&quot;);
+}
+
+void loop() {
+  unsigned long now = millis();          // ① 读当前时刻
+
+  if (now - lastChange &gt;= INTERVAL) {    // ② 够 10ms 了吗？
+    lastChange = now;                    // ③ 记下这次时刻
+    brightness += step;                  // ④ 亮度进一档
+
+    if (brightness &gt;= 255 || brightness &lt;= 0) {
+      step = -step;                      // ⑤ 到头反向，开始呼吸
+      brightness = constrain(brightness, 0, 255); // 钳位在 0–255，改任意步长都不越界
+    }
+
+    analogWrite(LED_PIN, brightness);    // ⑥ 输出新占空比 → 新亮度
+    Serial.println(brightness);          // ⑦ 串口输出，给绘图器画曲线用
+  }
+
+  // ⑧ 这里是&quot;自由时间&quot;——delay 版里它是不存在的
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong>① <code>unsigned long now = millis();</code></strong>
+拿到程序运行时钟。<code>unsigned long</code> 是它的固定类型（32 位无符号，约 49.7 天后溢出归零——工业上要处理，入门先知道有这回事）。</p>
+<p><strong>② <code>now - lastChange &gt;= INTERVAL</code></strong>
+核心判断：时间差够了吗。注意用<strong>减法</strong>而不是 <code>now &gt;= lastChange + INTERVAL</code>——减法天然免疫溢出问题（只要差值小于 2³²），这是嵌入式老手的肌肉记忆。</p>
+<p><strong>③ <code>lastChange = now;</code></strong>
+更新基准时刻。<strong>必须写成 <code>now</code>，不要重新读一次 <code>millis()</code></strong>——保证节奏稳定，不累积漂移。</p>
+<p><strong>④⑤ <code>brightness += step</code> + 到头反向</strong>
+状态机的最小形态：一个变量记录&quot;往哪走&quot;，到边界自动掉头，并用 <code>constrain</code> 钳住上下界。第 2 课的 <code>ledOn = !ledOn</code> 是两态翻转，这里是<strong>连续量的往返</strong>——同一个思想的放大版。</p>
+<p><strong>⑥ <code>analogWrite(LED_PIN, brightness);</code></strong>
+0–255 的值 → 占空比 → 平均亮度。值变一点，亮度就动一点，255 级足够画出人眼无感的平滑曲线。PWM 波形由 TIM1 硬件自动产生，<strong>CPU 只负责把数字写进去，发波形不用它管</strong>——这正是定时器外设存在的意义。</p>
+<p><strong>⑦ <code>Serial.println(brightness);</code></strong>
+每档都打印。打开串口监视器的<strong>串口绘图器（Serial Plotter）</strong>，你会直接看到一条锯齿状三角波——<strong>代码里的数字变成了屏幕上的曲线</strong>，这就是工程师的&quot;示波器视角&quot;。</p>
+<p><strong>⑧ 自由时间</strong>
+<code>if</code> 不成立时 <code>loop</code> 立刻转圈。你可以在这塞任何东西——本课留白，第 10 课你会往里塞蓝牙，然后亲手验证 <code>delay</code> 是怎么把它搞断线的。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 上传代码无报错，LED 开始呼吸（约 2.5 秒一个来回，平滑无卡顿）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 手机摄像头对着 LED 拍照：<strong>看不到明显的滚动黑条</strong>（或记录你看到的条纹现象）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 串口绘图器（115200）看到平滑的三角波曲线</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 完整代码里<strong>找不到任何 <code>delay(</code></strong>——本课的硬性要求</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 在 ⑧ 处临时插入 <code>if (digitalRead(PB12) == LOW) Serial.println(&quot;按键被按了&quot;);</code>：按住按键能打印，同时呼吸照常——证明&quot;等待期间程序还活着&quot;</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拆雷实验</strong>：把 <code>LED_PIN</code> 换成 <code>PC13</code>（板载灯）上传，观察&quot;代码没问题但灯不呼吸&quot;的现象并记下——雷已埋好，第 6 课定时器引脚表揭晓答案</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①PWM 是什么 ②为什么 <code>millis</code> 比 <code>delay</code> 好 ③占空比 50% 是什么意思</li>
+</ul>
+<p><strong>全部打勾 → 你完成了嵌入式最重要的一次思维升级（非阻塞编程）。进入第 4 课。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>调速</strong>：把 <code>INTERVAL</code> 改成 2、10、40，观察呼吸快慢。思考：为什么改一个常量就能改物理世界的节奏？</li>
+<li><strong>改行程</strong>：让亮度只在 30–200 之间往返（不全灭也不全亮），改哪两处？（提示：反向判断的两个边界值）</li>
+<li><strong>心跳灯（选做）</strong>：在 ⑧ 处加入板载灯 <code>PC13</code> 以约 1Hz 闪烁的逻辑——用 <code>millis</code> 实现，<strong>不许用 <code>delay</code></strong>，注意 <code>PC13</code> 是<strong>低电平点亮</strong>。呼吸 + 心跳同时进行，这就是&quot;多任务&quot;的雏形。</li>
+<li><strong>delay 版对质（选做）</strong>：把本课代码暂时改成 delay 版（<code>for</code> + <code>delay(10)</code>），快速连按第 2 课的按键 20 次，数一数打印乱不乱——把&quot;delay 期间程序冻结&quot;的证据记进笔记本，第 10 课蓝牙断线时我们当堂对证。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>灯常亮不呼吸，串口也没输出</td>
+<td>代码没上传成功 / 上传方式选错</td>
+<td>重新上传；确认 Upload method 与第 1 课一致（STLink 或 Serial）</td>
+</tr>
+<tr>
+<td>编译报 <code>pwmWrite was not declared</code> 或 <code>PWM</code> 模式不识别</td>
+<td>照抄了<strong>旧 Maple 核心</strong>的写法</td>
+<td><code>pwmWrite()</code>、<code>pinMode(pin, PWM)</code> 是退役核心的语法，STM32duino 上编译不过——统一改用 <code>analogWrite(PA8, 值)</code></td>
+</tr>
+<tr>
+<td>灯在两三个亮度间跳变，不平滑</td>
+<td>① 不知不觉用了 delay 版 ② <code>step</code> 太大</td>
+<td>确认代码是 millis 版；<code>step</code> 改成 2–5</td>
+</tr>
+<tr>
+<td>呼吸方向不对（亮起后卡住不动）</td>
+<td>反向逻辑写错，<code>step</code> 没取负</td>
+<td>检查 <code>if (brightness &gt;= 255 || brightness &lt;= 0) step = -step;</code> 是否完整</td>
+</tr>
+<tr>
+<td>把 <code>LED_PIN</code> 换到 <code>PC13</code> 等脚后完全不动</td>
+<td><strong>该脚没有定时器通道，<code>analogWrite</code> 不产生波形</strong></td>
+<td>换回 <code>PA8</code>（TIM1_CH1）；哪些脚能做 PWM，第 6 课定时器引脚表揭晓（本课埋的雷）</td>
+</tr>
+<tr>
+<td>串口绘图器一片乱码</td>
+<td>波特率不匹配</td>
+<td>监视器/绘图器改成 <strong>115200</strong></td>
+</tr>
+<tr>
+<td>灯完全不亮但程序在跑（串口有输出）</td>
+<td>LED 接线松了或电阻虚插</td>
+<td>核对接线（<code>PA8 → 220Ω → LED → GND</code>），重新压实</td>
+</tr>
+<tr>
+<td>呼吸到头后不回头</td>
+<td>反向判断的边界条件写成 <code>&amp;&amp;</code></td>
+<td>确认是 <code>||</code>（或关系）：任一到界就掉头</td>
+</tr>
+<tr>
+<td>仿真里波形正常，真机亮度节奏对不上</td>
+<td>占空比频率/占空比细节属真机行为</td>
+<td>用真机 + 手机摄像头或示波器验证；Wokwi 的 Logic Analyzer 可看趋势但不等价于实测频率</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>呼吸灯让你第一次拥有了&quot;连续量&quot;——但它的亮度值是你<strong>写死在代码里</strong>的。<strong>第 4 课：模拟世界——ADC 与电位器</strong>：你会接一个真实的旋钮（<code>PA0</code>），把&quot;手拧的位置&quot;读成数字，<strong>用旋转来控制呼吸灯的亮度</strong>——输出的连续量接上输入的连续量，闭环就此形成。
+先给你一个第 4 课的坑当预告：硬件 ADC 是 <strong>12 位</strong>，但 STM32duino 为兼容 Arduino，<code>analogRead()</code> <strong>默认只返回 10 位 <code>0–1023</code></strong>，必须先调用 <code>analogReadResolution(12)</code> 才拿到真正的 <code>0–4095</code>——到第 4 课正文我们从头讲清楚。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="02-%E6%95%B0%E5%AD%97%E4%BF%A1%E5%8F%B7%E4%B8%8E%E5%9F%BA%E6%9C%AC%E7%94%B5%E8%B7%AF.html"><span class="dir">← 上一课</span><span class="ttl">第 2 课：数字信号与基本电路——按键点灯</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="04-%E6%A8%A1%E6%8B%9F%E4%B8%96%E7%95%8C%E4%B8%8EADC%E7%94%B5%E4%BD%8D%E5%99%A8.html"><span class="dir">下一课 →</span><span class="ttl">第 4 课：模拟世界——ADC 与电位器</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "03";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h10bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <filter id="h10ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h10bg)"/>
+  <text x="60" y="50" fill="#0f5a9e" font-size="21" font-weight="bold">第 10 课 · 蓝牙控制与 millis：delay 的罪状</text>
+
+  <!-- ===== 手机 ===== -->
+  <g filter="url(#h10ds)">
+    <rect x="70" y="110" width="120" height="210" rx="16" fill="#1c1c22" stroke="#000" stroke-width="3"/>
+    <rect x="80" y="132" width="100" height="166" rx="6" fill="#14212b"/>
+    <text x="130" y="152" fill="#8fd6bd" font-size="10" text-anchor="middle">蓝牙串口</text>
+    <text x="130" y="168" fill="#5f7484" font-size="8.5" text-anchor="middle">HC-05 · 已连接</text>
+    <rect x="90" y="180" width="80" height="46" rx="5" fill="#0b1620"/>
+    <text x="130" y="199" fill="#d6e3ea" font-size="10" text-anchor="middle" font-family="Consolas, monospace">&gt; 1</text>
+    <text x="130" y="216" fill="#8fd6bd" font-size="9" text-anchor="middle" font-family="Consolas, monospace">echo: ON</text>
+    <rect x="90" y="238" width="36" height="30" rx="7" fill="#1e2f3d" stroke="#3d566e" stroke-width="2"/>
+    <rect x="134" y="238" width="36" height="30" rx="7" fill="#1e2f3d" stroke="#3d566e" stroke-width="2"/>
+    <text x="108" y="258" fill="#9fd0f0" font-size="14" text-anchor="middle" font-weight="bold">1</text>
+    <text x="152" y="258" fill="#9fd0f0" font-size="14" text-anchor="middle" font-weight="bold">0</text>
+    <text x="130" y="290" fill="#5f7484" font-size="8.5" text-anchor="middle">点一下，灯要立刻响应</text>
+  </g>
+
+  <!-- ===== 蓝牙波 ===== -->
+  <g fill="none" stroke="#8e44ad" stroke-width="3" stroke-linecap="round">
+    <path d="M210 200 q14 -18 28 0" opacity=".9"/>
+    <path d="M226 188 q18 -24 36 0" opacity=".7"/>
+    <path d="M242 176 q22 -30 44 0" opacity=".5"/>
+    <path d="M258 164 q26 -36 52 0" opacity=".3"/>
+  </g>
+  <text x="248" y="330" fill="#6c3483" font-size="11.5" text-anchor="middle">2.4GHz 无线</text>
+
+  <!-- ===== HC-05 模块 ===== -->
+  <g filter="url(#h10ds)">
+    <rect x="320" y="168" width="150" height="96" rx="10" fill="#1e2f3d" stroke="#8e44ad" stroke-width="3"/>
+    <text x="395" y="196" fill="#c39bd3" font-size="15" font-weight="bold" text-anchor="middle">HC-05</text>
+    <text x="395" y="216" fill="#9fb6c4" font-size="11" text-anchor="middle">蓝牙 2.0 串口透传</text>
+    <rect x="336" y="228" width="52" height="24" rx="5" fill="#0b1620"/>
+    <text x="362" y="244" fill="#8fd6bd" font-size="9.5" text-anchor="middle" font-family="Consolas, monospace">STATE</text>
+    <rect x="396" y="228" width="60" height="24" rx="5" fill="#0b1620"/>
+    <text x="426" y="244" fill="#ffe9a8" font-size="9.5" text-anchor="middle" font-family="Consolas, monospace">RXD TXD</text>
+    <text x="395" y="286" fill="#6b7280" font-size="11" text-anchor="middle">AT 模式：配对、改名、设波特率</text>
+  </g>
+
+  <!-- ===== 三根线：交叉 + 共地 ===== -->
+  <path d="M470 196 H540 C580 196 600 176 640 176" fill="none" stroke="#27ae60" stroke-width="3.5"/>
+  <path d="M470 236 H540 C580 236 600 216 640 216" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <path d="M470 256 H560 V272 H640" fill="none" stroke="#2c3e50" stroke-width="3.5"/>
+  <text x="556" y="168" fill="#0b6e4f" font-size="11" font-weight="bold">HC-05 TX → PA10 (RX)</text>
+  <text x="556" y="238" fill="#1f6391" font-size="11" font-weight="bold">HC-05 RX ← PA9 (TX)</text>
+  <text x="560" y="290" fill="#2c3e50" font-size="11">GND 共地（L5 的铁律）</text>
+
+  <!-- ===== Blue Pill ===== -->
+  <g transform="translate(760 214)" filter="url(#h10ds)">
+    <rect x="-120" y="-80" width="240" height="160" rx="11" fill="#12608f" stroke="#0b3d5c" stroke-width="4"/>
+    <rect x="-108" y="-72" width="216" height="13" rx="4" fill="#f5b041"/>
+    <rect x="-108" y="59" width="216" height="13" rx="4" fill="#f5b041"/>
+    <rect x="-140" y="-21" width="44" height="42" rx="5" fill="#c9ccd1" stroke="#8a9099" stroke-width="3"/>
+    <rect x="-48" y="-34" width="76" height="80" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="-42" y="-28" width="64" height="64" rx="3" fill="#1c1c22"/>
+    <circle cx="-33" cy="-19" r="3.4" fill="#c9ccd1"/>
+    <text x="-10" y="0" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">STM32</text>
+    <text x="-10" y="17" fill="#8b95a1" font-size="9" text-anchor="middle">F103C8T6</text>
+    <text x="-104" y="44" fill="#ffffff" font-size="14" font-weight="bold">Blue Pill</text>
+    <rect x="108" y="-46" width="13" height="13" fill="#f5b041"/>
+    <rect x="108" y="-24" width="13" height="13" fill="#f5b041"/>
+    <text x="102" y="-35" fill="#2ecc71" font-size="10.5" font-weight="bold" text-anchor="end">PA9 TX</text>
+    <text x="102" y="-13" fill="#8ec6f0" font-size="10.5" font-weight="bold" text-anchor="end">PA10 RX</text>
+    <circle cx="70" cy="40" r="9" fill="#ffe9a8" stroke="#e6a700" stroke-width="2.5"/>
+    <text x="88" y="44" fill="#dce9f2" font-size="10">LED</text>
+  </g>
+  <path d="M640 176 H640 C660 176 660 196 640 196" fill="none" stroke="#27ae60" stroke-width="3"/>
+  <path d="M640 216 C660 216 660 236 640 236" fill="none" stroke="#2980b9" stroke-width="3"/>
+
+  <!-- ===== 右侧：delay 时间轴 ===== -->
+  <g filter="url(#h10ds)">
+    <rect x="900" y="66" width="256" height="180" rx="12" fill="#ffffff" stroke="#cdd8e3" stroke-width="2"/>
+    <text x="918" y="92" fill="#c0392b" font-size="13" font-weight="bold">delay(2000) 版：罚站中</text>
+    <rect x="918" y="104" width="220" height="30" rx="6" fill="#12161f"/>
+    <rect x="918" y="104" width="132" height="30" fill="#e74c3c" opacity=".45"/>
+    <rect x="1050" y="104" width="88" height="30" fill="#27ae60" opacity=".8"/>
+    <text x="984" y="123" fill="#fff" font-size="10" text-anchor="middle">delay 冻结 2s</text>
+    <text x="1094" y="123" fill="#fff" font-size="10" text-anchor="middle">醒来 0.1s</text>
+    <text x="918" y="156" fill="#6b7280" font-size="11">指令 ① 在冻结期到达 → 干等 1.9s</text>
+    <text x="918" y="176" fill="#6b7280" font-size="11">指令 ② 缓冲区攒满 → 直接丢弃</text>
+    <text x="918" y="196" fill="#6b7280" font-size="11">心跳 2s 空窗 → 对端判你掉线</text>
+    <text x="918" y="228" fill="#0b6e4f" font-size="13" font-weight="bold">millis 版：每 100ms 醒一次 → 秒回</text>
+  </g>
+
+  <!-- ===== 按键抖动回收卡 ===== -->
+  <g filter="url(#h10ds)">
+    <rect x="900" y="262" width="256" height="70" rx="12" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="2.5"/>
+    <text x="918" y="288" fill="#0b6e4f" font-size="13" font-weight="bold">L2 按键抖动 · 一并根治</text>
+    <text x="918" y="310" fill="#2d3748" font-size="11.5">同一套时间戳：记录上次跳变时刻，</text>
+    <text x="918" y="326" fill="#2d3748" font-size="11.5">20ms 内的变化全当抖动扔掉。</text>
+  </g>
+
+  <text x="60" y="404" fill="#6b7280" font-size="12">HC-05 接 PA9/PA10（与 ISP 烧录口共用——烧录时拔掉 RX/TX 两根线，L5 埋的账本课结清）</text>
+  <text x="600" y="432" fill="#0b6e4f" font-size="15.5" font-weight="bold" text-anchor="middle">delay 的罪状：冻结、溢出、心跳断档——从这一课起，业务 loop() 里永远不再写 delay</text>
+</svg>

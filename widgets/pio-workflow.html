@@ -1,0 +1,218 @@
+<!-- 组件：PlatformIO 工作流对照 · 用于第 13 课 -->
+<div class="wgt wgt-pio" id="wg-pio">
+  <div class="wgt-head"><span>⚡ 交互实验：草稿本 vs 工程台——同一段代码，两条流水线</span><span class="wgt-badge">点「跑一遍」，数数各自要点几次鼠标</span></div>
+  <div class="wgt-body">
+    <div class="wg-pio-ctl">
+      <button type="button" id="wg-pio-run" class="active">▶ 跑一遍</button>
+      <button type="button" id="wg-pio-reset" class="ghost">↺ 重置</button>
+      <label class="wg-pio-field"><span>板型 board</span>
+        <select id="wg-pio-board">
+          <option value="bluepill_f103c8">bluepill_f103c8（本课）</option>
+          <option value="genericSTM32F103C8">genericSTM32F103C8</option>
+        </select>
+      </label>
+      <label class="wg-pio-field"><span>烧录 upload_protocol</span>
+        <select id="wg-pio-proto">
+          <option value="stlink">stlink（ST-Link，第 1 课路线①）</option>
+          <option value="dfu">dfu（USB bootloader，第 1 课路线③）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="wg-pio-grid">
+      <div class="wg-pio-col">
+        <div class="wg-pio-title ide">Arduino IDE（草稿本）</div>
+        <ol class="wg-pio-steps" id="wg-pio-ide"></ol>
+      </div>
+      <div class="wg-pio-col">
+        <div class="wg-pio-title pio">PlatformIO（工程台）</div>
+        <ol class="wg-pio-steps" id="wg-pio-pio"></ol>
+      </div>
+    </div>
+
+    <div class="wg-pio-lower">
+      <div class="wg-pio-ini">
+        <div class="wg-pio-subhead">platformio.ini（工程的"一句话配置"）</div>
+        <pre id="wg-pio-ini"></pre>
+      </div>
+      <div class="wg-pio-term">
+        <div class="wg-pio-subhead">终端：pio run -t upload</div>
+        <div id="wg-pio-log"><div class="wg-pio-idle">还没跑——点上面的「跑一遍」。</div></div>
+      </div>
+    </div>
+
+    <div class="wg-pio-verdict" id="wg-pio-verdict">Arduino IDE 每换一块板、每换一个串口都要重点一遍菜单；PlatformIO 把这些决定写死在 <code>platformio.ini</code> 里——<b>配置即代码，配置进版本库</b>。</div>
+
+    <p class="wgt-hint">对照两条流水线：<b>左边 6 步全是"手动点菜单"，右边 4 步全是"命令 + 配置文件"</b>——差别不在谁更聪明，而在<b>决定被记下来了没有</b>。换台电脑、拉个 Git，左边那 6 步得凭记忆重来一遍，右边只要 <code>pio run</code>（工具链、板卡、库版本全由 <code>platformio.ini</code> 自动拉齐）。板型下拉对应 <code>board =</code>（等价于 IDE 的"工具 → 开发板"），烧录下拉对应 <code>upload_protocol =</code>（第 1 课讲过的三条烧录路，这里只是换了个名字）；<code>RAM / Flash</code> 两行百分比是 Blue Pill 最值钱的仪表——<b>20KB RAM / 64KB Flash 是硬顶</b>，超了它会当场告诉你，而不是等到跑起来才卡死。</p>
+  </div>
+</div>
+<style>
+.wgt-pio .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pio-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-pio-field { display: flex; align-items: center; gap: 5px; font-size: .8em; color: var(--muted); }
+.wg-pio-field select { font-size: .9em; padding: .25em .35em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; max-width: 260px; }
+.wg-pio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wg-pio-col { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em .8em; }
+.wg-pio-title { font-size: .82em; font-weight: 700; color: var(--muted); margin: .1em 0 .5em; }
+.wg-pio-title.ide { color: #6b7280; }
+.wg-pio-title.pio { color: var(--accent); }
+.wg-pio-steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: .4em; }
+.wg-pio-steps li { font-size: .8em; line-height: 1.5; color: #4a5568; padding: .3em .5em; border-radius: 6px; border: 1px dashed transparent; transition: background .2s, border-color .2s, color .2s; }
+.wg-pio-steps li code { font-size: .95em; }
+.wg-pio-steps li.on { background: #eef4fb; border-color: #bcd3e8; color: var(--accent); font-weight: 600; }
+.wg-pio-steps li.done { background: #e8f4ee; border-color: #bfe3d2; color: #0b6e4f; }
+.wg-pio-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.wg-pio-subhead { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-pio-ini pre { margin: 0; background: #14212b; color: #cfe6ff; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; padding: .55em .65em; border-radius: 8px; min-height: 150px; white-space: pre-wrap; word-break: break-all; }
+.wg-pio-term #wg-pio-log { background: #14212b; color: #8fd6bd; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; padding: .55em .65em; border-radius: 8px; min-height: 150px; max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+.wg-pio-idle { color: #5f7484; }
+.wg-pio-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-pio-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-pio-grid, .wg-pio-lower { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pio');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-pio-run');
+  var resetBtn = document.getElementById('wg-pio-reset');
+  var boardSel = document.getElementById('wg-pio-board');
+  var protoSel = document.getElementById('wg-pio-proto');
+  var ideOl = document.getElementById('wg-pio-ide');
+  var pioOl = document.getElementById('wg-pio-pio');
+  var iniEl = document.getElementById('wg-pio-ini');
+  var logEl = document.getElementById('wg-pio-log');
+  var verdict = document.getElementById('wg-pio-verdict');
+
+  var IDE_STEPS = [
+    '工具 → 开发板 → 翻列表选 <b>STM32F103C8</b>',
+    '工具 → 上传方式 → 选 <b>ST-Link</b>',
+    '工具 → 管理库 → 装库（<b>永远是最新版，锁不住</b>）',
+    '点击「验证」编译',
+    '点击「上传」烧录',
+    '串口监视器 → <b>手动</b>选 115200'
+  ];
+  var PIO_STEPS = [
+    '<code>platformio.ini</code> 写死 board / upload_protocol / monitor_speed / lib_deps',
+    '<code>pio run</code>（编译，工具链自动下载）',
+    '<code>pio run -t upload</code>（按 ini 里的协议烧录）',
+    '<code>pio device monitor</code>（波特率直接来自 ini）'
+  ];
+
+  var timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() {
+    timers.forEach(function (t) { clearTimeout(t); });
+    timers = [];
+  }
+
+  function renderSteps() {
+    ideOl.innerHTML = IDE_STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    pioOl.innerHTML = PIO_STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+  }
+
+  function renderIni() {
+    var proto = protoSel.value;
+    iniEl.textContent =
+      '[env:bluepill]\n' +
+      'platform  = ststm32\n' +
+      'board     = ' + boardSel.value + '\n' +
+      'framework = arduino\n' +
+      'upload_protocol = ' + proto + '\n' +
+      'monitor_speed   = 115200\n' +
+      'lib_deps =\n' +
+      '    adafruit/Adafruit SSD1306@^2.5.18';
+  }
+
+  function buildLog() {
+    var board = boardSel.value;
+    var proto = protoSel.value;
+    var lines = [
+      'Processing bluepill (platform: ststm32; board: ' + board + '; framework: arduino)',
+      'Compiling .pio/build/bluepill/src/main.cpp.o',
+      'Compiling .pio/build/bluepill/src/button.cpp.o',
+      'Linking .pio/build/bluepill/firmware.elf',
+      'RAM:   [==]  12.1% (used 2480 bytes from 20480 bytes)',
+      'Flash: [===] 21.4% (used 14024 bytes from 65536 bytes)'
+    ];
+    if (proto === 'stlink') {
+      lines.push('Open On-Chip Debugger 0.12.0+dev (stlink)');
+      lines.push('Info : stm32f1x.cpu: Cortex-M3 r1p1 processor detected');
+      lines.push('wrote 14024 bytes from 0x08000000 in 0.611s');
+    } else {
+      lines.push('dfu-util 0.11 - Device found : 0483:df11');
+      lines.push('Download done. File transferred to memory');
+    }
+    lines.push('==================== [SUCCESS] Took 9.13 seconds ====================');
+    return lines;
+  }
+
+  function reset() {
+    clearAll();
+    renderSteps();
+    renderIni();
+    logEl.innerHTML = '<div class="wg-pio-idle">还没跑——点上面的「跑一遍」。</div>';
+    verdict.className = 'wg-pio-verdict';
+    verdict.innerHTML = 'Arduino IDE 每换一块板、每换一个串口都要重点一遍菜单；PlatformIO 把这些决定写死在 <code>platformio.ini</code> 里——<b>配置即代码，配置进版本库</b>。';
+  }
+
+  function mark(list, i, cls) {
+    var li = list.children[i];
+    if (li) li.className = cls;
+  }
+
+  function run() {
+    reset();
+    var t = 0;
+    IDE_STEPS.forEach(function (_, i) {
+      t += 420;
+      later(function () { mark(ideOl, i, 'on'); }, t);
+      t += 180;
+      later(function () { mark(ideOl, i, 'done'); }, t);
+    });
+    t += 300;
+    later(function () {
+      verdict.className = 'wg-pio-verdict bad';
+      verdict.textContent = '左边走完了：6 次手动点击，而且这些决定只存在于你的手上——换台电脑、换个人，全部重来。';
+    }, t);
+    t += 700;
+    PIO_STEPS.forEach(function (_, i) {
+      t += 380;
+      later(function () { mark(pioOl, i, 'on'); }, t);
+      t += 200;
+      later(function () { mark(pioOl, i, 'done'); }, t);
+    });
+    t += 300;
+    var lines = buildLog();
+    logEl.innerHTML = '';
+    lines.forEach(function (ln, i) {
+      t += 260;
+      later(function () {
+        var d = document.createElement('div');
+        d.textContent = ln;
+        if (ln.indexOf('[SUCCESS]') >= 0) d.style.color = '#ffe9a8';
+        if (ln.indexOf('RAM:') === 0 || ln.indexOf('Flash:') === 0) d.style.color = '#9fd0ff';
+        logEl.appendChild(d);
+        logEl.scrollTop = logEl.scrollHeight;
+      }, t);
+    });
+    t += 350;
+    later(function () {
+      verdict.className = 'wg-pio-verdict';
+      verdict.innerHTML = '右边走完了：4 步，其中 3 步是<b>把决定写进 <code>platformio.ini</code></b>——板型 <code>' +
+        boardSel.value + '</code>、烧录 <code>' + protoSel.value +
+        '</code> 已经进配置文件了，下台电脑只要 <code>pio run</code> 就能原样复现。<b>这正是第 1 课承诺要兑现的能力。</b>';
+    }, t);
+  }
+
+  runBtn.addEventListener('click', run);
+  resetBtn.addEventListener('click', reset);
+  boardSel.addEventListener('change', function () { reset(); });
+  protoSel.addEventListener('change', function () { reset(); });
+
+  renderSteps();
+  renderIni();
+})();
+</script>

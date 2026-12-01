@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 12 课：MQTT 与云平台——数据上云 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段四 · 外接无线物联 · 第 12 / 15 课</span>
+  <span class="quick-jump">
+    <a href="11-ESP8266%E4%B8%8EWeb%E6%9C%8D%E5%8A%A1%E5%99%A8.html" title="第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯">‹ 上一课</a>
+    <a href="13-PlatformIO%E5%B7%A5%E7%A8%8B%E5%8C%96.html" title="第 13 课：PlatformIO 工程化——从写草稿到做工程">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 12 课：MQTT 与云平台——数据上云</h1>
+<blockquote>
+<p><strong>阶段四 · 外接无线物联</strong> ｜ 难度：★★★★★ ｜ 预计用时：70 分钟（联网 10 分钟 + AT 的 MQTT 命令 20 分钟 + 写代码 40 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>ESP8266 模块 ×1</strong>（沿用第 11 课接线，<code>PA2/PA3</code>）、外接 LED（<code>PA8</code> 串 220Ω）×1、按键（<code>PB12</code>）×1、<strong>2.4GHz Wi-Fi</strong>、手机装一个 MQTT 客户端 App（MQTTX / 任意免费 MQTT 客户端）
+<strong>零新增硬件</strong>：一根线都不用改——第 11 课接完的板子直接开讲
+<strong>无硬件替代</strong>：Wokwi 的 <code>board-esp-01</code> 元件自带 ESP-AT 固件 → 按第 11 课接线表接 <code>PA2/PA3</code> → 把 <code>WIFI_SSID</code> 改成 Wokwi 提供的免费开放热点 <strong><code>Wokwi-GUEST</code></strong>（密码留空，<strong>自带真实互联网出口</strong>）→ 点 Start，板子即可连上公共 broker <code>broker.emqx.io</code>；你手机上的真实 MQTT App 订阅同一主题，<strong>仿真里的板子和真手机能真的互通</strong>。若你的网络环境访问不了公共 broker，改用本课组件跑链路 + 真机复现</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson12-hero.svg" alt="第 12 课效果预告：传感器数据上云与远程仪表盘"></p>
+<blockquote>
+<p>你将做出：<strong>板子把温度发布到互联网上的 MQTT 服务器（broker）；你在楼下便利店打开手机上的 MQTT App，温度曲线照样实时跳动——还能在 App 里点一下，让家里的灯亮起来。</strong></p>
+</blockquote>
+<p>第 11 课的网页控灯有个硬伤：<strong>你和板子必须在同一个局域网</strong>。这一课跨出门槛的最后一步：<strong>上云</strong>。板子发布（Publish）、云转发、手机订阅（Subscribe）——<strong>两端甚至不需要知道对方存在</strong>，这就是物联网的标准姿势。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 理解 <strong>发布/订阅</strong> 模型——和 HTTP 请求-响应完全不同的世界观</li>
+<li>✅ 掌握 <strong>主题 Topic</strong> 的设计：层级结构、通配符、为什么它像文件路径</li>
+<li>✅ 用 ESP-AT 内置的 <strong><code>AT+MQTT*</code> 命令族</strong> 连上公共 broker，完成<strong>发布 + 订阅 + 收发双向</strong></li>
+<li>✅ 理解 <strong>QoS 与保留消息 Retain</strong>——第 10 课&quot;回执 / 心跳&quot;思想在云上的重生</li>
+<li>✅ 用 <strong>URC 主动上报</strong> 的思维解析 <code>+MQTTSUBRECV</code>，从&quot;等回执&quot;升级到&quot;随时收信&quot;</li>
+</ol>
+<hr>
+<h2>🔁 开课先接棒：请求-响应 vs 发布-订阅</h2>
+<p>先把第 11 课和本课的世界观摆在一起（顺便<strong>回收第 11 课挑战 2</strong>：本课代码第一件事就是把 <code>AT+CWMODE=2</code> 换成 <code>AT+CWMODE=1</code> + <code>AT+CWJAP</code>——板子从&quot;自建热点的孤岛&quot;变成了&quot;局域网公民&quot;，才有了上云的入场券）：</p>
+<pre><code>HTTP（第 11 课）：                     MQTT（本课）：
+  手机 ──GET /led──→ 板子              发布者 ──主题:温度/26.4──→ [Broker 云]
+  手机 ←─200 HTML── 板子               订阅者 ←──同一主题───────┘
+  （我问你答，连接即断）                 （我不认识你，broker 替我转发）
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HTTP（L11）</th>
+<th>MQTT（本课）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>模式</td>
+<td><strong>请求-响应</strong>（一问一答）</td>
+<td><strong>发布-订阅</strong>（广播 + 筛选）</td>
+</tr>
+<tr>
+<td>连接</td>
+<td>每次请求新建、答完即断</td>
+<td><strong>长连接</strong>（建一次，永久在线）</td>
+</tr>
+<tr>
+<td>方向</td>
+<td>客户端主动问</td>
+<td><strong>任何一方都可发、都可收</strong></td>
+</tr>
+<tr>
+<td>找谁</td>
+<td>必须知道对方 IP</td>
+<td><strong>只认主题，不认人</strong></td>
+</tr>
+<tr>
+<td>开销</td>
+<td>每次带完整 HTTP 头</td>
+<td><strong>最小 2 字节报头</strong>（为弱网设计）</td>
+</tr>
+<tr>
+<td>谁在干活</td>
+<td>Blue Pill 自己跑 WebServer</td>
+<td><strong>ESP8266 内置 MQTT 客户端</strong>，Blue Pill 只发 AT</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>💡 <strong>一句话记住 MQTT</strong>：<strong>它是物联网的&quot;公告栏&quot;</strong>——谁都可以往某个栏目贴条子（发布），谁订阅了这个栏目就能收到（订阅）。<strong>贴条的人和看条的人互不认识，公告栏（Broker）负责一切</strong>。</p>
+</blockquote>
+<p><strong>为什么物联网都爱 MQTT？</strong> ① 报头极小（省流量省电）② <strong>长连接 + QoS</strong>（消息不丢）③ 主题天然适合&quot;一个工厂几百个传感器&quot;的广播场景。<strong>第 5 课的 UART、第 7 课的 I2C 解决&quot;线怎么连&quot;，MQTT 解决&quot;数据怎么到世界另一端&quot;</strong>——协议栈的最后一块拼图。</p>
+<hr>
+<h2>📡 新知识一：主题 Topic——数据的门牌号</h2>
+<p><strong>主题是用 <code>/</code> 分隔的层级字符串</strong>，像文件路径：</p>
+<pre><code>stm32/demo/temp            ← 板子发布：温度
+stm32/demo/light/state     ← 板子发布：灯状态（只读回报）
+stm32/demo/light/set       ← 人发布，板子订阅：开关命令
+factory/line3/temp         ← 换个前缀就换个现场
+</code></pre>
+<p>三条设计规则（<strong>背下来，这是 Topic 设计的全部心法</strong>）：</p>
+<ol>
+<li><strong>从大到小、名词化</strong>：<code>设备/位置/属性/动作</code>——<strong>让订阅者能&quot;按前缀订阅&quot;</strong>。</li>
+<li><strong>&quot;状态&quot;与&quot;命令&quot;分家</strong>：<code>.../state</code>（板子发布，只读）和 <code>.../set</code>（人发布，板子订阅）——<strong>避免控制与回报串线</strong>，正是第 10 课&quot;消息白名单&quot;的云版本。</li>
+<li><strong>通配符是订阅的利器</strong>（只能用在订阅端）：<ul>
+<li><code>stm32/demo/+</code> —— <code>+</code> 匹配<strong>一层</strong>任意值</li>
+<li><code>stm32/#</code> —— <code>#</code> 匹配<strong>剩余所有层</strong>（整棵子树全要）</li>
+</ul>
+</li>
+</ol>
+<p><strong>&quot;发布者不知道谁在听&quot;的威力</strong>：板子只管往 <code>stm32/demo/temp</code> 发；今天订阅它的是你的手机，明天可以是服务器、是另一块板——<strong>板子代码一个字都不用改</strong>。这就是解耦。</p>
+<hr>
+<h2>📡 新知识二：QoS 与 Retain——第 10 课思想的云上重生</h2>
+<p>MQTT 给了三种 <strong>服务质量 QoS</strong>，专门对付&quot;无线链路会断&quot;这个老敌人：</p>
+<table>
+<thead>
+<tr>
+<th>QoS</th>
+<th>名字</th>
+<th>含义</th>
+<th>对应你学过的</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>0</strong></td>
+<td>最多一次</td>
+<td>发出即忘，丢了就丢了</td>
+<td>第 5 课 UART 裸数据流</td>
+</tr>
+<tr>
+<td><strong>1</strong></td>
+<td>至少一次</td>
+<td><strong>broker 必须回 ACK</strong>，没收到就重发</td>
+<td><strong>第 10 课 <code>OK</code> 回执</strong></td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>恰好一次</td>
+<td>四次握手，绝不重复绝不丢失</td>
+<td>银行转账级</td>
+</tr>
+</tbody></table>
+<p><strong>QoS 1 就是第 10 课&quot;回执协议&quot;的标准化版本</strong>——你当初自己写的 <code>OK ON</code>，MQTT 帮你做成了协议规范（还内置了重发机制）。<strong>&quot;通信必须有确认&quot;这条线，从第 10 课一路贯到云端。</strong></p>
+<p><strong>保留消息 Retain</strong>：broker 会<strong>替你记住每个主题的最后一条</strong>。新订阅者一连上，<strong>立刻收到最近一次的状态</strong>，不用等下一次发布——</p>
+<blockquote>
+<p>它解决的是&quot;App 刚打开、或断线重连后不知道当前灯是亮是灭&quot;的问题：用 Retain 发布 <code>stm32/demo/light/state = ON</code>，<strong>任何时刻、任何新客户端连上都知道灯是亮的</strong>。（板子断电重启后 <code>ledOn</code> 复位为 <code>OFF</code> 并立即上报，远端显示依然和真实硬件一致。）</p>
+</blockquote>
+<p><strong>心跳 Keep Alive</strong>：MQTT 长连接要定期发 PINGREQ（ESP-AT 默认 <strong>120 秒</strong>，可用 <code>AT+MQTTCONNCFG</code> 改）——<strong>broker 超时没听到就宣布你死了</strong>。这就是第 10 课 <code>reportStatus()</code> 心跳的协议化：<strong>让对端知道&quot;我还活着&quot;</strong>。</p>
+<hr>
+<h2>📡 新知识三：MQTT 的 AT 命令族（本课的&quot;新工具&quot;）</h2>
+<p>第 11 课你已经会 <code>AT+CIP*</code> 手工搭 TCP；<strong>本课一条 TCP 都不用碰</strong>——ESP-AT 固件把整个 MQTT 客户端做进了芯片，Blue Pill 只管发号施令：</p>
+<table>
+<thead>
+<tr>
+<th>AT 命令</th>
+<th>干什么</th>
+<th>回执</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AT+MQTTUSERCFG=0,1,&quot;cid&quot;,&quot;&quot;,&quot;&quot;,0,0,&quot;&quot;</code></td>
+<td>设 <strong>clientId / 账号密码</strong>（<code>1</code> = MQTT over TCP）</td>
+<td><code>OK</code></td>
+</tr>
+<tr>
+<td><code>AT+MQTTCONN=0,&quot;broker.emqx.io&quot;,1883,1,4000</code></td>
+<td><strong>连 broker</strong>（第 4 参 <code>1</code> = 断线自动重连；第 5 参可选，超时毫秒，范围 3000–60000）</td>
+<td><code>+MQTTCONNECTED:...</code> + <code>OK</code></td>
+</tr>
+<tr>
+<td><code>AT+MQTTSUB=0,&quot;stm32/demo/light/set&quot;,1</code></td>
+<td><strong>订阅</strong>主题 + QoS（最多 10 个；重复订阅回 <code>ALREADY SUBSCRIBE</code>）</td>
+<td><code>OK</code></td>
+</tr>
+<tr>
+<td><code>AT+MQTTPUB=0,&quot;topic&quot;,&quot;数据&quot;,1,1</code></td>
+<td><strong>发布</strong>：<code>LinkID,主题,数据,QoS,Retain</code>（<strong>整条命令 &lt; 256 字节</strong>）</td>
+<td><code>OK</code>（<strong>发完才回</strong>）</td>
+</tr>
+<tr>
+<td><code>AT+MQTTUNSUB=0,&quot;topic&quot;</code></td>
+<td>退订</td>
+<td><code>OK</code></td>
+</tr>
+<tr>
+<td><code>AT+MQTTCLEAN=0</code></td>
+<td>断开并释放资源（重连前清场用）</td>
+<td><code>OK</code></td>
+</tr>
+<tr>
+<td><code>AT+MQTTSUB?</code></td>
+<td>查已订阅列表</td>
+<td><code>+MQTTSUB:0,6,&quot;topic&quot;,1</code></td>
+</tr>
+</tbody></table>
+<p><strong>URC 主动上报</strong>（不是你问它答，而是<strong>它随时告诉你</strong>）——这是本课解析的全部对象：</p>
+<table>
+<thead>
+<tr>
+<th>URC</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>+MQTTCONNECTED:0,1,&quot;host&quot;,1883,&quot;&quot;,1</code></td>
+<td>连接建立（<strong>也会在自动重连成功后再来一次</strong>）</td>
+</tr>
+<tr>
+<td><code>+MQTTDISCONNECTED:0</code></td>
+<td>连接断了（<strong>自动重连进行中</strong>）</td>
+</tr>
+<tr>
+<td><code>+MQTTSUBRECV:0,&quot;topic&quot;,&lt;长度&gt;,&lt;数据&gt;</code></td>
+<td><strong>收到订阅消息</strong>——注意带<strong>长度前缀</strong></td>
+</tr>
+<tr>
+<td><code>+MQTTERR:...</code></td>
+<td>异步错误（broker 拒绝 / 传输层失败）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>和第 5 课 UART 的对照</strong>：<code>+IPD</code> 是字节流里捞子串，<code>+MQTTSUBRECV</code> 是<strong>长度前缀帧</strong>——<code>&lt;长度&gt;,&lt;数据&gt;</code> 告诉你数据到底几个字节，<strong>不用猜边界</strong>。这是&quot;帧格式&quot;思想的又一次出现（第 9 课 SPI 的 <code>CS</code> 片选、第 10 课的 <code>OK/ERROR</code> 回执，同源）。</p>
+</blockquote>
+<hr>
+<h2>🔌 接线</h2>
+<p><strong>零新接线</strong>——完全沿用第 11 课：</p>
+<table>
+<thead>
+<tr>
+<th>从（ESP8266）</th>
+<th>到（Blue Pill）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>VCC / GND</td>
+<td>3.3V / <strong>共地</strong></td>
+<td>峰值电流警告与第 11 课一致</td>
+</tr>
+<tr>
+<td><strong>TXD</strong></td>
+<td><strong>PA3</strong>（RX2）</td>
+<td>ESP 发 → 板收</td>
+</tr>
+<tr>
+<td><strong>RXD</strong></td>
+<td><strong>PA2</strong>（TX2）</td>
+<td>板发 → ESP 收（交叉）</td>
+</tr>
+<tr>
+<td>LED</td>
+<td><strong>PA8</strong>（串 220Ω）</td>
+<td>外接 LED，本课被&quot;云端&quot;和&quot;本地按钮&quot;双控</td>
+</tr>
+<tr>
+<td>按键</td>
+<td><strong>PB12</strong>（<code>INPUT_PULLUP</code>）</td>
+<td>按下读 <code>LOW</code></td>
+</tr>
+</tbody></table>
+<p><strong>MQTT 服务器（broker）三选一：</strong></p>
+<ol>
+<li><strong>公共测试服务器</strong>（本课默认，零注册）：<code>broker.emqx.io</code>，端口 <strong>1883</strong></li>
+<li><strong>自建</strong>：电脑装 MQTTX / mosquitto，同局域网用电脑 IP——<strong>排错最方便</strong></li>
+<li><strong>云平台</strong>：EMQX Cloud / HiveMQ / 阿里云 IoT——需注册，挑战题对接</li>
+</ol>
+<blockquote>
+<p>📌 <strong>分串口红利再确认</strong>：ESP 在 <code>Serial2</code>（<code>PA2/PA3</code>），日志在 <code>Serial1</code>（<code>PA9/PA10</code>）——烧录时 <code>PA9/PA10</code> 归烧录器，<strong>互不冲突</strong>（第 5 课挑战 3 → 第 10、11 课一路兑现）。</p>
+<p>📌 <strong>Wokwi 注</strong>：<code>Wokwi-GUEST</code> 是 Wokwi 免费提供的开放热点（<strong>自建热点 <code>wokwi-wifi-ap</code> 是付费功能</strong>，本课用不上）；仿真里 ESP 的出口网络与你电脑同源，公共 broker 访问不了时换本地 broker 或用本课组件验证。</p>
+</blockquote>
+<hr>
+<h2>💻 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 12 课：MQTT 发布/订阅 —— 数据上云（ESP-AT 版）
+// ESP 接 Serial2（PA2=TX2 / PA3=RX2）；调试日志走 Serial1（PA9/PA10）
+// 零第三方库：只用第 11 课的 AT 手艺 + ESP-AT 固件内置的 MQTT 命令
+// ============================================
+
+// —— 实例化 Serial2（Blue Pill 默认只启用了 Serial1，Serial2 要手动&quot;点名&quot;）——
+#if !defined(HAVE_HWSERIAL2)                    // 环境已自动实例化时跳过，避免重复定义
+  #if defined(STM32_CORE_VERSION) &amp;&amp; (STM32_CORE_VERSION &gt;= 0x03000000)
+Uart Serial2(PA3, PA2);      // 核心 3.x：类名 Uart
+  #else
+HardwareSerial Serial2(PA3, PA2);   // 核心 2.x：类名 HardwareSerial
+  #endif
+#endif
+
+// —— 联网配置（真机换前两行；Wokwi 填 Wokwi-GUEST + 空密码）——
+const char *WIFI_SSID  = &quot;你的WiFi名&quot;;
+const char *WIFI_PASS  = &quot;你的WiFi密码&quot;;
+const char *MQTT_HOST  = &quot;broker.emqx.io&quot;;   // 公共测试 broker，零注册
+const int   MQTT_PORT  = 1883;
+
+// —— 三个 Topic：状态与命令分家（新知识一规则 2）——
+const char *TOPIC_TEMP  = &quot;stm32/demo/temp&quot;;          // 我发布：温度
+const char *TOPIC_STATE = &quot;stm32/demo/light/state&quot;;   // 我发布：灯状态（Retain）
+const char *TOPIC_SET   = &quot;stm32/demo/light/set&quot;;     // 我订阅：开关命令
+
+const int LED_PIN = PA8;                  // 外接 LED（第 3 课）
+const int BTN_PIN  = PB12;                // 按键，INPUT_PULLUP（第 7 课）
+
+bool ledOn   = false;
+bool wifiOk  = false;    // STA 已连上路由器
+bool mqttUp  = false;    // 「连上 broker + 订阅成功」全流程走完
+bool needSub = false;    // 连接在、订阅还没补（AT 自动重连之后用）
+
+unsigned long lastMqttRetry = 0;   // MQTT 重连节奏：5s
+unsigned long lastWifiRetry = 0;   // Wi-Fi 复检节奏：10s（只在 MQTT 不通时查）
+unsigned long lastPublish   = 0;   // 温度上报节奏：5s
+unsigned long lastChange    = 0;   // 按键去抖（第 10 课）
+int lastRaw = HIGH, stableState = HIGH;
+const unsigned long DEBOUNCE_MS = 25;
+
+char clientId[24] = &quot;stm32-boot&quot;;   // setup 里用芯片 96 位 UID 填
+char cmdBuf[96];                   // 拼 AT 命令用
+char rxBuf[192];                   // Serial2 收字节滚动缓冲（按行切）
+int  rxLen = 0;
+char atReply[160];                 // 最近一次 AT 回包（第 11 课是直接扔掉的，本课留着打印）
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  Serial.begin(115200);            // 调试日志（PA9/PA10）
+  Serial2.begin(115200);           // ESP8266（PA2/PA3）
+
+  Serial.println(&quot;L12 boot...&quot;);
+  if (!sendAT(&quot;AT&quot;, &quot;OK&quot;, 1000))               Serial.println(&quot;!! ESP no response (电源/接线)&quot;);
+  if (!sendAT(&quot;AT+CWMODE=1&quot;, &quot;OK&quot;, 1000))      Serial.println(&quot;!! CWMODE fail (要 STA 模式)&quot;);
+  sendAT(&quot;AT+CWAUTOCONN=1&quot;, &quot;OK&quot;, 1000);       // 掉线自动回连，失败不致命
+
+  // —— 加入你的路由器（第 11 课挑战 2 的兑现）：20 秒有界等待，只允许发生在 setup ——
+  snprintf(cmdBuf, sizeof(cmdBuf), &quot;AT+CWJAP=\&quot;%s\&quot;,\&quot;%s\&quot;&quot;, WIFI_SSID, WIFI_PASS);
+  wifiOk = sendAT(cmdBuf, &quot;OK&quot;, 20000);
+  Serial.println(wifiOk ? &quot;WiFi OK&quot; : &quot;!! WiFi join failed (SSID/密码/必须 2.4GHz)&quot;);
+  if (wifiOk &amp;&amp; sendAT(&quot;AT+CIFSR&quot;, &quot;STAIP&quot;, 1500)) {
+    Serial.print(&quot;IP: &quot;);
+    Serial.println(atReply);      // +CIFSR:STAIP,&quot;192.168.x.x&quot;
+  }
+
+  makeClientId();                  // 芯片 96 位 UID → clientId（防公共 broker 撞车）
+}
+
+void loop() {
+  pumpRx();                        // ① 收包解析：订阅消息 / 断连 URC
+
+  // ② Wi-Fi 健康复检：只在 MQTT 不通时查——分层定位，且不打扰正常收包
+  if (!mqttUp &amp;&amp; millis() - lastWifiRetry &gt;= 10000) {
+    lastWifiRetry = millis();
+    bool up = sendAT(&quot;AT+CIFSR&quot;, &quot;STAIP&quot;, 1500);
+    if (up != wifiOk) {
+      wifiOk = up;
+      Serial.println(up ? &quot;WiFi 回来了（AT 已自动重连）&quot; : &quot;WiFi 掉了——等 AT 自动重连&quot;);
+    }
+  }
+
+  connectMqtt();                   // ③ 保持 broker 在线（5 秒节奏，断了按节奏重连）
+
+  // ④ 每 5 秒发布一次温度（QoS0：丢一条无所谓，下一秒又来了）
+  if (mqttUp &amp;&amp; millis() - lastPublish &gt;= 5000) {
+    lastPublish = millis();
+    int t10 = 200 + random(0, 150);                  // 20.0 ~ 34.9（演示值，整数运算避开 %f 坑）
+    char buf[8];
+    snprintf(buf, sizeof(buf), &quot;%d.%d&quot;, t10 / 10, t10 % 10);
+    publishMsg(TOPIC_TEMP, buf, 0, 0);
+    Serial.print(&quot;已发布温度: &quot;);
+    Serial.println(buf);
+  }
+
+  pollButton();                    // ⑤ 按键（第 10 课去抖）
+}
+
+// —— 用芯片出厂唯一的 96 位 UID 造 clientId：同名 clientId 会互相顶掉 ——
+void makeClientId() {
+#if defined(UID_BASE)
+  uint32_t u0 = *(volatile uint32_t *)(UID_BASE);
+  uint32_t u1 = *(volatile uint32_t *)(UID_BASE + 4);
+  snprintf(clientId, sizeof(clientId), &quot;stm32-%08lX%08lX&quot;, (unsigned long)u0, (unsigned long)u1);
+#else
+  snprintf(clientId, sizeof(clientId), &quot;stm32-%04X&quot;, (unsigned)random(0xFFFF));
+#endif
+}
+
+// —— 连接 broker：5 秒节奏，不疯狂重试（公共 broker 会限流封你）——
+void connectMqtt() {
+  if (!wifiOk || mqttUp) return;                       // 没网不白费力气；在线不重复连
+  if (millis() - lastMqttRetry &lt; 5000) return;
+  lastMqttRetry = millis();
+
+  if (!needSub) {
+    sendAT(&quot;AT+MQTTCLEAN=0&quot;, &quot;OK&quot;, 2000);               // 清残留；没连过会回 ERROR，故意忽略
+    snprintf(cmdBuf, sizeof(cmdBuf),
+              &quot;AT+MQTTUSERCFG=0,1,\&quot;%s\&quot;,\&quot;\&quot;,\&quot;\&quot;,0,0,\&quot;\&quot;&quot;, clientId);
+    if (!sendAT(cmdBuf, &quot;OK&quot;, 2000)) { Serial.println(&quot;!! USERCFG fail&quot;); return; }
+
+    snprintf(cmdBuf, sizeof(cmdBuf), &quot;AT+MQTTCONN=0,\&quot;%s\&quot;,%d,1,4000&quot;, MQTT_HOST, MQTT_PORT);
+    if (!sendAT(cmdBuf, &quot;OK&quot;, 6000)) { Serial.println(&quot;!! broker fail，5s 后重试&quot;); return; }
+    needSub = true;
+  }
+
+  snprintf(cmdBuf, sizeof(cmdBuf), &quot;AT+MQTTSUB=0,\&quot;%s\&quot;,1&quot;, TOPIC_SET);
+  if (!sendAT(cmdBuf, &quot;OK&quot;, 4000)) { Serial.println(&quot;!! SUB fail&quot;); return; }
+
+  needSub = false;
+  mqttUp = true;
+  publishMsg(TOPIC_STATE, ledOn ? &quot;ON&quot; : &quot;OFF&quot;, 1, 1);  // 上线先报状态（Retain）
+  Serial.print(&quot;MQTT up + subscribed, clientId=&quot;);
+  Serial.println(clientId);
+}
+
+// —— 发一条消息：AT+MQTTPUB=0,&quot;topic&quot;,&quot;data&quot;,qos,retain ——
+bool publishMsg(const char *topic, const char *data, int qos, int retain) {
+  if (!mqttUp) return false;
+  snprintf(cmdBuf, sizeof(cmdBuf), &quot;AT+MQTTPUB=0,\&quot;%s\&quot;,\&quot;%s\&quot;,%d,%d&quot;, topic, data, qos, retain);
+  if (!sendAT(cmdBuf, &quot;OK&quot;, 4000)) { Serial.println(&quot;!! publish fail&quot;); return false; }
+  return true;
+}
+
+// —— 每圈 loop 都要跑：把 Serial2 的字节攒成行，逐行交出去 ——
+void pumpRx() {
+  while (Serial2.available()) {
+    char c = (char)Serial2.read();
+    if (c == &#39;\r&#39;) continue;
+    if (c == &#39;\n&#39;) {
+      rxBuf[rxLen] = 0;
+      if (rxLen &gt; 0) onLine(rxBuf);
+      rxLen = 0;
+      continue;
+    }
+    if (rxLen &gt;= (int)sizeof(rxBuf) - 1) rxLen = 0;    // 超长垃圾行：丢弃重来
+    rxBuf[rxLen++] = c;
+  }
+}
+
+// —— 一行里只认三件事：订阅消息 / 连上 / 断了 ——
+void onLine(char *line) {
+  if (strncmp(line, &quot;+MQTTSUBRECV:&quot;, 13) == 0) {
+    // 形状：+MQTTSUBRECV:0,&quot;topic&quot;,&lt;len&gt;,&lt;data&gt; —— 先切主题，再按长度切数据
+    char *t0 = strchr(line + 13, &#39;&quot;&#39;);
+    if (!t0) return;
+    char *t1 = strchr(t0 + 1, &#39;&quot;&#39;);
+    if (!t1) return;
+    *t1 = 0;
+    char *rest = t1 + 1;                        // 剩下 &quot;,&lt;len&gt;,&lt;data&gt;&quot;
+    int len = atoi(rest + 1);                   // 跳过逗号读长度
+    char *data = strchr(rest + 1, &#39;,&#39;);
+    if (!data) return;
+    data++;
+    char payload[48];
+    int n = len &lt; (int)sizeof(payload) - 1 ? len : (int)sizeof(payload) - 1;
+    if (n &lt; 0) n = 0;
+    memcpy(payload, data, n);
+    payload[n] = 0;
+    handleCommand(t0 + 1, payload);
+    return;
+  }
+  if (strncmp(line, &quot;+MQTTDISCONNECTED&quot;, 17) == 0) {
+    mqttUp = false; needSub = false;
+    Serial.println(&quot;MQTT 断了，等 AT 自动重连（reconnect=1）&quot;);
+  } else if (strncmp(line, &quot;+MQTTCONNECTED&quot;, 14) == 0) {
+    if (!mqttUp) { needSub = true; Serial.println(&quot;MQTT 自动重连成功，去补订阅&quot;); }
+  }
+}
+
+// —— 白名单校验（第 10 课协议习惯，云上照样要）：只认 set 主题 + ON/OFF ——
+void handleCommand(const char *topic, const char *data) {
+  Serial.print(&quot;收到 [&quot;); Serial.print(topic); Serial.print(&quot;]: &quot;); Serial.println(data);
+  if (strcmp(topic, TOPIC_SET) != 0) { Serial.println(&quot;非白名单主题，忽略&quot;); return; }
+  if (strcmp(data, &quot;ON&quot;) == 0)       ledOn = true;
+  else if (strcmp(data, &quot;OFF&quot;) == 0) ledOn = false;
+  else { Serial.println(&quot;未知命令，忽略&quot;); return; }
+
+  digitalWrite(LED_PIN, ledOn ? HIGH : LOW);
+  publishMsg(TOPIC_STATE, ledOn ? &quot;ON&quot; : &quot;OFF&quot;, 1, 1);   // 执行后回报状态（Retain）
+}
+
+// —— 按钮去抖（第 10 课原样搬）：按下 → 翻转 → 同步云端 ——
+void pollButton() {
+  int raw = digitalRead(BTN_PIN);
+  if (raw != lastRaw) {
+    lastRaw = raw;
+    lastChange = millis();
+  }
+  if (millis() - lastChange &gt;= DEBOUNCE_MS &amp;&amp; raw != stableState) {
+    stableState = raw;
+    if (stableState == LOW) {                    // 按下（INPUT_PULLUP）
+      ledOn = !ledOn;
+      digitalWrite(LED_PIN, ledOn ? HIGH : LOW);
+      if (publishMsg(TOPIC_STATE, ledOn ? &quot;ON&quot; : &quot;OFF&quot;, 1, 1))
+        Serial.println(ledOn ? &quot;BTN -&gt; ON (已同步云端)&quot; : &quot;BTN -&gt; OFF (已同步云端)&quot;);
+    }
+  }
+}
+
+// —— 发一条 AT 并等指定回执（毫秒轮询，零 delay）——
+bool sendAT(const char *cmd, const char *token, unsigned long timeout) {
+  Serial2.println(cmd);
+  return waitReply(token, timeout);
+}
+
+// —— 从 Serial2 收字节，直到超时或命中 token / 失败信号 ——
+bool waitReply(const char *token, unsigned long timeout) {
+  unsigned long start = millis();
+  atReply[0] = 0;
+  int n = 0;
+  while (millis() - start &lt; timeout) {
+    while (Serial2.available()) {
+      char c = (char)Serial2.read();
+      if (n &lt; (int)sizeof(atReply) - 1) { atReply[n++] = c; atReply[n] = 0; }
+      if (strstr(atReply, token))              return true;
+      if (strstr(atReply, &quot;ALREADY SUBSCRIBE&quot;)) return true;   // 重复订阅也算成功
+      if (strstr(atReply, &quot;ERROR&quot;) || strstr(atReply, &quot;FAIL&quot;)) return false;
+    }
+  }
+  return false;
+}
+</code></pre>
+<h3>逐段拆解</h3>
+<p><strong>开头的 <code>#if ... Serial2 ... #endif</code> 与 <code>setup()</code> 里的五条 AT</strong>
+第 11 课原样搬来（核心 3.x 是 <code>Uart</code>、2.x 是 <code>HardwareSerial</code>），<strong>但第 3 条换了</strong>：<code>AT+CWMODE=2</code>（自建热点）→ <code>AT+CWMODE=1</code>（STA）+ <code>AT+CWJAP</code>——<strong>这就是第 11 课挑战 2 的兑现</strong>。<code>AT+CWAUTOCONN=1</code> 让固件掉线后自己回连，<code>AT+CIFSR</code> 把拿到的 IP 打出来（回包存在 <code>atReply</code> 里，不再像第 11 课那样直接扔掉）。</p>
+<p><strong><code>AT+MQTTUSERCFG</code> 的 clientId 必须唯一</strong>
+公共 broker 上<strong>同名 clientId 会互相顶掉</strong>（后来者踢掉先来者）。本课不 <code>random</code>，而是读<strong>芯片出厂烧死的 96 位唯一 ID</strong>（<code>UID_BASE</code> 起的三段 32 位寄存器，取前两段）——<strong>每片 Blue Pill 永不撞车</strong>，这就是&quot;设备身份&quot;的雏形（MQTT 里叫 Device ID，云平台靠它认设备）。<code>#if defined(UID_BASE)</code> 兜底：换到没有 UID 的芯片也不编译失败，退化成随机后缀。</p>
+<p><strong><code>connectMqtt()</code> 的 5 秒节奏 + <code>needSub</code> 状态位</strong>
+第 11 课 <code>maintainWiFi</code> 的翻版：<strong>断线重连必须有节奏</strong>。两个布尔位把状态压缩成三句话：
+① <code>!mqttUp &amp;&amp; !needSub</code> → 走完&quot;清场 → 设配置 → 连接&quot;三步；
+② 连上了 <code>needSub = true</code> → 下一轮只补一条订阅；
+③ 订阅成功 <code>mqttUp = true</code> → <strong>loop 从此不再碰 AT 的 MQTT 命令</strong>。
+<code>AT+MQTTCLEAN=0</code> 那行<strong>失败也照样往下走</strong>（没连过会回 <code>ERROR</code>，是预期的）——<strong>&quot;知道哪条命令的报错可以忽略&quot;，是读 AT 手册的真正回报</strong>。</p>
+<p><strong><code>AT+MQTTCONN=... ,1,4000</code>：第 4 参 <code>1</code> 是断线自动重连</strong>
+选了 <code>1</code> 之后，<strong>Wi-Fi 断了、broker 踢了你，ESP 自己会重连并吐 <code>+MQTTCONNECTED</code></strong>。所以你的板子代码<strong>不负责传输层重连，只负责两件事</strong>：第一次连上、以及<strong>重连后补订阅</strong>（<code>onLine</code> 里 <code>+MQTTCONNECTED</code> → <code>needSub = true</code> 就是这一步）。<strong>第 5 参 <code>4000</code> 把这条命令的最坏耗时锁死在 4 秒内</strong>（默认 15 秒会把 loop 卡太久）。</p>
+<p><strong><code>onLine()</code> 只认三行——这就是&quot;事件驱动&quot;</strong>
+第 11 课是&quot;我问它答&quot;（<code>waitReply</code> 等回执），本课多了<strong>它主动告诉我</strong>：<code>+MQTTSUBRECV</code>（来消息）、<code>+MQTTCONNECTED</code> / <code>+MQTTDISCONNECTED</code>（链路状态）。<strong>按行切、只匹配行首 13/17/14 个字符</strong>，其余一律丢弃——<strong>解析器的健壮性来自&quot;认得少&quot;，不是&quot;认得多&quot;</strong>。</p>
+<p><strong><code>+MQTTSUBRECV</code> 为什么要按 <code>&lt;长度&gt;</code> 切数据</strong>
+因为数据里<strong>可能包含逗号、引号、<code>\n</code></strong>——从字符串里&quot;数逗号&quot;迟早翻车，<strong>长度前缀是唯一不会错的边界</strong>（和第 9 课 SPI 一包一包定长、第 5 课 <code>Serial.parseInt</code> 的思路同源）。本课 payload 只有 <code>ON/OFF</code> 和一个数字，但解析器是按长度写的，<strong>换成 JSON 也不用改</strong>。（注：行切割意味着<strong>数据里别放换行符</strong>，要放就换 <code>AT+MQTTPUBRAW</code> + 二进制解析，留作挑战。）</p>
+<p><strong>白名单 + 执行后回报</strong>
+<code>strcmp(topic, TOPIC_SET)</code> + 只认 <code>ON/OFF</code>：第 10 课的协议纪律原样上云。<strong>执行完立刻往 <code>.../state</code> 发 Retain</strong>——控制与状态分主题，<strong>任何订阅 <code>state</code> 的客户端都会自动更新</strong>，App 上看到的永远是真实灯态。</p>
+<p><strong>温度为什么用整数运算</strong>
+<code>t10 = 200 + random(0,150)</code> 存&quot;253&quot;表示 25.3℃，<code>%d.%d</code> 直接拼——<strong>绕开 newlib-nano 默认不支持 <code>%f</code> 打印浮点的深坑</strong>（第 4 课 ADC 已经踩过一次 <code>analogRead</code> 的坑，这是同一类&quot;板子比你抠&quot;的问题）。真机接上第 8 课的 BMP280 后，把这一段换成 <code>bmp.readTemperature()</code> 乘 10 即可（挑战 1）。</p>
+<p><strong>QoS 的选择</strong>
+温度 <code>qos=0</code>：5 秒一条，<strong>丢一条无所谓</strong>；状态 <code>qos=1, retain=1</code>：<strong>回执 + 记住最后一条</strong>。<strong>按数据的重要性选 QoS，不是越高越好</strong>（QoS 2 开销大，公共 broker 基本用不上）。</p>
+<p><strong>五个泵的 <code>loop()</code></strong>
+<code>pumpRx</code>（收信）→ Wi-Fi 复检 → <code>connectMqtt</code>（保活）→ 温度上报 → <code>pollButton</code>（本地输入）。<strong>和第 10 课蓝牙、第 11 课 WebServer 的骨架完全同构</strong>——每多一项技能，就多一个有独立计时器、独立职责的泵。</p>
+<hr>
+<h2>🎯 亲眼看消息流动</h2>
+<p><!-- 组件：MQTT 发布订阅试验台 · 用于第 12 课 -->
+<div class="wgt wgt-mqtt" id="wg-mqtt">
+  <div class="wgt-head"><span>⚡ 交互实验：发布 / 订阅 / Topic 通配——数据是怎么"上云"的</span><span class="wgt-badge">发一条 stm32/temp，看谁会收到</span></div>
+  <div class="wgt-body">
+    <div class="wg-mqtt-ctl">
+      <button type="button" id="wg-mqtt-link" class="good">✔ 已连接 broker</button>
+      <label class="wg-mqtt-field"><span>Topic</span>
+        <select id="wg-mqtt-topic">
+          <option value="stm32/temp">stm32/temp（温度）</option>
+          <option value="stm32/alt">stm32/alt（海拔）</option>
+          <option value="home/living/led">home/living/led（开关）</option>
+        </select>
+      </label>
+      <label class="wg-mqtt-field"><span>载荷</span>
+        <input type="range" id="wg-mqtt-payload" min="0" max="100" value="25">
+        <b id="wg-mqtt-pv">25.3</b>
+      </label>
+      <label class="wg-mqtt-field"><span>QoS</span>
+        <select id="wg-mqtt-qos"><option>0</option><option>1</option><option>2</option></select>
+      </label>
+      <label class="wg-mqtt-field"><input type="checkbox" id="wg-mqtt-retain"> Retain</label>
+      <button type="button" id="wg-mqtt-pub" class="active">▶ 发布</button>
+      <button type="button" id="wg-mqtt-join" class="ghost">+ 新订阅者加入</button>
+    </div>
+
+    <div class="wg-mqtt-flow">
+      <!-- 发布者 -->
+      <div class="wg-mqtt-node">
+        <div class="wg-mqtt-name">发布者 · Blue Pill</div>
+        <div class="wg-mqtt-body">
+          <div class="wg-mqtt-chip" id="wg-mqtt-pubchip">待发布…</div>
+          <div class="wg-mqtt-sub">publish()</div>
+        </div>
+      </div>
+      <div class="wg-mqtt-arrow" id="wg-mqtt-a1">→</div>
+      <!-- Broker -->
+      <div class="wg-mqtt-node broker">
+        <div class="wg-mqtt-name">Broker（EMQX / 公共云）</div>
+        <div class="wg-mqtt-body">
+          <div class="wg-mqtt-topiclist" id="wg-mqtt-broker">订阅表：<br>（空）</div>
+          <div class="wg-mqtt-sub">按 Topic 分发，不关心你是谁</div>
+        </div>
+      </div>
+      <div class="wg-mqtt-arrow" id="wg-mqtt-a2">→</div>
+      <!-- 订阅者列 -->
+      <div class="wg-mqtt-subs" id="wg-mqtt-subs"></div>
+    </div>
+
+    <div class="wg-mqtt-verdict" id="wg-mqtt-verdict">MQTT 与 HTTP 的根本区别：HTTP 是"你去请求它"，MQTT 是"你只管发，谁订阅谁就会收到"——发布者和订阅者互相不知道对方存在。</div>
+
+    <p class="wgt-hint">三个概念用一次发布全讲完：<b>Topic</b> 是带层级的字符串地址（<code>/</code> 分层，和文件夹一样），订阅端用 <b><code>#</code></b>（多层）和 <b><code>+</code></b>（单层）通配——所以 <code>stm32/#</code> 能收到 <code>stm32/temp</code> 和 <code>stm32/alt</code>；<b>QoS</b> 是投递保险等级（0 发完不管、1 至少一次、2 恰好一次），越高越可靠也越费流量；<b>Retain</b> 让 broker 记住每个 Topic 的最后一条消息，<b>新订阅者一上线立刻补发</b>——仪表盘刷新就能看到"最近一次读数"而不用等设备下次上报。断线开关演示的是第 10 课的老朋友：重连必须用独立时间戳 <code>lastMqttRetry</code> 计时。</p>
+  </div>
+</div>
+<style>
+.wgt-mqtt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-mqtt-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-mqtt-field { display: flex; align-items: center; gap: 5px; font-size: .8em; color: var(--muted); }
+.wg-mqtt-field select, .wg-mqtt-field input[type=text] { font-size: .95em; padding: .25em .35em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; }
+.wg-mqtt-field input[type=range] { width: 90px; accent-color: var(--accent); }
+.wg-mqtt-field input[type=checkbox] { accent-color: var(--accent); }
+.wg-mqtt-field b { min-width: 3em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-mqtt-flow { display: grid; grid-template-columns: 1fr 34px 1.2fr 34px 1.3fr; gap: 8px; align-items: stretch; }
+.wg-mqtt-node { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; display: flex; flex-direction: column; }
+.wg-mqtt-node.broker { background: #eef4fb; border-color: #bcd3e8; }
+.wg-mqtt-name { font-size: .8em; font-weight: 700; color: var(--accent); margin-bottom: .45em; }
+.wg-mqtt-body { flex: 1; display: flex; flex-direction: column; gap: .4em; justify-content: center; }
+.wg-mqtt-chip { background: #14212b; color: #8fd6bd; font-family: Consolas, monospace; font-size: .74em; padding: .4em .5em; border-radius: 6px; min-height: 2.4em; white-space: pre-line; line-height: 1.5; }
+.wg-mqtt-topiclist { background: #14212b; color: #ffe9a8; font-family: Consolas, monospace; font-size: .74em; padding: .4em .5em; border-radius: 6px; min-height: 4em; line-height: 1.55; }
+.wg-mqtt-sub { font-size: .7em; color: var(--muted); }
+.wg-mqtt-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3em; transition: color .2s, transform .2s; }
+.wg-mqtt-arrow.hot { color: var(--accent); transform: scale(1.35); }
+.wg-mqtt-subs { display: flex; flex-direction: column; gap: 8px; }
+.wg-mqtt-sub-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .5em .65em; font-size: .78em; }
+.wg-mqtt-sub-card.new { border-style: dashed; opacity: .75; }
+.wg-mqtt-sub-head { display: flex; justify-content: space-between; gap: 6px; margin-bottom: .3em; }
+.wg-mqtt-sub-head b { color: var(--accent); }
+.wg-mqtt-sub-head span { color: var(--muted); font-family: Consolas, monospace; }
+.wg-mqtt-msg { background: #14212b; color: #8fd6bd; font-family: Consolas, monospace; font-size: .92em; padding: .35em .5em; border-radius: 6px; min-height: 1.8em; }
+.wg-mqtt-msg.none { color: #5f7484; }
+.wg-mqtt-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-mqtt-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-mqtt-flow { grid-template-columns: 1fr; } .wg-mqtt-arrow { transform: rotate(90deg); } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-mqtt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var linkBtn = document.getElementById('wg-mqtt-link');
+  var topicSel = document.getElementById('wg-mqtt-topic');
+  var payloadIn = document.getElementById('wg-mqtt-payload');
+  var pvEl = document.getElementById('wg-mqtt-pv');
+  var qosSel = document.getElementById('wg-mqtt-qos');
+  var retainChk = document.getElementById('wg-mqtt-retain');
+  var pubBtn = document.getElementById('wg-mqtt-pub');
+  var joinBtn = document.getElementById('wg-mqtt-join');
+  var pubChip = document.getElementById('wg-mqtt-pubchip');
+  var brokerEl = document.getElementById('wg-mqtt-broker');
+  var subsEl = document.getElementById('wg-mqtt-subs');
+  var a1 = document.getElementById('wg-mqtt-a1');
+  var a2 = document.getElementById('wg-mqtt-a2');
+  var verdict = document.getElementById('wg-mqtt-verdict');
+
+  var connected = true;
+  var retained = {};                      // topic -> 最后一条 Retain 消息
+  var subs = [
+    { name: '手机仪表盘', filter: 'stm32/#', msg: '（还没收到）', fresh: false },
+    { name: '网页开关', filter: 'home/+/led', msg: '（还没收到）', fresh: false }
+  ];
+  var subSeq = 0;
+
+  function payloadText() {
+    var v = parseInt(payloadIn.value, 10);
+    if (topicSel.value.indexOf('led') >= 0) return v >= 50 ? 'ON' : 'OFF';
+    return (v / 10).toFixed(1);
+  }
+
+  function match(filter, topic) {
+    var f = filter.split('/'), t = topic.split('/');
+    for (var i = 0; i < f.length; i++) {
+      if (f[i] === '#') return true;
+      if (i >= t.length) return false;
+      if (f[i] !== '+' && f[i] !== t[i]) return false;
+    }
+    return f.length === t.length;
+  }
+
+  function renderSubs() {
+    var html = '';
+    subs.forEach(function (s) {
+      html += '<div class="wg-mqtt-sub-card' + (s.fresh ? ' new' : '') + '">' +
+        '<div class="wg-mqtt-sub-head"><b>' + s.name + '</b><span>sub: ' + s.filter + '</span></div>' +
+        '<div class="wg-mqtt-msg' + (s.msg.indexOf('（') === 0 ? ' none' : '') + '">' + s.msg + '</div></div>';
+    });
+    subsEl.innerHTML = html;
+    var subsLine = subs.map(function (s) { return s.filter; }).join('<br>') || '（空）';
+    brokerEl.innerHTML = '订阅表：<br>' + subsLine;
+  }
+
+  function flash(el) {
+    el.classList.add('hot');
+    setTimeout(function () { el.classList.remove('hot'); }, 350);
+  }
+
+  function publish() {
+    if (!connected) {
+      verdict.className = 'wg-mqtt-verdict bad';
+      verdict.textContent = '未连接 broker：发布直接失败（离线时的消息策略见课后挑战）。重连要用独立时间戳 lastMqttRetry 计时——第 10 课的纪律。';
+      return;
+    }
+    var topic = topicSel.value;
+    var msg = payloadText();
+    var qos = qosSel.value;
+    pubChip.textContent = topic + '\n→ ' + msg + '  (QoS' + qos + ')';
+    flash(a1);
+    setTimeout(function () {
+      flash(a2);
+      var hit = 0;
+      subs.forEach(function (s) {
+        if (match(s.filter, topic)) {
+          s.msg = topic + ' = ' + msg;
+          hit++;
+        }
+      });
+      if (retainChk.checked) retained[topic] = msg;
+      renderSubs();
+      verdict.className = 'wg-mqtt-verdict';
+      verdict.textContent = '发布 ' + topic + ' = ' + msg + '：命中 ' + hit + ' 个订阅者' +
+        (retainChk.checked ? '，并已 Retain（新订阅者上线即补发）' : '') +
+        '——broker 只按 Topic 分发，发布者与订阅者互不相识。';
+    }, 320);
+  }
+
+  pubBtn.addEventListener('click', publish);
+  payloadIn.addEventListener('input', function () { pvEl.textContent = payloadText(); });
+  topicSel.addEventListener('change', function () { pvEl.textContent = payloadText(); });
+
+  linkBtn.addEventListener('click', function () {
+    connected = !connected;
+    linkBtn.textContent = connected ? '✔ 已连接 broker' : '✖ 连接断开';
+    linkBtn.className = connected ? 'good' : 'bad';
+    if (!connected) {
+      verdict.className = 'wg-mqtt-verdict bad';
+      verdict.textContent = '断线中：发布会失败。真机代码里要启动 lastMqttRetry 独立计时重连（不能和 WiFi 重连共用一个时间戳！）。';
+    } else {
+      verdict.className = 'wg-mqtt-verdict';
+      verdict.textContent = '连接恢复。点「新订阅者加入」看看 Retain 的魔力。';
+    }
+  });
+
+  joinBtn.addEventListener('click', function () {
+    subSeq++;
+    var fresh = { name: '新仪表盘 #' + subSeq, filter: 'stm32/#', msg: '（还没收到）', fresh: true };
+    // Retain：上线立刻补发该前缀下每个 Topic 的最后一条
+    var got = false;
+    Object.keys(retained).forEach(function (t) {
+      if (match(fresh.filter, t)) { fresh.msg = t + ' = ' + retained[t] + ' (retain)'; got = true; }
+    });
+    if (!got && !retainChk.checked) fresh.msg = '（空空如也——没 Retain 就只能等下次上报）';
+    subs.push(fresh);
+    renderSubs();
+    verdict.className = 'wg-mqtt-verdict' + (got ? '' : ' bad');
+    verdict.textContent = got
+      ? '新订阅者一上线就拿到了 Retain 的历史值——仪表盘刷新即显"最近读数"，这就是 Retain 的用途。'
+      : '新订阅者两手空空：没开 Retain，broker 不记旧账，只能干等设备下一次上报。';
+    setTimeout(function () { fresh.fresh = false; renderSubs(); }, 4000);
+  });
+
+  renderSubs();
+})();
+</script>
+</p>
+<p>上图是完整链路：<strong>板子发布 <code>stm32/temp</code> → broker 手一挥 → 手机 / 仪表盘 / 另一块板全部收到</strong>；<strong>手机发布 <code>home/living/led = ON</code> → broker 转发 → 板子解析执行 → 回发状态</strong>。点&quot;＋ 新订阅者加入&quot;看 Retain 的魔法：<strong>新订阅者一进来就拿到历史值</strong>；再点&quot;断开连接&quot;观察 <code>lastMqttRetry</code> 节奏重连——<strong>组件里的每一步，代码里都有一行对应</strong>。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线零改动（沿用第 11 课），串口 115200 看到 <code>L12 boot...</code>，四条 AT 无 <code>!!</code>，<code>WiFi OK</code> 且打印出 <code>+CIFSR:STAIP,...</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 串口打印 <code>MQTT up + subscribed, clientId=stm32-XXXXXXXXXXXXXXXX</code>（16 位十六进制 = 芯片 UID）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 手机 MQTT App 连 <code>broker.emqx.io:1883</code>，订阅 <code>stm32/demo/#</code>，<strong>看到每 5 秒一条温度</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 手机发布 <code>stm32/demo/light/set</code> 内容 <code>ON</code> → <strong>板上 PA8 灯亮</strong>，App 收到 <code>stm32/demo/light/state = ON</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 发布 <code>OFF</code> → 灯灭；发布 <code>XYZ</code> → 串口&quot;未知命令，忽略&quot;（白名单生效）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>Retain 验证</strong>：手机断开 App 重连（或换另一台设备新订阅）→ <strong>立刻收到最近一次的 <code>light/state</code></strong>，不用等板子下次操作</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> <strong>本地与云端双向同步</strong>：按板上 <code>PB12</code> 切换灯 → App 上的 <code>light/state</code> 同步刷新；<strong>关路由器 30 秒再开</strong> → 串口先见 <code>WiFi 掉了</code>、后见 <code>MQTT 自动重连成功，去补订阅</code>，链路自动恢复</li>
+</ul>
+<p><strong>全部打勾 → 你的设备已经接入真正的互联网，完成了&quot;物联网&quot;的最后一跳。进入进阶篇。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>真实传感器（必做）</strong>：把第 8 课的 BMP280 接上（<code>PB6/PB7</code>，<code>Adafruit_BMP280</code> 库），<code>int t10 = (int)(bmp.readTemperature() * 10);</code> 替换演示值——<strong>从&quot;假数据&quot;到&quot;真数据&quot;</strong>，曲线才有意义。</li>
+<li><strong>通配符实验（选做）</strong>：手机分别订阅 <code>stm32/demo/+</code> 和 <code>stm32/#</code>，看各自收到什么——<strong>亲手验证 <code>+</code> 与 <code>#</code> 的一层/全层差别</strong>。</li>
+<li><strong>本地与云端的&quot;数字孪生&quot;（选做）</strong>：让板子<strong>开机即发</strong>一次 Retain 状态（本课已做），再故意在 App 断线期间按按钮——重连后 App 是不是立刻追平了？<strong>想清楚&quot;Retain 到底替谁省了一次等待&quot;</strong>。</li>
+<li><strong>完全非阻塞（进阶）</strong>：把 <code>waitReply</code> 改成状态机（记录&quot;当前在等什么回执&quot;，<code>loop</code> 每圈只推进一小步），消除 <code>connectMqtt</code> 最坏 4 秒的卡顿——<strong>对照第 11 课挑战 4，你已经有两份同款作业了</strong>。</li>
+<li><strong>换你自己的云（进阶）</strong>：注册 EMQX Cloud / HiveMQ 免费实例或本地 mosquitto，改 <code>MQTT_HOST</code> + 账号密码（<code>AT+MQTTUSERCFG</code> 的第 4、5 参）——<strong>公共节点只是练习场，工程里都是自己的 broker</strong>（排错顺序依旧是：先本地，再上云）。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>!! WiFi join failed</code></td>
+<td>① SSID/密码错 ② 路由器是 5GHz ③ Wokwi 里没填 <code>Wokwi-GUEST</code></td>
+<td>ESP8266 只认 <strong>2.4GHz</strong>；逐字核对 SSID（大小写敏感）</td>
+</tr>
+<tr>
+<td><code>!! broker fail，5s 后重试</code> 反复出现</td>
+<td>① 公共 broker 被网络策略挡住 ② DNS 解析不了域名 ③ 端口不是 1883</td>
+<td>先 <code>AT+CIFSR</code> 确认有 IP；换 <code>broker.emqx.io</code> / 自建 broker / 改用 IP</td>
+</tr>
+<tr>
+<td>连上又立刻断，两台设备互踢</td>
+<td><strong>clientId 撞车</strong></td>
+<td>本课已用芯片 UID；查串口打印的 <code>clientId=</code> 是否和另一台重复</td>
+</tr>
+<tr>
+<td><code>!! publish fail</code></td>
+<td>① 链路刚断（<code>mqttUp</code> 还没翻）② Topic 超长 ③ 整条命令 ≥256 字节</td>
+<td>看串口是否有 <code>+MQTTDISCONNECTED</code>；缩短主题/数据，长数据用 <code>AT+MQTTPUBRAW</code></td>
+</tr>
+<tr>
+<td>手机收不到消息</td>
+<td>① 主题拼错（大小写敏感）② 订阅的不是同一个串 ③ 发布时链路没通</td>
+<td>全程<strong>复制粘贴</strong> Topic；先订阅 <code>#</code> 通吃再收紧</td>
+</tr>
+<tr>
+<td>手机收不到历史状态</td>
+<td>没开 Retain</td>
+<td><code>publishMsg(..., 1, 1)</code> 第 3、4 个参数是 <code>qos</code> / <code>retain</code></td>
+</tr>
+<tr>
+<td><code>!! SUB fail</code> 但 MQTT 明明连上了</td>
+<td>订阅命令回 <code>ALREADY SUBSCRIBE</code> 而 <code>OK</code> 还没到</td>
+<td>本课 <code>waitReply</code> 已把 <code>ALREADY SUBSCRIBE</code> 当成功；自己改过的话加回这条</td>
+</tr>
+<tr>
+<td>收到消息但灯没反应</td>
+<td>① 订阅的不是 <code>.../light/set</code> ② payload 不是 <code>ON</code>/<code>OFF</code>（含空格/换行）</td>
+<td>看串口&quot;收到 [...]&quot;那行的原文；<code>ON</code> 后多一个空格都会被白名单拒</td>
+</tr>
+<tr>
+<td>串口偶尔少一条命令 / 解析错行</td>
+<td>日志和 AT 挤在同一条串口，或数据里含 <code>\n</code></td>
+<td>日志归 <code>Serial1</code>、ESP 归 <code>Serial2</code>；payload 里别放换行</td>
+</tr>
+<tr>
+<td>温度不发布、也没节奏</td>
+<td><code>loop</code> 里卡了（<code>delay</code>）或 <code>lastPublish</code> 写错</td>
+<td>全文搜 <code>delay(</code>；时间差一律用减法（第 3 课的肌肉记忆）</td>
+</tr>
+<tr>
+<td>公共 broker 限流/连不上</td>
+<td>公共节点有并发与频率限制</td>
+<td>降发布频率（5s 已经够省）；或自建 broker</td>
+</tr>
+<tr>
+<td><code>undefined reference to Serial2</code></td>
+<td>Blue Pill 默认未启用 Serial2 / 新旧核心类名不同</td>
+<td>直接用本课代码开头的实例化块（已按核心版本自动二选一，见第 11 课）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>数据已经上云，但你手里的还是 <strong>Arduino IDE + 一个 .ino 文件</strong>——当项目涨到几千行、要分文件、要团队协作、要一键部署时，它就撑不住了。<strong>第 13 课（进阶篇开篇）：PlatformIO 工程化</strong>——兑现第 1 课埋下的承诺：标准工程目录 <code>src/</code> + <code>platformio.ini</code>、库版本锁定、一键编译烧录、跨平台一致、串口绘图器与单元测试，<strong>并顺手解决第 11、12 课&quot;核心版本差异&quot;这类靠 <code>#if</code> 硬扛的环境问题</strong>。<strong>从&quot;写草稿&quot;升级到&quot;做工程&quot;</strong>。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="11-ESP8266%E4%B8%8EWeb%E6%9C%8D%E5%8A%A1%E5%99%A8.html"><span class="dir">← 上一课</span><span class="ttl">第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="13-PlatformIO%E5%B7%A5%E7%A8%8B%E5%8C%96.html"><span class="dir">下一课 →</span><span class="ttl">第 13 课：PlatformIO 工程化——从写草稿到做工程</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "12";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

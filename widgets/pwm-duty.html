@@ -1,0 +1,190 @@
+<!-- 组件：PWM 占空比与平均电压 · 用于第 3 课 -->
+<div class="wgt wgt-pwm" id="wg-pwm">
+  <div class="wgt-head"><span>⚡ 交互实验：PWM 占空比 → 平均电压（PA8 / TIM1_CH1）</span><span class="wgt-badge">拖动滑块，灯不闪的秘密在这里</span></div>
+  <div class="wgt-body">
+    <div class="wg-pwm-ctl">
+      <label class="wg-pwm-slider">
+        <span>占空比</span>
+        <input type="range" id="wg-pwm-duty" min="0" max="100" step="1" value="50">
+        <b id="wg-pwm-duty-txt">50%</b>
+      </label>
+      <label class="wg-pwm-slider">
+        <span>周期</span>
+        <input type="range" id="wg-pwm-freq" min="0" max="4" step="1" value="2">
+        <b id="wg-pwm-freq-txt">20ms（50Hz）</b>
+      </label>
+      <button type="button" id="wg-pwm-run" class="active">⏸ 暂停动画</button>
+    </div>
+
+    <div class="wg-pwm-scope">
+      <svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PWM 方波与平均电压">
+        <rect x="0" y="0" width="640" height="210" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="40" x2="620" y2="40"></line>
+          <line x1="40" y1="160" x2="620" y2="160"></line>
+          <line x1="40" y1="30" x2="40" y2="175"></line>
+        </g>
+        <text x="34" y="44" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="34" y="164" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <!-- 方波 -->
+        <path id="wg-pwm-wave" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 平均电压虚线 -->
+        <line id="wg-pwm-avg" x1="40" y1="100" x2="620" y2="100" stroke="#f1c40f" stroke-width="2" stroke-dasharray="7 5"></line>
+        <text id="wg-pwm-avg-txt" x="616" y="94" fill="#f1c40f" font-size="12" text-anchor="end">平均 1.65V</text>
+        <!-- 播放头 -->
+        <line id="wg-pwm-head" x1="40" y1="25" x2="40" y2="180" stroke="#e74c3c" stroke-width="1.5" opacity="0"></line>
+        <text x="40" y="196" fill="#7f8ea3" font-size="11">一个周期</text>
+        <text x="620" y="196" fill="#7f8ea3" font-size="11" text-anchor="end">持续滚动中…</text>
+      </svg>
+    </div>
+
+    <div class="wg-pwm-out">
+      <div class="wg-pwm-led" id="wg-pwm-led" aria-hidden="true"></div>
+      <div class="wg-pwm-facts">
+        <div><span>平均电压</span><b id="wg-pwm-vavg">1.65 V</b></div>
+        <div><span>LED 视觉亮度</span><b id="wg-pwm-bright">50%</b></div>
+        <div><span>板上真实感受</span><b id="wg-pwm-note">亮一半，且完全不闪</b></div>
+      </div>
+    </div>
+
+    <p class="wgt-hint">绿线是 PA8 引脚上<b>真实存在的方波</b>——它一直在满幅 3.3V 与 0V 之间高速跳变；黄虚线是它的<b>平均电压</b>，LED 和万用表"感受到"的就是这条黄线。<b>占空比</b>就是"高电平占一个周期的百分比"：<code>analogWrite(PA8, x)</code> 里 x 取 0–255（STM32duino 默认 8 位），127 约等于 50%。周期滑到 <b>1ms</b> 时人眼彻底分辨不出闪烁——这正是呼吸灯平滑的秘密；周期拉回 <b>500ms</b> 就能肉眼看到闪烁，对应本课"从 delay 改成 PWM"的对照实验。</p>
+  </div>
+</div>
+<style>
+.wgt-pwm .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pwm-ctl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; }
+.wg-pwm-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-pwm-slider input[type="range"] { width: 130px; accent-color: var(--accent); }
+.wg-pwm-slider b { min-width: 6.5em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-pwm-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-pwm-out { display: flex; align-items: center; gap: 18px; margin: 14px 0 6px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .8em 1em; }
+.wg-pwm-led { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; background: #c9d2dd; border: 3px solid #9aa7b6; transition: background .12s, box-shadow .12s; }
+.wg-pwm-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .85em; }
+.wg-pwm-facts span { color: var(--muted); margin-right: 6px; }
+.wg-pwm-facts b { color: var(--accent); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .wg-pwm-out { flex-direction: column; align-items: flex-start; } .wg-pwm-slider input[type="range"] { width: 100px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pwm');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var dutyEl = document.getElementById('wg-pwm-duty');
+  var dutyTxt = document.getElementById('wg-pwm-duty-txt');
+  var freqEl = document.getElementById('wg-pwm-freq');
+  var freqTxt = document.getElementById('wg-pwm-freq-txt');
+  var runBtn = document.getElementById('wg-pwm-run');
+  var waveEl = document.getElementById('wg-pwm-wave');
+  var avgEl = document.getElementById('wg-pwm-avg');
+  var avgTxt = document.getElementById('wg-pwm-avg-txt');
+  var headEl = document.getElementById('wg-pwm-head');
+  var ledEl = document.getElementById('wg-pwm-led');
+  var vavgEl = document.getElementById('wg-pwm-vavg');
+  var brightEl = document.getElementById('wg-pwm-bright');
+  var noteEl = document.getElementById('wg-pwm-note');
+
+  var FREQS = [
+    { label: '500ms（2Hz · 肉眼可见闪烁）', ms: 500 },
+    { label: '100ms（10Hz · 有点晃）', ms: 100 },
+    { label: '20ms（50Hz · 完全不闪）', ms: 20 },
+    { label: '5ms（200Hz）', ms: 5 },
+    { label: '1ms（1kHz · 呼吸灯手感）', ms: 1 }
+  ];
+  var X0 = 40, X1 = 620, Y_HI = 40, Y_LO = 160;
+  var playing = true;
+  var rafId = 0;
+
+  function duty() { return parseInt(dutyEl.value, 10) / 100; }
+  function periodMs() { return FREQS[parseInt(freqEl.value, 10)].ms; }
+
+  // 画 3 个周期的方波
+  function drawWave() {
+    var d = duty();
+    // 极端占空比直接画直线，避免周期边界出现零宽缺口
+    if (d <= 0) { waveEl.setAttribute('d', 'M ' + X0 + ' ' + Y_LO + ' H ' + X1); }
+    else if (d >= 1) { waveEl.setAttribute('d', 'M ' + X0 + ' ' + Y_HI + ' H ' + X1); }
+    else {
+      var cycles = 3;
+      var seg = (X1 - X0) / cycles;
+      var parts = [];
+      for (var c = 0; c < cycles; c++) {
+        var sx = X0 + c * seg;
+        var hiEnd = sx + seg * d;
+        if (c === 0) parts.push('M ' + sx + ' ' + (d > 0 ? Y_HI : Y_LO));
+        else parts.push('L ' + sx + ' ' + Y_LO);
+        parts.push('L ' + sx.toFixed(2) + ' ' + Y_HI);
+        parts.push('L ' + hiEnd.toFixed(2) + ' ' + Y_HI);
+        parts.push('L ' + hiEnd.toFixed(2) + ' ' + Y_LO);
+        parts.push('L ' + (sx + seg).toFixed(2) + ' ' + Y_LO);
+      }
+      waveEl.setAttribute('d', parts.join(' '));
+    }
+    // 平均线
+    var yAvg = Y_HI + (Y_LO - Y_HI) * (1 - d);
+    avgEl.setAttribute('y1', yAvg.toFixed(2));
+    avgEl.setAttribute('y2', yAvg.toFixed(2));
+    avgTxt.setAttribute('y', (yAvg - 6).toFixed(2));
+  }
+
+  function refresh() {
+    var d = duty();
+    var pct = Math.round(d * 100);
+    dutyTxt.textContent = pct + '%';
+    freqTxt.textContent = FREQS[parseInt(freqEl.value, 10)].label;
+    var v = (3.3 * d);
+    avgTxt.textContent = '平均 ' + v.toFixed(2) + 'V';
+    vavgEl.textContent = v.toFixed(2) + ' V';
+    brightEl.textContent = pct + '%';
+    if (pct === 0) noteEl.textContent = '完全熄灭（analogWrite(PA8, 0)）';
+    else if (pct === 100) noteEl.textContent = '常亮不灭（analogWrite(PA8, 255)）';
+    else if (periodMs() >= 100) noteEl.textContent = '能看见一闪一闪';
+    else if (pct < 25) noteEl.textContent = '昏暗但稳定';
+    else if (pct < 75) noteEl.textContent = '亮一半，且完全不闪';
+    else noteEl.textContent = '接近全亮，且完全不闪';
+    var g = Math.round(255 - 120 * d);
+    var b = Math.round(255 - 210 * d);
+    ledEl.style.background = pct === 0 ? '#c9d2dd' : 'rgb(255,' + g + ',' + b + ')';
+    ledEl.style.boxShadow = pct === 0 ? 'none' : '0 0 ' + (4 + 16 * d) + 'px rgba(255,' + g + ',' + b + ',.85)';
+    drawWave();
+  }
+
+  function animate() {
+    if (!playing) { rafId = 0; return; }
+    var cycleMs = Math.min(periodMs() * 3, 900); // 三个周期的动画时长
+    var t0 = 0;
+    function frame(ts) {
+      if (!playing) { rafId = 0; return; }
+      if (!t0) t0 = ts;
+      var p = ((ts - t0) % cycleMs) / cycleMs;
+      var x = X0 + p * (X1 - X0);
+      headEl.setAttribute('opacity', '1');
+      headEl.setAttribute('x1', x.toFixed(2));
+      headEl.setAttribute('x2', x.toFixed(2));
+      // 播放头所在瞬间的真实电平（3 个周期内的相位）
+      var d = duty();
+      var phase = p * 3 - Math.floor(p * 3);
+      var hi = phase < d;
+      var g = Math.round(255 - 120 * (hi ? 1 : d));
+      var b = Math.round(255 - 210 * (hi ? 1 : d));
+      ledEl.style.background = hi ? 'rgb(255,' + g + ',' + b + ')' : (d === 0 ? '#c9d2dd' : '#3a4150');
+      ledEl.style.boxShadow = hi ? '0 0 16px rgba(255,200,60,.9)' : 'none';
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  dutyEl.addEventListener('input', refresh);
+  freqEl.addEventListener('input', refresh);
+  runBtn.addEventListener('click', function () {
+    playing = !playing;
+    runBtn.textContent = playing ? '⏸ 暂停动画' : '▶ 播放动画';
+    runBtn.className = playing ? 'active' : '';
+    if (playing) { refresh(); animate(); }
+    else { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } headEl.setAttribute('opacity', '0'); refresh(); }
+  });
+
+  refresh();
+  animate();
+})();
+</script>

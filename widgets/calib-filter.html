@@ -1,0 +1,209 @@
+<!-- 组件：零偏校准与滑动平均 · 用于第 8 课 -->
+<div class="wgt wgt-calib" id="wg-calib">
+  <div class="wgt-head"><span>⚡ 交互实验：陀螺仪零偏校准 + 滑动平均滤波（MPU6050 · I2C 0x68）</span><span class="wgt-badge">先看原始数据有多脏，再一键洗干净</span></div>
+  <div class="wgt-body">
+    <div class="wg-calib-ctl">
+      <button type="button" id="wg-calib-cal">🎯 开始零偏校准（1秒采样）</button>
+      <label class="wg-calib-slider">
+        <span>滑动平均窗口</span>
+        <input type="range" id="wg-calib-win" min="1" max="64" step="1" value="1">
+        <b id="wg-calib-winv">1（不滤波）</b>
+      </label>
+      <label class="wg-calib-slider">
+        <span>噪声强度</span>
+        <input type="range" id="wg-calib-noise" min="10" max="100" step="5" value="60">
+        <b id="wg-calib-noisev">60%</b>
+      </label>
+      <button type="button" id="wg-calib-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-calib-grid">
+      <div class="wg-calib-cell"><span>零偏（bias，校准前）</span><b id="wg-calib-bias">未校准</b></div>
+      <div class="wg-calib-cell"><span>当前读数（原始）</span><b id="wg-calib-raw">+0.42 °/s</b></div>
+      <div class="wg-calib-cell"><span>校准 + 滤波后</span><b id="wg-calib-out">+0.42 °/s</b></div>
+      <div class="wg-calib-cell"><span>剩余抖动峰峰值</span><b id="wg-calib-pp">1.80 °/s</b></div>
+    </div>
+
+    <div class="wg-calib-scope">
+      <svg id="wg-calib-svg" viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原始噪声信号与滤波后信号对比">
+        <rect x="0" y="0" width="640" height="220" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="110" x2="620" y2="110"></line>
+          <line x1="40" y1="40" x2="620" y2="40"></line>
+          <line x1="40" y1="180" x2="620" y2="180"></line>
+        </g>
+        <text x="34" y="44" text-anchor="end" fill="#8fa3bd" font-size="11">+1</text>
+        <text x="34" y="114" text-anchor="end" fill="#8fa3bd" font-size="11">0</text>
+        <text x="34" y="184" text-anchor="end" fill="#8fa3bd" font-size="11">−1</text>
+        <text x="40" y="210" fill="#7f8ea3" font-size="11">静止放置时的陀螺仪读数（理想值 = 0 °/s）</text>
+        <line id="wg-calib-truth" x1="40" y1="110" x2="620" y2="110" stroke="#5f7484" stroke-width="2" stroke-dasharray="6 5"></line>
+        <path id="wg-calib-rawpath" fill="none" stroke="#e74c3c" stroke-width="1.6" stroke-opacity=".85"></path>
+        <path id="wg-calib-fpath" fill="none" stroke="#2ecc71" stroke-width="2.6"></path>
+        <text id="wg-calib-legend" x="612" y="30" text-anchor="end" fill="#8fa3bd" font-size="11.5">红 = 原始　绿 = 校准 + 滤波后</text>
+      </svg>
+    </div>
+
+    <div class="wg-calib-verdict" id="wg-calib-verdict">原始读数又脏又偏：既不围绕 0（零偏），又时刻乱跳（噪声）。放着不动的传感器就该输出 0——先校准，再滤波。</div>
+
+    <p class="wgt-hint">两步净化，缺一不可：<b>零偏校准</b>解决"系统性偏差"——把传感器静止时的平均读数记下来当 bias，之后每次都减掉它（一个减法，一行代码）；<b>滑动平均</b>解决"随机抖动"——取最近 N 次读数求平均，N 越大越平滑但响应越慢（第 4 课挑战 2 埋的滤波雷，本课正式回收）。红绿两条线的对比就是<b>校准前后 + 滤波前后</b>的活体证据：Wokwi 的 MPU6050 读数比真机干净得多，真机上你还会看到温漂——长时间运行后 bias 会自己变，那是第 12 课之后"动态校准"的入口。</p>
+  </div>
+</div>
+<style>
+.wgt-calib .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-calib-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-calib-slider { display: flex; align-items: center; gap: 7px; font-size: .82em; color: var(--muted); }
+.wg-calib-slider input { width: 120px; accent-color: var(--accent); }
+.wg-calib-slider b { min-width: 5.5em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-calib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.wg-calib-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-calib-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-calib-cell b { font-size: 1.1em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-calib-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-calib-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-calib-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-calib-grid { grid-template-columns: 1fr 1fr; } .wg-calib-slider input { width: 90px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-calib');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var calBtn = document.getElementById('wg-calib-cal');
+  var resetBtn = document.getElementById('wg-calib-reset');
+  var winIn = document.getElementById('wg-calib-win');
+  var winOut = document.getElementById('wg-calib-winv');
+  var noiseIn = document.getElementById('wg-calib-noise');
+  var noiseOut = document.getElementById('wg-calib-noisev');
+  var biasEl = document.getElementById('wg-calib-bias');
+  var rawEl = document.getElementById('wg-calib-raw');
+  var outEl = document.getElementById('wg-calib-out');
+  var ppEl = document.getElementById('wg-calib-pp');
+  var rawPath = document.getElementById('wg-calib-rawpath');
+  var fPath = document.getElementById('wg-calib-fpath');
+  var verdictEl = document.getElementById('wg-calib-verdict');
+
+  var X0 = 40, X1 = 620, Y0 = 180, Y1 = 40;      // 绘图区（±1 °/s 满幅）
+  var N = 160;                                     // 样本点数
+  var TRUE_BIAS = 0.42;                            // 传感器真实零偏 °/s
+  var bias = 0;                                    // 已估计的零偏
+  var calibrated = false;
+  var buf = [];                                    // 最近 N 次滤波缓冲
+  var rawSeries = [];
+  var filtSeries = [];
+  var noiseScale = 0.6;
+  var timer = 0;
+
+  function noise() { return (Math.random() * 2 - 1) * noiseScale; }
+
+  function seed() {
+    rawSeries = [];
+    for (var i = 0; i < N; i++) rawSeries.push(TRUE_BIAS + noise() * 0.45);
+    buf = [];
+    recompute();
+  }
+
+  function windowSize() { return parseInt(winIn.value, 10); }
+
+  function recompute() {
+    var w = windowSize();
+    filtSeries = [];
+    buf = [];
+    var min = 99, max = -99;
+    for (var i = 0; i < rawSeries.length; i++) {
+      var corr = rawSeries[i] - bias;              // ① 零偏校准：减法
+      buf.push(corr);
+      while (buf.length > w) buf.shift();          // ② 滑动平均窗口
+      var sum = 0;
+      for (var j = 0; j < buf.length; j++) sum += buf[j];
+      var v = sum / buf.length;
+      filtSeries.push(v);
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    draw();
+
+    var last = filtSeries[filtSeries.length - 1];
+    var pp = max - min;
+    rawEl.textContent = (rawSeries[rawSeries.length - 1] >= 0 ? '+' : '') + rawSeries[rawSeries.length - 1].toFixed(2) + ' °/s';
+    outEl.textContent = (last >= 0 ? '+' : '') + last.toFixed(2) + ' °/s';
+    ppEl.textContent = pp.toFixed(2) + ' °/s';
+    biasEl.textContent = calibrated ? (bias >= 0 ? '+' : '') + bias.toFixed(3) + ' °/s' : '未校准';
+
+    var clean = calibrated && w >= 8;
+    verdictEl.className = 'wg-calib-verdict' + (clean ? ' good' : '');
+    if (!calibrated) {
+      verdictEl.textContent = '原始读数又脏又偏：既不围绕 0（零偏），又时刻乱跳（噪声）。放着不动的传感器就该输出 0——先校准，再滤波。';
+    } else if (w < 8) {
+      verdictEl.className = 'wg-calib-verdict good';
+      verdictEl.textContent = '零偏已扣除：曲线整体搬回 0 线附近，但还在毛刺——把窗口拉大（≥8），看绿线变丝滑。';
+    } else {
+      verdictEl.textContent = '校准 + 滤波双管齐下：绿线又平又居中（抖动峰峰值 ' + pp.toFixed(2) + ' °/s）。窗口越大越稳，但对真实运动的响应也越迟钝——这就是工程中的取舍。';
+    }
+  }
+
+  function y(v) {
+    var c = Math.max(-1, Math.min(1, v));
+    return (Y0 + Y1) / 2 - c * ((Y0 - Y1) / 2);
+  }
+  function toPath(arr) {
+    var d = '';
+    for (var i = 0; i < arr.length; i++) {
+      var x = X0 + (i / (arr.length - 1)) * (X1 - X0);
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y(arr[i]).toFixed(1);
+    }
+    return d;
+  }
+  function draw() {
+    rawPath.setAttribute('d', toPath(rawSeries));
+    fPath.setAttribute('d', toPath(filtSeries));
+  }
+
+  function tick() {
+    rawSeries.push(TRUE_BIAS + noise() * 0.45);
+    if (rawSeries.length > N) rawSeries.shift();
+    recompute();
+    timer = setTimeout(tick, 140);
+  }
+
+  calBtn.addEventListener('click', function () {
+    calBtn.textContent = '采样中…（保持静止）';
+    calBtn.disabled = true;
+    setTimeout(function () {
+      var sum = 0;
+      for (var i = 0; i < 40; i++) sum += rawSeries[rawSeries.length - 1 - i] || TRUE_BIAS;
+      bias = sum / 40;                              // 静止 40 次采样求平均 = 零偏
+      calibrated = true;
+      calBtn.textContent = '✔ 已校准（点击重校）';
+      calBtn.disabled = false;
+      recompute();
+    }, 700);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    bias = 0;
+    calibrated = false;
+    calBtn.textContent = '🎯 开始零偏校准（1秒采样）';
+    winIn.value = '1';
+    noiseIn.value = '60';
+    noiseScale = 0.6;
+    winOut.textContent = '1（不滤波）';
+    noiseOut.textContent = '60%';
+    seed();
+  });
+
+  winIn.addEventListener('input', function () {
+    var w = parseInt(winIn.value, 10);
+    winOut.textContent = w === 1 ? '1（不滤波）' : w + ' 次平均';
+    recompute();
+  });
+  noiseIn.addEventListener('input', function () {
+    noiseScale = parseInt(noiseIn.value, 10) / 100;
+    noiseOut.textContent = noiseIn.value + '%';
+    recompute();
+  });
+
+  seed();
+  timer = setTimeout(tick, 140);
+})();
+</script>

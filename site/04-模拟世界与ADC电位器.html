@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：模拟世界——ADC 与电位器 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段二 · 输入与输出 · 第 4 / 15 课</span>
+  <span class="quick-jump">
+    <a href="03-PWM%E4%B8%8E%E5%91%BC%E5%90%B8%E7%81%AF.html" title="第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次">‹ 上一课</a>
+    <a href="05-%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E4%B8%8E%E5%85%B1%E5%9C%B0.html" title="第 5 课：串口通信与共地——让两个设备对话">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 4 课：模拟世界——ADC 与电位器</h1>
+<blockquote>
+<p><strong>阶段二 · 输入与输出</strong> ｜ 难度：★★☆☆☆ ｜ 预计用时：45–60 分钟（接线 15 分钟 + 写代码 25 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>10kΩ 电位器 ×1</strong>（三脚旋钮）、面包板、外接 LED + 220Ω（沿用第 3 课）、杜邦线若干
+<strong>无硬件替代</strong>：Wokwi 新建 <strong>STM32 Blue Pill</strong> 项目 → <code>+ Add Part</code> 加 <code>potentiometer</code> → 两端接 <code>3V3</code> 与 <code>GND</code>、中间脚接 <code>PA0</code> → 粘贴本课代码点 Start；Wokwi 已模拟 <strong>ADC1</strong> 基本转换，拖动旋钮即可在串口里看到读数变化。<strong>注意：Wokwi 没实现 ADC2 / DMA / 采样时间寄存器</strong>，真实读数的抖动幅度、滤波效果属真机行为，真机验证法见 Checklist</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson04-hero.svg" alt="第 4 课效果预告：拧电位器旋钮，ADC 读数与 LED 亮度同步变化"></p>
+<blockquote>
+<p>你将做出：<strong>手拧旋钮，串口绘图器上的曲线随之起伏，面包板上的 LED 同步变亮变暗</strong>——旋钮的位置第一次变成了程序里的数字，数字又第一次变成了物理亮度。</p>
+</blockquote>
+<p>前三课里，&quot;数字&quot;都是你写死在代码里的：<code>0</code>、<code>128</code>、<code>255</code>。这一课数字从<strong>物理世界</strong>流进芯片——温度、光线、旋钮位置、电压，这些连续变化的量怎么被只有 0 和 1 的芯片读进来？答案是本课主角 <strong>ADC</strong>。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 3 课预告的坑：<strong><code>analogRead()</code> 默认只有 10 位</strong>，<code>analogReadResolution(12)</code> 之后才是真本事</li>
+<li>✅ 理解 ADC 把连续电压切成&quot;档位&quot;的原理，会算分辨率（每档多少毫伏）</li>
+<li>✅ 掌握 <code>analogRead()</code> + <code>map()</code>，做出<strong>旋钮控制亮度的闭环</strong></li>
+<li>✅ 用 <code>millis()</code> 定时采样（继续巩固非阻塞写法，本课代码里没有一行 <code>delay</code>）</li>
+<li>✅ 认识电位器这个最基础的模拟元件，会看串口绘图器</li>
+</ol>
+<hr>
+<h2>🔁 开课先回收：第 3 课预告的那个坑</h2>
+<p>第 3 课结尾给你留了这句：</p>
+<blockquote>
+<p>硬件 ADC 是 <strong>12 位</strong>，但 STM32duino 为兼容 Arduino，<code>analogRead()</code> <strong>默认只返回 10 位 <code>0–1023</code></strong>，必须先调用 <code>analogReadResolution(12)</code> 才拿到真正的 <code>0–4095</code>。</p>
+</blockquote>
+<p>现在把这句话拆开看：</p>
+<ul>
+<li><strong>F103 的 ADC 硬件是 12 位</strong>：它能把 0 → 3.3V 切成 4096 档，读出来是 <code>0–4095</code>。</li>
+<li><strong>但 Arduino 的老传统是 10 位</strong>：早期 Arduino（AVR 芯片）的 ADC 就是 10 位、<code>0–1023</code>，全世界的 <code>map(analogRead(x), 0, 1023, ...)</code> 代码都是这么写的。</li>
+<li><strong>STM32duino 为了让你的旧代码不报错</strong>，默认把 12 位结果<strong>右移 2 位</strong>压成 10 位给你——于是你辛辛苦苦买的 12 位精度，一进门就被砍掉了 3/4。</li>
+</ul>
+<blockquote>
+<p>⚠️ <strong>本课铁律</strong>：<code>setup()</code> 里写 <code>analogReadResolution(12);</code> 之后，所有 <code>analogRead()</code> 的返回值范围才是 <code>0–4095</code>。忘写这行不会报错、不会闪灯异常，<strong>只会让你的读数悄悄变粗</strong>——这正是最阴险的一类 bug。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：连续的世界，凭什么被&quot;切开&quot;读进来？</h2>
+<h3>模拟量 vs 数字量</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>模拟量（Analog）</th>
+<th>数字量（Digital）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>长相</td>
+<td>连续变化，中间有无数值</td>
+<td>只有 0 和 1</td>
+</tr>
+<tr>
+<td>例子</td>
+<td>旋钮位置、温度、电压</td>
+<td><code>digitalRead()</code> 的 HIGH/LOW</td>
+</tr>
+<tr>
+<td>电路</td>
+<td>电压在 0–3.3V 之间任意停</td>
+<td>电压被判定为&quot;这侧还是那侧&quot;</td>
+</tr>
+</tbody></table>
+<p><strong>ADC（Analog-to-Digital Converter，模数转换器）</strong> 就是把连续电压&quot;切&quot;成离散档位的机器。F103 内部用的是<strong>逐次逼近型（SAR）</strong>，工作方式像玩&quot;猜数字&quot;游戏：</p>
+<blockquote>
+<p>心里想一个 0–4095 的数，我每次猜一档，你告诉我&quot;大了还是小了&quot;，我下一次就猜中间值——<strong>12 次比较</strong>（正好 12 位）就锁定答案。这就是为什么它 12 个时钟周期就能出结果，而且每次结果都是确定的、可复现的。</p>
+</blockquote>
+<h3>分辨率：每一档有多宽？</h3>
+<p>12 位 = 4096 档，满量程 3.3V：</p>
+<pre><code>每档宽度 = 3.3V ÷ 4095 ≈ 0.806mV/档     ← 12 位（analogReadResolution(12) 后）
+每档宽度 = 3.3V ÷ 1023 ≈ 3.22mV/档      ← 10 位（默认，没加那行）
+</code></pre>
+<p><strong>关键推论</strong>：ADC 永远只能回答&quot;落在哪一档&quot;，它<strong>永远说不出 0.4mV 这种介于两档之间的值</strong>——这个&quot;说不出来&quot;的误差叫<strong>量化误差</strong>，最大为半档宽。档越细，误差越小，读数看起来就越&quot;丝滑&quot;。</p>
+<p><!-- 组件：ADC 位数与量化台阶 · 用于第 4 课 -->
+<div class="wgt wgt-adcres" id="wg-adcres">
+  <div class="wgt-head"><span>⚡ 交互实验：同一个旋钮，10 位和 12 位差在哪（PA0 / ADC1_IN0）</span><span class="wgt-badge">拖动滑块，盯住两个读数的跳动粒度</span></div>
+  <div class="wgt-body">
+    <div class="wg-adcres-ctl">
+      <label class="wg-adcres-slider">
+        <span>电位器电压</span>
+        <input type="range" id="wg-adcres-in" min="0" max="330" step="1" value="146">
+        <b id="wg-adcres-volt">1.46 V</b>
+      </label>
+      <button type="button" id="wg-adcres-mode" class="active">当前：analogReadResolution(12)</button>
+      <button type="button" id="wg-adcres-sweep">▶ 自动扫一遍</button>
+    </div>
+
+    <div class="wg-adcres-grid">
+      <div class="wg-adcres-cell"><span>ADC 原始读数（你拿到的数）</span><b id="wg-adcres-r12">1829</b></div>
+      <div class="wg-adcres-cell"><span>换算回电压</span><b id="wg-adcres-vout">1.460 V</b></div>
+      <div class="wg-adcres-cell"><span>每档宽度（分辨率）</span><b id="wg-adcres-lsb">0.81 mV/档</b></div>
+      <div class="wg-adcres-cell"><span>map 后驱动 PA8</span><b id="wg-adcres-bright">111 / 255</b></div>
+    </div>
+
+    <div class="wg-adcres-scope">
+      <svg id="wg-adcres-svg" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ADC 量化台阶示意">
+        <rect x="0" y="0" width="640" height="250" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="50" y1="30" x2="620" y2="30"></line>
+          <line x1="50" y1="210" x2="620" y2="210"></line>
+          <line x1="50" y1="25" x2="50" y2="215"></line>
+        </g>
+        <text x="44" y="34" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="44" y="214" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <text x="620" y="240" text-anchor="end" fill="#7f8ea3" font-size="11">输入电压 0 → 3.3V（理想是一条直线）</text>
+        <!-- 理想直线 -->
+        <line x1="50" y1="210" x2="620" y2="30" stroke="#5f7484" stroke-width="2" stroke-dasharray="6 5"></line>
+        <!-- 量化阶梯 -->
+        <path id="wg-adcres-stair" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 当前位置 -->
+        <line id="wg-adcres-marker" x1="300" y1="25" x2="300" y2="215" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="4 4"></line>
+        <circle id="wg-adcres-dot1" cx="300" cy="120" r="5" fill="#8fa3bd"></circle>
+        <circle id="wg-adcres-dot2" cx="300" cy="120" r="6" fill="#2ecc71"></circle>
+        <text id="wg-adcres-err" x="310" y="46" fill="#f1c40f" font-size="12">量化误差 ≤ 0.41mV</text>
+      </svg>
+    </div>
+
+    <div class="wg-adcres-ledrow">
+      <div class="wg-adcres-led" id="wg-adcres-led" aria-hidden="true"></div>
+      <div class="wg-adcres-verdict" id="wg-adcres-verdict">12 位：4096 级，0.81mV 一档 —— 每动一点读数就跟着动</div>
+    </div>
+
+    <p class="wgt-hint">绿线是 <b>ADC 的量化台阶</b>：真实电压是连续的（灰色虚线），芯片只能把它<b>四舍五入到最近的一档</b>，档与档之间没有别的值。把开关切到 <b>10 位</b>，台阶瞬间变宽 4 倍——这就是 <code>analogRead()</code> 不加 <code>analogReadResolution(12)</code> 时你实际拿到的数（0–1023）。注意最右一格：<b>map 到 0–255 调光时两者的差别几乎看不出来</b>（1024 已远大于 256），所以点灯不敏感；但等到 <b>第 8 课</b>要做数字滤波、算海拔、算倾角时，被砍掉的这 2 位精度就会显形。</p>
+  </div>
+</div>
+<style>
+.wgt-adcres .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-adcres-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-adcres-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-adcres-slider input { width: 190px; accent-color: var(--accent); }
+.wg-adcres-slider b { min-width: 4em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-adcres-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.wg-adcres-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-adcres-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-adcres-cell b { font-size: 1.15em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-adcres-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-adcres-ledrow { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
+.wg-adcres-led { width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; background: #c9d2dd; border: 3px solid #9aa7b6; transition: background .1s, box-shadow .1s; }
+.wg-adcres-verdict { font-size: .88em; color: #16a085; font-weight: 600; }
+.wg-adcres-verdict.coarse { color: #c0392b; }
+@media (max-width: 640px) { .wg-adcres-grid { grid-template-columns: 1fr 1fr; } .wg-adcres-slider input { width: 130px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-adcres');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var inEl = document.getElementById('wg-adcres-in');
+  var voltEl = document.getElementById('wg-adcres-volt');
+  var modeBtn = document.getElementById('wg-adcres-mode');
+  var sweepBtn = document.getElementById('wg-adcres-sweep');
+  var rEl = document.getElementById('wg-adcres-r12');
+  var voutEl = document.getElementById('wg-adcres-vout');
+  var lsbEl = document.getElementById('wg-adcres-lsb');
+  var brightEl = document.getElementById('wg-adcres-bright');
+  var stairEl = document.getElementById('wg-adcres-stair');
+  var markerEl = document.getElementById('wg-adcres-marker');
+  var dot1El = document.getElementById('wg-adcres-dot1');
+  var dot2El = document.getElementById('wg-adcres-dot2');
+  var errEl = document.getElementById('wg-adcres-err');
+  var ledEl = document.getElementById('wg-adcres-led');
+  var verdictEl = document.getElementById('wg-adcres-verdict');
+
+  var X0 = 50, X1 = 620, Y0 = 210, Y1 = 30;   // 绘图区
+  var VREF = 3.3;
+  var bigMode = true;                          // true = 12 位，false = 10 位
+  var sweeping = false;
+  var rafId = 0;
+
+  // 阶梯级数：12 位 4096 → 示意 48 级；10 位 1024 → 示意 12 级（保持真实 4:1 比例）
+  function levels() { return bigMode ? 48 : 12; }
+
+  function drawStair() {
+    var n = levels();
+    var w = (X1 - X0) / n;
+    var d = '';
+    for (var i = 0; i < n; i++) {
+      var x0 = X0 + i * w;
+      var y = Y0 - ((i + 0.5) / n) * (Y0 - Y1);
+      d += (i === 0 ? 'M' : 'L') + x0.toFixed(2) + ' ' + y.toFixed(2);
+      d += ' L' + (x0 + w).toFixed(2) + ' ' + y.toFixed(2);
+    }
+    stairEl.setAttribute('d', d);
+  }
+
+  function refresh() {
+    var v = parseInt(inEl.value, 10) / 100;            // 0.00–3.30 V
+    var raw12 = Math.round(v / VREF * 4095);
+    var raw10 = Math.round(v / VREF * 1023);
+    var raw = bigMode ? raw12 : raw10;
+    var top = bigMode ? 4095 : 1023;
+    var vout = raw * VREF / top;
+    var lsb = VREF / top * 1000;
+
+    voltEl.textContent = v.toFixed(2) + ' V';
+    rEl.textContent = String(raw);
+    voutEl.textContent = vout.toFixed(3) + ' V';
+    lsbEl.textContent = lsb.toFixed(2) + ' mV/档';
+    var bright = Math.round(raw / top * 255);
+    brightEl.textContent = bright + ' / 255';
+
+    // LED 亮度（按 map 结果）
+    var f = bright / 255;
+    var g = Math.round(255 - 120 * f);
+    var b = Math.round(255 - 210 * f);
+    ledEl.style.background = f < 0.02 ? '#c9d2dd' : 'rgb(255,' + g + ',' + b + ')';
+    ledEl.style.boxShadow = f < 0.02 ? 'none' : '0 0 ' + (4 + 16 * f) + 'px rgba(255,' + g + ',' + b + ',.85)';
+
+    // 图上标记
+    var mx = X0 + (v / VREF) * (X1 - X0);
+    var myIdeal = Y0 - (v / VREF) * (Y0 - Y1);
+    var n = levels();
+    var idx = Math.min(n - 1, Math.floor(v / VREF * n));
+    var myStep = Y0 - ((idx + 0.5) / n) * (Y0 - Y1);
+    markerEl.setAttribute('x1', mx.toFixed(2));
+    markerEl.setAttribute('x2', mx.toFixed(2));
+    dot1El.setAttribute('cx', mx.toFixed(2));
+    dot1El.setAttribute('cy', myIdeal.toFixed(2));
+    dot2El.setAttribute('cx', mx.toFixed(2));
+    dot2El.setAttribute('cy', myStep.toFixed(2));
+
+    var errMv = Math.abs(v - vout) * 1000;
+    errEl.textContent = '量化误差 ≤ ' + (lsb / 2).toFixed(2) + 'mV（当前 ' + errMv.toFixed(2) + 'mV）';
+    errEl.setAttribute('x', Math.min(mx + 10, 430).toFixed(0));
+
+    verdictEl.className = 'wg-adcres-verdict' + (bigMode ? '' : ' coarse');
+    verdictEl.textContent = bigMode
+      ? '12 位：4096 级，0.81mV 一档 —— 每动一点读数就跟着动'
+      : '10 位（默认！）：1024 级，3.22mV 一档 —— 同样动 4 格，读数才跳 1 下';
+  }
+
+  function sweep() {
+    if (sweeping) return;
+    sweeping = true;
+    sweepBtn.textContent = '■ 扫描中…';
+    var down = false;               // 先升到顶，再落回 0 就收工（一趟约 3.5 秒）
+    var last = 0;
+    function frame(ts) {
+      if (!last) last = ts;
+      var dt = ts - last;
+      last = ts;
+      var val = parseInt(inEl.value, 10);
+      var stepLen = Math.max(2, Math.round(dt / 6));
+      val += (down ? -stepLen : stepLen);
+      if (val >= 330) { val = 330; down = true; }
+      if (val <= 0 && down) {
+        inEl.value = '0';
+        refresh();
+        sweeping = false;
+        rafId = 0;
+        sweepBtn.textContent = '▶ 自动扫一遍';
+        return;
+      }
+      inEl.value = String(Math.max(0, Math.min(330, val)));
+      refresh();
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  inEl.addEventListener('input', refresh);
+  modeBtn.addEventListener('click', function () {
+    bigMode = !bigMode;
+    modeBtn.textContent = bigMode ? '当前：analogReadResolution(12)' : '当前：默认 10 位（不加那行）';
+    modeBtn.className = bigMode ? 'active' : '';
+    drawStair();
+    refresh();
+  });
+  sweepBtn.addEventListener('click', sweep);
+
+  drawStair();
+  refresh();
+})();
+</script>
+</p>
+<hr>
+<h2>📡 新知识二：电位器——把旋钮位置变成电压</h2>
+<p>电位器（Potentiometer）本质上是<strong>两颗串联电阻 + 一个能在中间滑动的抽头</strong>：</p>
+<pre><code>   3.3V ──┤ 上半段电阻 ├─●─ 抽头（中间脚） ── PA0
+                        │
+                  下半段电阻
+                        │
+                       GND
+
+   拧到最上 → 抽头贴近 3.3V → 读数 ≈ 4095
+   拧到最下 → 抽头贴近 0V   → 读数 ≈ 0
+   拧到中间 → 按比例分压     → 读数 ≈ 2048
+</code></pre>
+<p>这就是初中物理的<strong>分压公式</strong>：抽头电压 = 3.3V ×（下半段电阻 ÷ 总电阻）。电阻是连续的，所以电压也是连续的——<strong>连续的物理量，到 ADC 的输入脚上就绪了</strong>。</p>
+<blockquote>
+<p>⚠️ <strong>两条不许犯的规矩</strong>：</p>
+<ol>
+<li><strong>电位器两端只能接 <code>3V3</code> 和 <code>GND</code></strong>。ADC 模拟输入脚（<code>PA0–PA7</code>、<code>PB0/PB1</code>）<strong>不耐受 5V</strong>——把电位器接到板上的 <code>5V</code> 再拧到底，就是拿 5V 灌进 ADC 脚，芯片可能当场报废。全系列课程一律按 3.3V 设计（这个&quot;5V 耐受&quot;的完整真相第 6 课揭晓）。</li>
+<li><strong>抽头只能接 ADC 通道脚</strong>。<code>PA0</code> 是 <code>ADC1_IN0</code>，天生能采；随便挑个 <code>PB12</code> 是读不出模拟量的——<strong>哪些脚能采模拟量、各是几号通道，第 6 课的引脚大清算会给你完整对照表</strong>（雷先埋好）。</li>
+</ol>
+</blockquote>
+<hr>
+<h2>🔌 接线（在第 3 课基础上加一个电位器）</h2>
+<p>断电操作！沿用第 3 课的 LED 接线不动，只新增电位器：</p>
+<table>
+<thead>
+<tr>
+<th>从</th>
+<th>到</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Blue Pill <strong>3V3</strong></td>
+<td>电位器<strong>左脚</strong></td>
+<td>分压器上端（<strong>别接 5V！</strong>）</td>
+</tr>
+<tr>
+<td>电位器<strong>中脚</strong>（抽头）</td>
+<td>Blue Pill <strong>PA0</strong></td>
+<td>模拟输入，ADC1_IN0</td>
+</tr>
+<tr>
+<td>电位器<strong>右脚</strong></td>
+<td>面包板 <strong>GND</strong> 轨</td>
+<td>分压器下端</td>
+</tr>
+<tr>
+<td>（沿用）PA8 → 220Ω → LED → GND</td>
+<td>不动</td>
+<td>本课的输出端</td>
+</tr>
+<tr>
+<td>（沿用）Blue Pill GND → 面包板 GND 轨</td>
+<td>不动</td>
+<td>电源与信号共地</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>电位器&quot;两头夹、中间取&quot;</strong>——两头夹住 3.3V 和 GND，中间那脚取走比例电压。</p>
+<p>如果三只脚分不清：把电位器<strong>中间那脚单独引出来</strong>接 <code>PA0</code>，<strong>剩下两只脚随便哪只接 3V3、另一只接 GND</strong>——方向反了只是&quot;顺时针变亮&quot;变成&quot;逆时针变亮&quot;，不影响功能。</p>
+</blockquote>
+<p><strong>Wokwi 无硬件方案</strong>：<code>+ Add Part</code> → <code>potentiometer</code> → 按上表接三根线 → 代码完全相同，Start 后拖动旋钮即可。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 4 课：旋钮调光 —— ADC 输入 + PWM 输出闭环
+// ============================================
+const int POT_PIN = PA0;    // 电位器中间抽头 → PA0（ADC1_IN0）
+const int LED_PIN = PA8;    // 外接 LED（沿用第 3 课接线，经 220Ω）
+
+const unsigned long SAMPLE_MS = 20;   // 每 20ms 采样一次（沿用第 3 课的 millis 记时法）
+unsigned long lastSample = 0;         // 上次采样时刻
+
+int raw = 0;               // ADC 原始读数 0–4095
+int brightness = 0;        // 映射后的亮度 0–255
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+  analogReadResolution(12);          // 关键：读数范围从 0–1023 改成 0–4095
+  Serial.println(&quot;raw,brightness&quot;);   // 串口绘图器的表头，画两条曲线
+}
+
+void loop() {
+  unsigned long now = millis();      // ① 读当前时刻
+
+  if (now - lastSample &gt;= SAMPLE_MS) {   // ② 20ms 到了吗？
+    lastSample = now;                    // ③ 记下这次采样时刻
+
+    raw = analogRead(POT_PIN);                       // ④ 读模拟量：0–4095
+    brightness = map(raw, 0, 4095, 0, 255);          // ⑤ 线性缩放到 PWM 量程
+    analogWrite(LED_PIN, brightness);                // ⑥ 亮度跟着旋钮走
+
+    Serial.print(raw);                               // ⑦ 两条曲线一起发
+    Serial.print(&#39;,&#39;);
+    Serial.println(brightness);
+  }
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong><code>analogReadResolution(12);</code>（本课最重要的一行）</strong>
+把 ADC 从&quot;10 位兼容模式&quot;切回硬件真实档位。放在 <code>setup()</code> 里只调一次，之后整个程序的 <code>analogRead()</code> 都返回 <code>0–4095</code>。<strong>删掉它，程序照样能跑</strong>，只是所有读数都变成被砍过一刀的粗档——第 6 课和第 8 课你会分别体会到这刀砍在哪。</p>
+<p><strong>④ <code>raw = analogRead(POT_PIN);</code></strong>
+ADC 启动一次转换：内部电容网络对着输入电压&quot;猜数字&quot;，几个微秒后把结果写进寄存器，函数把寄存器值返回给你。<strong>引脚必须是 ADC 通道脚</strong>，本课固定 <code>PA0 = ADC1_IN0</code>。</p>
+<p><strong>⑤ <code>brightness = map(raw, 0, 4095, 0, 255);</code></strong>
+线性缩放，等价于 <code>raw ÷ 16</code>。<code>map()</code> 做的是<strong>纯数学换算，不做任何校准</strong>——它不关心你旋钮是否真的拧到了头、供电是否准到 3.300V。想要&quot;旋钮最左端灯刚好全灭、最右端刚好全亮&quot;的贴合手感，硬件上要留余量，软件上可以先读两次极值存起来（课后挑战 4 的思路）。</p>
+<p><strong>②③ 用 <code>millis()</code> 定时采样，而不是 <code>delay(20)</code></strong>
+第 3 课的功课直接复用：ADC 每 20ms 采一次，<strong>期间 <code>loop()</code> 一直在转</strong>，随时可以加别的事（读按键、发命令）。20ms 是个够用的起点——人手拧旋钮的物理速度远慢于这个频率，而 50 次/秒的采样足够画出平滑曲线。</p>
+<p><strong>⑦ <code>Serial.print(raw); Serial.print(&#39;,&#39;); ...</code></strong>
+逗号分隔的两列数据是<strong>串口绘图器</strong>（Serial Plotter）的输入格式：打开 Arduino IDE 的绘图器，你会同时看到 <code>raw</code>（大波浪）和 <code>brightness</code>（同形状但矮一截）两条曲线——<strong>旋钮的手部动作直接变成了屏幕上的图形</strong>，这是本课最直观的验收证据。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：电位器&quot;两头夹 3V3/GND、中间取 PA0&quot;，<strong>确认没接到 5V</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 代码一次编译上传无报错，串口监视器（115200）第一行打印表头 <code>raw,brightness</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 缓慢拧旋钮：<code>raw</code> 从 0 平滑变化到 4095（<strong>最大值是 4095 而不是 1023</strong>，否则第 2 条铁律没生效）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 串口绘图器看到两条同形状的曲线，随旋钮实时起伏</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> LED 亮度随旋钮连续变化（<strong>本课没写一行 <code>delay</code></strong>，代码里找不到它）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拆雷实验</strong>：注释掉 <code>analogReadResolution(12);</code> 重新上传，记录最大值变成多少、曲线有什么变化——把这个&quot;无声的 bug&quot;现象写进笔记本</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①ADC 是什么 ②12 位和 10 位差在哪 ③电位器为什么能改变电压</li>
+</ul>
+<p><strong>全部打勾 → 你已经打通&quot;物理世界 → 芯片 → 物理世界&quot;的完整闭环。进入第 5 课。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>反向调光（必做）</strong>：改成旋钮越拧越暗，改哪一处最省事？（提示：<code>map()</code> 的两个输出值互换）</li>
+<li><strong>加平滑滤波（重点）</strong>：缓慢拧到固定位置不动，读数会在几个档位间轻微抖动——这是噪声。写一个&quot;最近 8 次读数求平均&quot;的小循环，把抖动压下去（提示：<code>raw = (raw * 7 + analogRead(POT_PIN)) &gt;&gt; 3;</code> 这种<strong>指数滑动平均</strong>只需一行）。这是第 8 课做传感器融合的预演。</li>
+<li><strong>阈值开关（选做）</strong>：让旋钮过中点时 LED 全亮、不到中点时全灭（<code>if (raw &gt; 2047)</code>），体会&quot;模拟量 → 决策 → 数字输出&quot;。</li>
+<li><strong>行程裁剪（回收第 3 课）</strong>：让亮度只在 30–200 之间变化、两头都留余量（第 3 课挑战 2 你已经算过一次，这次直接用 <code>map(raw, 0, 4095, 30, 200)</code>）。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>读数最大值只有 1023</td>
+<td><strong>忘写 <code>analogReadResolution(12)</code></strong>（默认 10 位）</td>
+<td><code>setup()</code> 里加 <code>analogReadResolution(12);</code>，重新上传</td>
+</tr>
+<tr>
+<td>读数恒为 0 或恒为 4095</td>
+<td>① 抽头没接（读到悬空） ② 电位器两脚接成了 3V3–3V3 或 GND–GND</td>
+<td>断电核对：左 3V3、中 PA0、右 GND，三只脚各归其位</td>
+</tr>
+<tr>
+<td>读数不拧也狂跳</td>
+<td>① 引脚浮空（抽头没接上） ② 采样太密、电源噪声大</td>
+<td>重新压实杜邦线；按课后挑战 2 加平均滤波</td>
+</tr>
+<tr>
+<td>拧到头读数到不了 4095</td>
+<td>电位器没接满 3V3/GND，或杜邦线接触电阻</td>
+<td>确认两头直接接 <code>3V3</code> 与 <code>GND</code>（不是经面包板长距离绕线）</td>
+</tr>
+<tr>
+<td>LED 完全不随旋钮变化</td>
+<td>输出端接线问题：PA8 那一路没接好，或 <code>LED_PIN</code> 被改错</td>
+<td>核对 <code>PA8 → 220Ω → LED → GND</code>（第 3 课接线零改动）</td>
+</tr>
+<tr>
+<td>芯片发烫 / 读数异常到不可理喻</td>
+<td><strong>把 5V 接进了 ADC 脚</strong>（电位器上端接了 5V）</td>
+<td>立刻断电！ADC 脚不耐受 5V，换到 <code>3V3</code> 引脚</td>
+</tr>
+<tr>
+<td>Wokwi 拖旋钮读数不动</td>
+<td>加的是别的电位器元件，或中间脚没接 <code>PA0</code></td>
+<td>用 <code>potentiometer</code> 元件，三脚按接线表接</td>
+</tr>
+<tr>
+<td>读数能变但曲线是一格一格的大台阶</td>
+<td>用的是默认 10 位，档宽 3.22mV</td>
+<td>加 <code>analogReadResolution(12);</code>；对照本课组件里的台阶图</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>现在芯片已经能&quot;听见&quot;旋钮了，但数据只在<strong>一块板子内部</strong>打转。<strong>第 5 课：串口通信与共地——让两个设备对话</strong>：你会让 Blue Pill 把这些读数<strong>发给另一台设备</strong>，学会 <code>TX/RX</code> 交叉接线的铁律，并亲眼目睹一个新手必踩的大坑——<strong>两个设备没接同一根地线时，数据会变成乱码</strong>（第 1 课 GND 词条里埋的&quot;共地&quot;伏笔，下一课让你痛一次就终身难忘）。顺带埋一颗雷：<code>PA9/PA10</code> 这对串口脚，同时也是第 1 课烧录用的那对脚，第 10 课接蓝牙时我们回来算这笔账。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="03-PWM%E4%B8%8E%E5%91%BC%E5%90%B8%E7%81%AF.html"><span class="dir">← 上一课</span><span class="ttl">第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="05-%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E4%B8%8E%E5%85%B1%E5%9C%B0.html"><span class="dir">下一课 →</span><span class="ttl">第 5 课：串口通信与共地——让两个设备对话</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "04";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

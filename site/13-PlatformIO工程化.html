@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 13 课：PlatformIO 工程化——从写草稿到做工程 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段五 · 进阶专家 · 第 13 / 15 课</span>
+  <span class="quick-jump">
+    <a href="12-MQTT%E4%B8%8E%E4%BA%91%E5%B9%B3%E5%8F%B0.html" title="第 12 课：MQTT 与云平台——数据上云">‹ 上一课</a>
+    <a href="14-ST%20HAL%E4%B8%8ECubeMX.html" title="第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 13 课：PlatformIO 工程化——从写草稿到做工程</h1>
+<blockquote>
+<p><strong>阶段五 · 进阶专家</strong> ｜ 难度：★★★★☆ ｜ 预计用时：60 分钟（装环境 15 分钟 + 迁移拆分 30 分钟 + 绘图器与测试 15 分钟）</p>
+<p><strong>本课材料</strong>：电脑（Windows / macOS / Linux 均可）、VS Code、第 2–12 课任意一个能跑的项目（<strong>推荐第 12 课</strong>）、ST-Link（或按第 1 课路线③准备的 USB bootloader）
+<strong>无硬件替代</strong>：本课重点在&quot;工程结构&quot;——<strong>没有板子也能全程完成</strong>：<code>pio run</code> 编出绿色 <code>SUCCESS</code> 即算过关（烧录与串口绘图器留到有板再做，见 Checklist 注）</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson13-hero.svg" alt="第 13 课效果预告：PlatformIO 工程结构与一键构建"></p>
+<blockquote>
+<p><strong>你将把一个 300 行的 <code>.ino</code> 草稿，改造成一个&quot;正经工程&quot;</strong>：代码拆成多个文件、依赖锁死版本、一条命令编译上传、换台电脑（甚至换操作系统）打开照样能跑——<strong>并且你会看到第 1 课承诺的这一刻</strong>：</p>
+</blockquote>
+<pre><code>第 1 课原话：（进阶读者问：PlatformIO 和 HAL/CubeMX 呢？）
+            ——工程化工具 PlatformIO 在第 13 课登场，
+              工业级 HAL 框架是第 14 课的主角。先别贪多。
+</code></pre>
+<p><strong>兑现时刻。</strong> 从这一课起，你不再是&quot;Arduino 玩家&quot;，开始成为&quot;嵌入式工程师&quot;。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 装好 PlatformIO（VS Code 插件或 CLI），理解它和 Arduino IDE 的本质区别</li>
+<li>✅ 掌握标准工程结构：<code>src/</code> <code>include/</code> <code>lib/</code> <code>test/</code> <code>platformio.ini</code></li>
+<li>✅ 把多文件拆分（<code>.h</code> / <code>.cpp</code>）跑通——<strong>告别 300 行单文件</strong></li>
+<li>✅ 用 <code>platformio.ini</code> 锁定板型、烧录协议与库版本——<strong>&quot;在我电脑上能跑&quot;成为历史</strong></li>
+<li>✅ 用它的杀手锏：<strong>串口绘图器、单元测试、跨平台一致性</strong></li>
+</ol>
+<hr>
+<h2>🔁 开课先接棒：Arduino IDE 到底哪里不够用了？</h2>
+<p>先公道地说：<strong>Arduino IDE 教会了你一切，它没有错</strong>——它就是为&quot;10 分钟点亮 LED&quot;设计的。但项目一大，它的问题逐一浮出：</p>
+<table>
+<thead>
+<tr>
+<th>痛点</th>
+<th>Arduino IDE 的现状</th>
+<th>PlatformIO 的答案</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>代码全堆一个 <code>.ino</code></td>
+<td>文件一长找不到东西</td>
+<td><strong><code>src/</code> 多文件拆分，<code>.h</code> 声明 + <code>.cpp</code> 实现</strong></td>
+</tr>
+<tr>
+<td>库装了什么版本？</td>
+<td>装最新，<strong>别人复现不了</strong></td>
+<td><strong><code>lib_deps</code> 锁死版本号</strong></td>
+</tr>
+<tr>
+<td>换台电脑能编译吗</td>
+<td>要手动装板卡包、选上传方式、选库……</td>
+<td><strong><code>platformio.ini</code> 一行拉起全部依赖</strong></td>
+</tr>
+<tr>
+<td>调试输出</td>
+<td>串口监视器看文本</td>
+<td><strong>Plotter 直接画曲线（第 3 课的梦想）</strong></td>
+</tr>
+<tr>
+<td>测试</td>
+<td>没有</td>
+<td><strong>Unity 单元测试，纯逻辑不用板子</strong></td>
+</tr>
+<tr>
+<td>编辑器</td>
+<td>简易编辑器</td>
+<td><strong>VS Code：跳转、补全、重构、Git</strong></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>💡 <strong>一句话定位</strong>：
+<strong>Arduino IDE = 草稿本</strong>（验证想法最快）；
+<strong>PlatformIO = 工程台</strong>（管理复杂度的工具）。
+<strong>两者不互斥</strong>——第 3~12 课你在草稿本上验证了所有想法，现在把它们搬上工程台。<strong>先跑通，再工程化</strong>——顺序不能反（直接上 PIO 会让新手卡在环境配置里，这是无数人弃坑的原因）。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：标准工程长什么样</h2>
+<p><code>pio project init --board bluepill_f103c8</code> 生成（或手动创建）的骨架：</p>
+<pre><code>my-stm32-project/
+├── platformio.ini        ← 📋 工程的灵魂：板型、烧录、库、波特率全在这
+├── src/
+│   ├── main.cpp          ← 相当于原来的 .ino（setup / loop）
+│   ├── button.h          ← 模块声明
+│   └── button.cpp        ← 模块实现
+├── include/
+│   └── config.h          ← 全局常量（引脚号、Topic 名）
+├── lib/                  ← 私有库（自己写的可复用模块放这）
+├── test/                 ← 单元测试
+└── .pio/                 ← 构建产物（自动生成，提交时忽略）
+</code></pre>
+<p><strong>四个目录的分工，背下来</strong>：</p>
+<ul>
+<li><strong><code>src/</code></strong>：你的代码。<strong>拆分原则</strong>：一个功能模块一对 <code>.h/.cpp</code>（button、esp_at、mqtt、sensor……）</li>
+<li><strong><code>include/</code></strong>：全局头文件。<strong>所有引脚号、Topic 名只在这出现一次</strong>——第 1 课就强调&quot;常量集中管理&quot;，现在有了物理上的专属位置</li>
+<li><strong><code>lib/</code></strong>：你自己写的、想跨项目复用的库（比如把第 10 课防抖状态机打包进去）</li>
+<li><strong><code>test/</code></strong>：单元测试，<strong>跑它不需要板子</strong></li>
+</ul>
+<h3><code>platformio.ini</code>——整个工程的&quot;一句话配置&quot;</h3>
+<pre><code class="language-ini">[env:bluepill]
+platform  = ststm32
+board     = bluepill_f103c8
+framework = arduino
+upload_protocol = stlink
+monitor_speed   = 115200
+lib_deps =
+    adafruit/Adafruit SSD1306@^2.5.18
+</code></pre>
+<p>逐行拆解（这 8 行是本课最重要的代码）：</p>
+<pre><code>[env:bluepill]        环境名——一个文件可以定义多个环境（stlink 烧 / dfu 烧 / 另一块板）
+platform              平台包 ststm32：自动下载 ARM 工具链（编译器、烧录工具）
+board                 板型 bluepill_f103c8（官方板库名）＝ Arduino IDE 的&quot;选开发板&quot;
+framework             用 Arduino 写法（第 14 课会加 stm32cube 框架做对比）
+upload_protocol       📌 烧录协议＝第 1 课讲的三条烧录路，这里只是换了个名字
+monitor_speed         串口监视器波特率：115200（不用每次手点）
+lib_deps              📌 库名@版本号——锁版本的核心
+</code></pre>
+<blockquote>
+<p>🧭 <strong>STM32 专属对照（和第 11、12 课一一对上）</strong>：
+<code>platform = ststm32</code>（<strong>不是</strong> <code>espressif32</code>，那是 ESP32 的）；<code>board = bluepill_f103c8</code> 就是第 1 课的 <strong>STM32F103C8T6 Blue Pill</strong>，64KB Flash / 20KB RAM；
+<code>upload_protocol = stlink</code> = <strong>路线① ST-Link/SWD（<code>PA13/PA14</code>）</strong>，默认值；改成 <code>dfu</code> = <strong>路线③ USB bootloader</strong>（要先按第 1 课烧入 bootloader，课后挑战 2 实操）；串口 ISP 走 <strong>路线②（BOOT0=1 + <code>PA9/PA10</code>）</strong>，在这个板型的 PIO 配置里不是内置选项，仍按第 1 课的方式烧。
+<strong>两条硬顶</strong>：<code>RAM 20KB</code>、<code>Flash 64KB</code>——构建结束时 PIO 会打印百分比，<strong>超了当场告诉你</strong>，而不是等到跑起来才卡死。</p>
+</blockquote>
+<p><strong><code>@^2.5.18</code> 的含义</strong>：接受 2.5.18 及以上、但不到 3.0.0 的更新（语义化版本的&quot;兼容更新&quot;）。<strong>锁版本解决的是&quot;依赖地狱&quot;</strong>：你今天 <code>pio run</code> 成功，半年后换台电脑——<strong>拉到的库版本一模一样，编译结果一模一样</strong>。这是 Arduino IDE 完全做不到的（它永远拉最新，新版本一改 API 你的旧项目就崩了）。</p>
+<blockquote>
+<p>📌 <strong>工程第一铁律</strong>：<strong><code>platformio.ini</code> 必须和代码一起提交进 Git</strong>，而 <strong><code>.pio/</code> 必须进 <code>.gitignore</code></strong>。前者是&quot;这台机器如何复现构建&quot;的唯一说明书，后者是几个 GB 的工具链与构建产物。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：多文件拆分——.h 与 .cpp 的分工</h2>
+<p>把第 10 课的防抖逻辑拆成模块，这是&quot;从草稿到工程&quot;的核心动作：</p>
+<p><strong><code>include/config.h</code></strong>（全局常量，唯一出处）：</p>
+<pre><code class="language-cpp">#pragma once                    // 防止头文件被重复包含（记住这个咒语）
+const int LED_PIN = PA8;        // 外接 LED（第 3 课）
+const int BTN_PIN = PB12;       // 按键，INPUT_PULLUP（第 7 课）
+const unsigned long DEBOUNCE_MS = 25;
+</code></pre>
+<p><strong><code>src/button.h</code></strong>（声明：有什么）：</p>
+<pre><code class="language-cpp">#pragma once
+void pollButton();              // 只报函数名，不写实现
+</code></pre>
+<p><strong><code>src/button.cpp</code></strong>（实现：怎么做）：</p>
+<pre><code class="language-cpp">#include &lt;Arduino.h&gt;
+#include &quot;button.h&quot;
+#include &quot;config.h&quot;
+
+static int lastRaw = HIGH;      // static = 模块私有，别人看不见
+static int stableState = HIGH;
+static unsigned long lastChange = 0;
+
+void pollButton() {
+  int raw = digitalRead(BTN_PIN);
+  if (raw != lastRaw) {
+    lastRaw = raw;
+    lastChange = millis();
+  }
+  if (millis() - lastChange &gt;= DEBOUNCE_MS &amp;&amp; raw != stableState) {
+    stableState = raw;
+    if (stableState == LOW) {                 // 按下（INPUT_PULLUP）
+      digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+      Serial.println(&quot;BTN -&gt; toggle&quot;);
+    }
+  }
+}
+</code></pre>
+<p><strong><code>src/main.cpp</code></strong>（主程序瘦成骨架，可直接复制编译）：</p>
+<pre><code class="language-cpp">#include &lt;Arduino.h&gt;
+#include &quot;config.h&quot;
+#include &quot;button.h&quot;
+
+// —— Serial2 实例化守卫（第 11/12 课原样搬来）——
+// 注意顺序：必须在 #include &lt;Arduino.h&gt; 之后，否则 STM32_CORE_VERSION
+// 与 HAVE_HWSERIAL2 还没被定义，守卫会掉进错误分支。
+#if !defined(HAVE_HWSERIAL2)
+  #if defined(STM32_CORE_VERSION) &amp;&amp; (STM32_CORE_VERSION &gt;= 0x03000000)
+Uart Serial2(PA3, PA2);         // 核心 3.x：类名 Uart
+  #else
+HardwareSerial Serial2(PA3, PA2);   // 核心 2.x：类名 HardwareSerial
+  #endif
+#endif
+
+unsigned long lastBlink = 0;
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  Serial.begin(115200);
+  Serial2.begin(115200);        // 第 12 课的 ESP8266 还挂在 PA2/PA3 上
+  Serial.println(&quot;L13 pio project ready&quot;);
+}
+
+void loop() {
+  pollButton();                 // 防抖模块：一行调用
+  if (millis() - lastBlink &gt;= 1000) {
+    lastBlink = millis();
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+    Serial.println(&quot;heartbeat&quot;);
+  }
+}
+</code></pre>
+<p><strong>拆分的三条规矩</strong>（新手最常问的&quot;什么时候拆&quot;）：</p>
+<ol>
+<li><strong>一个职责一个模块</strong>：按钮、LED、ESP、MQTT、传感器各管各的——<strong>改 MQTT 不会碰坏按钮</strong>（第 10 课&quot;任务并行&quot;思想在文件结构上的映射）。</li>
+<li><strong><code>.h</code> 只放&quot;别人需要知道的&quot;</strong>：函数原型、常量、结构体；<strong>变量实现藏进 <code>.cpp</code> 加 <code>static</code></strong>——<strong>接口与实现分离</strong>，这就是封装。</li>
+<li><strong><code>#pragma once</code> 放头文件第一行</strong>——防止重复包含的编译错误（<code>redefinition</code> 报错的解药）。</li>
+</ol>
+<p><strong>注意两个坑</strong>：
+① PlatformIO 里<strong>主文件必须叫 <code>main.cpp</code> 且第一行 <code>#include &lt;Arduino.h&gt;</code></strong>（<code>.ino</code> 的自动 include 特性没有了）——这是从 IDE 迁移的第一大报错来源。
+② <strong>守卫块必须排在 <code>#include &lt;Arduino.h&gt;</code> 之后</strong>：<code>STM32_CORE_VERSION</code>（定义在 <code>stm32_def.h</code>）和 <code>HAVE_HWSERIAL2</code>（定义在 <code>WSerial.h</code>）都要靠 Arduino.h 的包含链带进来。顺序反了，<code>defined(STM32_CORE_VERSION)</code> 判假 → 掉进 2.x 分支 → 报 <code>&#39;HardwareSerial&#39; was not declared</code>。<strong>第 11 课那个&quot;救命的 #if&quot;，在工程里也得守规矩。</strong></p>
+<hr>
+<h2>🛠️ 动手：三步迁移你的第 12 课代码</h2>
+<p><strong>Step 1：装环境</strong></p>
+<ol>
+<li>VS Code → 扩展市场搜 <strong>PlatformIO IDE</strong> → 安装（会自动下载工具链）；或命令行 <code>pip install platformio</code></li>
+<li>命令行一条命令建工程（<strong>板型名直接抄这里</strong>）：<pre><code class="language-bash">pio project init --board bluepill_f103c8 --ide vscode
+</code></pre>
+（图形界面也行：左侧蚂蚁图标 → New Project → Board 搜 <code>BluePill F103C8</code> → Framework 选 <code>Arduino</code>）</li>
+</ol>
+<p><strong>Step 2：迁移代码</strong></p>
+<ol>
+<li>把第 12 课代码粘进 <code>src/main.cpp</code>，<strong>第一行加 <code>#include &lt;Arduino.h&gt;</code></strong>，守卫块紧跟其后</li>
+<li>按上面的拆分规矩拆出 <code>include/config.h</code>、<code>src/button.h/.cpp</code>（ESP/AT 部分可以整块留在 <code>main.cpp</code>，拆它当挑战 1）</li>
+<li>第 12 课<strong>零第三方库</strong>（AT 走串口，MQTT 在 ESP 固件里）——所以 <code>lib_deps</code> 可以先空着；需要显示就按新知识一加 <code>adafruit/Adafruit SSD1306@^2.5.18</code></li>
+</ol>
+<p><strong>Step 3：构建上传</strong></p>
+<pre><code>底部状态栏：✓ Build（编译）  →  ✓ Upload（烧录）  →  🖥 Monitor（串口）
+</code></pre>
+<p>或者终端敲（<strong>这三个命令背下来，以后全靠它们</strong>）：</p>
+<pre><code class="language-bash">pio run              # 编译
+pio run -t upload    # 编译并上传（协议看 ini 里的 upload_protocol）
+pio device monitor   # 串口监视器（115200 来自 ini）
+</code></pre>
+<p><strong>看到绿色 <code>SUCCESS</code> + <code>RAM: [==] 12.1%</code> + 监视器里熟悉的 <code>L12 boot...</code>——迁移完成。</strong> 同样的代码、同样的行为，但它现在是一个<strong>工程</strong>了。</p>
+<hr>
+<h2>🎯 杀手锏演示：串口绘图器</h2>
+<p>第 3 课你用 Arduino IDE 的绘图器看过呼吸曲线——<strong>PlatformIO 的绘图器更强大</strong>（能同时画多条、能导出 CSV）：</p>
+<pre><code class="language-cpp">// 在 loop 里打印 CSV 格式（逗号分隔 = 多条曲线）
+Serial.print(analogRead(PA0));   // 第 4 课的电位器：原始值
+Serial.print(&quot;,&quot;);
+Serial.println(millis() % 1000); // 附加一条参考线
+</code></pre>
+<p><code>pio device monitor</code> 打开 → 点右上角<strong>波形图标</strong> → 实时曲线。<strong>第 8 课挑战 4 收集的&quot;传感器噪声证据&quot;，现在可以直接画出来看抖动幅度</strong>——把数据变成图，是工程师和玩家的分水岭。</p>
+<p><!-- 组件：PlatformIO 工作流对照 · 用于第 13 课 -->
+<div class="wgt wgt-pio" id="wg-pio">
+  <div class="wgt-head"><span>⚡ 交互实验：草稿本 vs 工程台——同一段代码，两条流水线</span><span class="wgt-badge">点「跑一遍」，数数各自要点几次鼠标</span></div>
+  <div class="wgt-body">
+    <div class="wg-pio-ctl">
+      <button type="button" id="wg-pio-run" class="active">▶ 跑一遍</button>
+      <button type="button" id="wg-pio-reset" class="ghost">↺ 重置</button>
+      <label class="wg-pio-field"><span>板型 board</span>
+        <select id="wg-pio-board">
+          <option value="bluepill_f103c8">bluepill_f103c8（本课）</option>
+          <option value="genericSTM32F103C8">genericSTM32F103C8</option>
+        </select>
+      </label>
+      <label class="wg-pio-field"><span>烧录 upload_protocol</span>
+        <select id="wg-pio-proto">
+          <option value="stlink">stlink（ST-Link，第 1 课路线①）</option>
+          <option value="dfu">dfu（USB bootloader，第 1 课路线③）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="wg-pio-grid">
+      <div class="wg-pio-col">
+        <div class="wg-pio-title ide">Arduino IDE（草稿本）</div>
+        <ol class="wg-pio-steps" id="wg-pio-ide"></ol>
+      </div>
+      <div class="wg-pio-col">
+        <div class="wg-pio-title pio">PlatformIO（工程台）</div>
+        <ol class="wg-pio-steps" id="wg-pio-pio"></ol>
+      </div>
+    </div>
+
+    <div class="wg-pio-lower">
+      <div class="wg-pio-ini">
+        <div class="wg-pio-subhead">platformio.ini（工程的"一句话配置"）</div>
+        <pre id="wg-pio-ini"></pre>
+      </div>
+      <div class="wg-pio-term">
+        <div class="wg-pio-subhead">终端：pio run -t upload</div>
+        <div id="wg-pio-log"><div class="wg-pio-idle">还没跑——点上面的「跑一遍」。</div></div>
+      </div>
+    </div>
+
+    <div class="wg-pio-verdict" id="wg-pio-verdict">Arduino IDE 每换一块板、每换一个串口都要重点一遍菜单；PlatformIO 把这些决定写死在 <code>platformio.ini</code> 里——<b>配置即代码，配置进版本库</b>。</div>
+
+    <p class="wgt-hint">对照两条流水线：<b>左边 6 步全是"手动点菜单"，右边 4 步全是"命令 + 配置文件"</b>——差别不在谁更聪明，而在<b>决定被记下来了没有</b>。换台电脑、拉个 Git，左边那 6 步得凭记忆重来一遍，右边只要 <code>pio run</code>（工具链、板卡、库版本全由 <code>platformio.ini</code> 自动拉齐）。板型下拉对应 <code>board =</code>（等价于 IDE 的"工具 → 开发板"），烧录下拉对应 <code>upload_protocol =</code>（第 1 课讲过的三条烧录路，这里只是换了个名字）；<code>RAM / Flash</code> 两行百分比是 Blue Pill 最值钱的仪表——<b>20KB RAM / 64KB Flash 是硬顶</b>，超了它会当场告诉你，而不是等到跑起来才卡死。</p>
+  </div>
+</div>
+<style>
+.wgt-pio .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pio-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-pio-field { display: flex; align-items: center; gap: 5px; font-size: .8em; color: var(--muted); }
+.wg-pio-field select { font-size: .9em; padding: .25em .35em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; max-width: 260px; }
+.wg-pio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wg-pio-col { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em .8em; }
+.wg-pio-title { font-size: .82em; font-weight: 700; color: var(--muted); margin: .1em 0 .5em; }
+.wg-pio-title.ide { color: #6b7280; }
+.wg-pio-title.pio { color: var(--accent); }
+.wg-pio-steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: .4em; }
+.wg-pio-steps li { font-size: .8em; line-height: 1.5; color: #4a5568; padding: .3em .5em; border-radius: 6px; border: 1px dashed transparent; transition: background .2s, border-color .2s, color .2s; }
+.wg-pio-steps li code { font-size: .95em; }
+.wg-pio-steps li.on { background: #eef4fb; border-color: #bcd3e8; color: var(--accent); font-weight: 600; }
+.wg-pio-steps li.done { background: #e8f4ee; border-color: #bfe3d2; color: #0b6e4f; }
+.wg-pio-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.wg-pio-subhead { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-pio-ini pre { margin: 0; background: #14212b; color: #cfe6ff; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; padding: .55em .65em; border-radius: 8px; min-height: 150px; white-space: pre-wrap; word-break: break-all; }
+.wg-pio-term #wg-pio-log { background: #14212b; color: #8fd6bd; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; padding: .55em .65em; border-radius: 8px; min-height: 150px; max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+.wg-pio-idle { color: #5f7484; }
+.wg-pio-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-pio-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-pio-grid, .wg-pio-lower { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pio');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-pio-run');
+  var resetBtn = document.getElementById('wg-pio-reset');
+  var boardSel = document.getElementById('wg-pio-board');
+  var protoSel = document.getElementById('wg-pio-proto');
+  var ideOl = document.getElementById('wg-pio-ide');
+  var pioOl = document.getElementById('wg-pio-pio');
+  var iniEl = document.getElementById('wg-pio-ini');
+  var logEl = document.getElementById('wg-pio-log');
+  var verdict = document.getElementById('wg-pio-verdict');
+
+  var IDE_STEPS = [
+    '工具 → 开发板 → 翻列表选 <b>STM32F103C8</b>',
+    '工具 → 上传方式 → 选 <b>ST-Link</b>',
+    '工具 → 管理库 → 装库（<b>永远是最新版，锁不住</b>）',
+    '点击「验证」编译',
+    '点击「上传」烧录',
+    '串口监视器 → <b>手动</b>选 115200'
+  ];
+  var PIO_STEPS = [
+    '<code>platformio.ini</code> 写死 board / upload_protocol / monitor_speed / lib_deps',
+    '<code>pio run</code>（编译，工具链自动下载）',
+    '<code>pio run -t upload</code>（按 ini 里的协议烧录）',
+    '<code>pio device monitor</code>（波特率直接来自 ini）'
+  ];
+
+  var timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() {
+    timers.forEach(function (t) { clearTimeout(t); });
+    timers = [];
+  }
+
+  function renderSteps() {
+    ideOl.innerHTML = IDE_STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    pioOl.innerHTML = PIO_STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+  }
+
+  function renderIni() {
+    var proto = protoSel.value;
+    iniEl.textContent =
+      '[env:bluepill]\n' +
+      'platform  = ststm32\n' +
+      'board     = ' + boardSel.value + '\n' +
+      'framework = arduino\n' +
+      'upload_protocol = ' + proto + '\n' +
+      'monitor_speed   = 115200\n' +
+      'lib_deps =\n' +
+      '    adafruit/Adafruit SSD1306@^2.5.18';
+  }
+
+  function buildLog() {
+    var board = boardSel.value;
+    var proto = protoSel.value;
+    var lines = [
+      'Processing bluepill (platform: ststm32; board: ' + board + '; framework: arduino)',
+      'Compiling .pio/build/bluepill/src/main.cpp.o',
+      'Compiling .pio/build/bluepill/src/button.cpp.o',
+      'Linking .pio/build/bluepill/firmware.elf',
+      'RAM:   [==]  12.1% (used 2480 bytes from 20480 bytes)',
+      'Flash: [===] 21.4% (used 14024 bytes from 65536 bytes)'
+    ];
+    if (proto === 'stlink') {
+      lines.push('Open On-Chip Debugger 0.12.0+dev (stlink)');
+      lines.push('Info : stm32f1x.cpu: Cortex-M3 r1p1 processor detected');
+      lines.push('wrote 14024 bytes from 0x08000000 in 0.611s');
+    } else {
+      lines.push('dfu-util 0.11 - Device found : 0483:df11');
+      lines.push('Download done. File transferred to memory');
+    }
+    lines.push('==================== [SUCCESS] Took 9.13 seconds ====================');
+    return lines;
+  }
+
+  function reset() {
+    clearAll();
+    renderSteps();
+    renderIni();
+    logEl.innerHTML = '<div class="wg-pio-idle">还没跑——点上面的「跑一遍」。</div>';
+    verdict.className = 'wg-pio-verdict';
+    verdict.innerHTML = 'Arduino IDE 每换一块板、每换一个串口都要重点一遍菜单；PlatformIO 把这些决定写死在 <code>platformio.ini</code> 里——<b>配置即代码，配置进版本库</b>。';
+  }
+
+  function mark(list, i, cls) {
+    var li = list.children[i];
+    if (li) li.className = cls;
+  }
+
+  function run() {
+    reset();
+    var t = 0;
+    IDE_STEPS.forEach(function (_, i) {
+      t += 420;
+      later(function () { mark(ideOl, i, 'on'); }, t);
+      t += 180;
+      later(function () { mark(ideOl, i, 'done'); }, t);
+    });
+    t += 300;
+    later(function () {
+      verdict.className = 'wg-pio-verdict bad';
+      verdict.textContent = '左边走完了：6 次手动点击，而且这些决定只存在于你的手上——换台电脑、换个人，全部重来。';
+    }, t);
+    t += 700;
+    PIO_STEPS.forEach(function (_, i) {
+      t += 380;
+      later(function () { mark(pioOl, i, 'on'); }, t);
+      t += 200;
+      later(function () { mark(pioOl, i, 'done'); }, t);
+    });
+    t += 300;
+    var lines = buildLog();
+    logEl.innerHTML = '';
+    lines.forEach(function (ln, i) {
+      t += 260;
+      later(function () {
+        var d = document.createElement('div');
+        d.textContent = ln;
+        if (ln.indexOf('[SUCCESS]') >= 0) d.style.color = '#ffe9a8';
+        if (ln.indexOf('RAM:') === 0 || ln.indexOf('Flash:') === 0) d.style.color = '#9fd0ff';
+        logEl.appendChild(d);
+        logEl.scrollTop = logEl.scrollHeight;
+      }, t);
+    });
+    t += 350;
+    later(function () {
+      verdict.className = 'wg-pio-verdict';
+      verdict.innerHTML = '右边走完了：4 步，其中 3 步是<b>把决定写进 <code>platformio.ini</code></b>——板型 <code>' +
+        boardSel.value + '</code>、烧录 <code>' + protoSel.value +
+        '</code> 已经进配置文件了，下台电脑只要 <code>pio run</code> 就能原样复现。<b>这正是第 1 课承诺要兑现的能力。</b>';
+    }, t);
+  }
+
+  runBtn.addEventListener('click', run);
+  resetBtn.addEventListener('click', reset);
+  boardSel.addEventListener('change', function () { reset(); });
+  protoSel.addEventListener('change', function () { reset(); });
+
+  renderSteps();
+  renderIni();
+})();
+</script>
+</p>
+<p>上图是完整工作流与 Arduino IDE 的对照：<strong>写 → build → upload → monitor</strong> 四步在 PlatformIO 里如何对应，以及 <code>platformio.ini</code> 如何&quot;一行顶十步&quot;（切换板型与烧录协议，看配置与终端输出怎么跟着变）。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> VS Code + PlatformIO 扩展安装成功（或 <code>pio --version</code> 有输出），左侧出现蚂蚁图标</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> <code>pio project init --board bluepill_f103c8</code> 建好工程，目录结构符合标准骨架，<code>platformio.ini</code> 内容与新知识一一致</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 第 12 课代码迁入 <code>src/main.cpp</code>：<strong>首行 <code>#include &lt;Arduino.h&gt;</code>、守卫块紧跟其后</strong>，<code>pio run</code> 出绿色 <code>SUCCESS</code> 与 RAM/Flash 百分比（无板只做到 <code>pio run</code> 也算过）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 至少拆出 2 个模块（<code>include/config.h</code> + <code>src/button.h/.cpp</code>），编译通过，<code>loop()</code> 里每模块只剩一行调用</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> <code>monitor_speed = 115200</code> 生效：<code>pio device monitor</code> 直接出日志（不用手选波特率）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <code>lib_deps</code> 实践一次：加 <code>adafruit/Adafruit SSD1306@^2.5.18</code> 并锁版本，看懂 <code>^</code> 的含义</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> <strong>Git 检查</strong>：<code>platformio.ini</code> 已提交、<code>.pio/</code> 已加入 <code>.gitignore</code>；能向外行解释三句话：① PIO 和 Arduino IDE 的本质区别 ② <code>.h</code> 和 <code>.cpp</code> 分别放什么 ③ 为什么要锁库版本</li>
+</ul>
+<p><strong>全部打勾 → 你拥有了管理任意规模项目的能力。下一课，深入它下面的那一层。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>完整迁移（必做）</strong>：把第 12 课整体搬进 PIO，拆成 <code>config.h</code> + <code>button.cpp</code> + <code>esp_at.cpp</code> 三个模块——<strong>体会&quot;每个模块一行调用&quot;的主循环</strong>（<code>esp_at.cpp</code> 里要自己带 <code>#include &lt;Arduino.h&gt;</code>，守卫块的顺序坑见新知识二）。</li>
+<li><strong>烧录路线③实操（重点，兑现第 1 课承诺）</strong>：按第 1 课先把 USB bootloader 烧进板子，然后 <code>upload_protocol = dfu</code> → <code>pio run -t upload</code>，<strong>走板载 micro-USB 完成烧录</strong>——三条烧录路你亲历两条（ST-Link + DFU），第三条（BOOT0 串口 ISP）第 1 课已走过。</li>
+<li><strong>单元测试（进阶）</strong>：把&quot;气压 → 海拔&quot;公式（第 8 课）抽成纯函数放 <code>lib/</code>，在 <code>test/test_main.cpp</code> 写断言 <code>1013.25 hPa → ≈0 米</code>，跑 <code>pio test</code>——<strong>不用板子也能测逻辑</strong>，这是工程化的标志性能力。</li>
+<li><strong>双环境（选做）</strong>：在同一个 ini 里写 <code>[env:bluepill_stlink]</code> 与 <code>[env:bluepill_dfu]</code> 两段，<code>pio run -e bluepill_dfu -t upload</code> 切换烧录方式——<strong>一份代码，多种构建目标</strong>。</li>
+<li><strong>复现性实验（重点）</strong>：把工程文件夹拷到 U 盘 / 另一台电脑，只靠 <code>platformio.ini</code> 从零构建——<strong>记录哪些是 ini 自动搞定的</strong>（工具链、板卡定义、库），哪些还要手动（VS Code、PIO 本身）。<strong>这份&quot;复现清单&quot;就是工程化的意义。</strong></li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&#39;Arduino.h&#39; file not found</code></td>
+<td><code>main.cpp</code> 忘了 include（.ino 时代的自动习惯）</td>
+<td>文件第一行加 <code>#include &lt;Arduino.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>&#39;HardwareSerial&#39; was not declared</code> / <code>undefined reference to Serial2</code></td>
+<td>守卫块排在 <code>#include &lt;Arduino.h&gt;</code> <strong>前面</strong>（版本宏还没定义，掉进 2.x 分支）</td>
+<td>守卫块挪到 include 之后，照抄新知识二的 <code>main.cpp</code></td>
+</tr>
+<tr>
+<td><code>Could not find a board named &#39;xxx&#39;</code></td>
+<td>板型名写错</td>
+<td>用官方名 <strong><code>bluepill_f103c8</code></strong>（全小写下划线），不是 <code>BluePill_F103C8</code></td>
+</tr>
+<tr>
+<td>上传报 <code>open failed</code> / <code>Couldn&#39;t find target</code>（ST-Link）</td>
+<td>① SWD 接错 ② 没共地 ③ 驱动没装 ④ COM 被监视器占着</td>
+<td>接 <code>PA13(SWDIO)/PA14(SWCLK)</code> + <strong>共地</strong>；关掉 monitor 再上传；装 ST-Link 驱动</td>
+</tr>
+<tr>
+<td>烧录成功但板子不跑</td>
+<td><strong>BOOT0 被拨到 1</strong>（第 1 课的老坑）</td>
+<td>拨回 0 再复位，程序才自启</td>
+</tr>
+<tr>
+<td><code>Flash: 106.4%</code> 超出</td>
+<td>程序大于 64KB（开了 USB CDC / 库太多）</td>
+<td>裁剪库与日志；注意市面&quot;128KB&quot;蓝丸多为 64KB 伪容量片</td>
+</tr>
+<tr>
+<td><code>LDF: library not found</code></td>
+<td><code>lib_deps</code> 库名写错</td>
+<td>名字从库管理器页复制，格式 <code>作者/库名@版本</code></td>
+</tr>
+<tr>
+<td>首次构建疯狂下载工具链卡住</td>
+<td>首次要下载数 GB 工具链（正常）</td>
+<td>等待；或配置国内镜像（见社区教程）</td>
+</tr>
+<tr>
+<td>monitor 打开是乱码</td>
+<td>波特率不是 115200</td>
+<td><code>monitor_speed = 115200</code> 写进 ini（别手动选）</td>
+</tr>
+<tr>
+<td><code>.pio</code> 文件夹巨大被误提交</td>
+<td>没忽略构建产物</td>
+<td><code>.gitignore</code> 加 <code>.pio/</code></td>
+</tr>
+<tr>
+<td>从 .ino 迁移后中文注释乱码</td>
+<td>文件编码不是 UTF-8</td>
+<td>VS Code 右下角编码 → Save with Encoding → UTF-8</td>
+</tr>
+<tr>
+<td>仿真里想跑 PIO 工程</td>
+<td>Wokwi 网页版的 STM32 构建服务是私有的，核心版本与本机不一致</td>
+<td>用 Wokwi 的 VS Code 扩展 + <code>wokwi-cli init</code> 生成 <code>wokwi.toml</code> 指向 <code>.pio/build/bluepill/firmware.elf</code>——<strong>本地构建 + 仿真</strong>；<code>#if</code> 守卫块照样留着</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>PlatformIO 让你&quot;更舒服地写 Arduino&quot;——但 Arduino 框架本身是一层<strong>翻译</strong>：它把你的 <code>digitalWrite</code> 翻译成真正的寄存器操作。<strong>第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎</strong>：你会用 ST 官方的 CubeMX 图形化配置引脚与时钟，生成 <code>main.c</code> 与 HAL 代码，看 <code>HAL_GPIO_WritePin()</code> 背后到底发生了什么——<strong>同一颗灯，两种世界观各写一遍</strong>；你会明白<strong>什么项目该用 Arduino（快速验证），什么该上 HAL/CubeMX（产品量产）</strong>——第 1 课埋的&quot;工业级框架&quot;伏笔，届时正式回收。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="12-MQTT%E4%B8%8E%E4%BA%91%E5%B9%B3%E5%8F%B0.html"><span class="dir">← 上一课</span><span class="ttl">第 12 课：MQTT 与云平台——数据上云</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="14-ST%20HAL%E4%B8%8ECubeMX.html"><span class="dir">下一课 →</span><span class="ttl">第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "13";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

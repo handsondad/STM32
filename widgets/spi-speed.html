@@ -1,0 +1,149 @@
+<!-- 组件：SPI 速率与 RGB565 · 用于第 9 课 -->
+<div class="wgt wgt-spi" id="wg-spi">
+  <div class="wgt-head"><span>⚡ 交互实验：SPI 到底比 I2C 快多少 + RGB565 颜色是怎么塞进 16 位的</span><span class="wgt-badge">先调颜色，再换屏看刷屏时间</span></div>
+  <div class="wgt-body">
+    <div class="wg-spi-rgb">
+      <label class="wg-spi-slider"><span>R</span><input type="range" id="wg-spi-r" min="0" max="31" value="31"><b id="wg-spi-rv">31</b></label>
+      <label class="wg-spi-slider"><span>G</span><input type="range" id="wg-spi-g" min="0" max="63" value="128"><b id="wg-spi-gv">128</b></label>
+      <label class="wg-spi-slider"><span>B</span><input type="range" id="wg-spi-b" min="0" max="31" value="76"><b id="wg-spi-bv">76</b></label>
+      <div class="wg-spi-swatch" id="wg-spi-swatch"></div>
+      <div class="wg-spi-hex"><span>16 位颜色（RGB565）</span><b id="wg-spi-hex">0x</b></div>
+    </div>
+
+    <div class="wg-spi-ctl">
+      <label class="wg-spi-slider"><span>屏幕</span>
+        <select id="wg-spi-panel">
+          <option value="128,64">OLED 128×64（I2C 也能刷）</option>
+          <option value="128,128">ST7735 128×128</option>
+          <option value="160,128" selected>ST7735 160×128</option>
+          <option value="240,320">ILI9341 240×320</option>
+        </select>
+      </label>
+      <label class="wg-spi-slider"><span>SPI 速率</span>
+        <select id="wg-spi-clk">
+          <option value="9000000">9 MHz</option>
+          <option value="18000000" selected>18 MHz</option>
+          <option value="36000000">36 MHz（极限，线要短）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="wg-spi-bars" id="wg-spi-bars">
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">I2C 100kHz（第 7/8 课那条）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b1"></i></div>
+        <b id="wg-spi-t1">—</b>
+      </div>
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">I2C 400kHz（快速模式）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b2"></i></div>
+        <b id="wg-spi-t2">—</b>
+      </div>
+      <div class="wg-spi-row">
+        <span class="wg-spi-name">SPI（本课 PA5/PA6/PA7 + CS）</span>
+        <div class="wg-spi-track"><i id="wg-spi-b3" class="fast"></i></div>
+        <b id="wg-spi-t3">—</b>
+      </div>
+    </div>
+
+    <div class="wg-spi-verdict" id="wg-spi-verdict">选一块彩屏，看三条耗时条拉开差距。</div>
+
+    <p class="wgt-hint">同一个任务——把整屏像素推给显示器——两条总线的差距是<b>数量级</b>的。I2C 每传 1 个字节要 9 个时钟（8 数据 + 1 应答），还得靠上拉电阻"松手才变高"，速度天然受限；SPI 是<b>推挽直推、全双工四线</b>，一个时钟一个比特，没有应答、没有地址开销。<b>160×128 的屏一帧 = 40960 字节</b>，I2C 400kHz 要近 1 秒（动画直接卡成幻灯片），SPI 18MHz 只要 18ms（60fps 轻松）。<b>选型直觉：小数据、多设备、省引脚 → I2C；大数据、高刷新 → SPI。</b>RGB565 则是彩屏的通用压缩：16 位塞下红 5 位、绿 6 位（人眼对绿最敏感）、蓝 5 位，2 字节一个像素。</p>
+  </div>
+</div>
+<style>
+.wgt-spi .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-spi-rgb { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.wg-spi-slider { display: flex; align-items: center; gap: 6px; font-size: .82em; color: var(--muted); }
+.wg-spi-slider input { width: 110px; accent-color: var(--accent); }
+.wg-spi-slider select { font-size: .95em; padding: .2em .3em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; }
+.wg-spi-slider b { min-width: 3em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-spi-swatch { width: 54px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #f00; }
+.wg-spi-hex span { display: block; font-size: .72em; color: var(--muted); }
+.wg-spi-hex b { font-family: Consolas, monospace; color: var(--accent); }
+.wg-spi-ctl { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; }
+.wg-spi-bars { display: flex; flex-direction: column; gap: 10px; }
+.wg-spi-row { display: grid; grid-template-columns: 210px 1fr 90px; gap: 10px; align-items: center; }
+.wg-spi-name { font-size: .8em; color: var(--muted); }
+.wg-spi-track { background: #eef1f5; border-radius: 6px; height: 22px; overflow: hidden; }
+.wg-spi-track i { display: block; height: 100%; width: 0; background: #e67e22; border-radius: 6px; transition: width .35s ease; }
+.wg-spi-track i.fast { background: #27ae60; }
+.wg-spi-row b { font-size: .85em; color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
+.wg-spi-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-spi-row { grid-template-columns: 1fr; } .wg-spi-track { height: 16px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-spi');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var rIn = document.getElementById('wg-spi-r');
+  var gIn = document.getElementById('wg-spi-g');
+  var bIn = document.getElementById('wg-spi-b');
+  var rV = document.getElementById('wg-spi-rv');
+  var gV = document.getElementById('wg-spi-gv');
+  var bV = document.getElementById('wg-spi-bv');
+  var swatch = document.getElementById('wg-spi-swatch');
+  var hexEl = document.getElementById('wg-spi-hex');
+  var panelSel = document.getElementById('wg-spi-panel');
+  var clkSel = document.getElementById('wg-spi-clk');
+  var b1 = document.getElementById('wg-spi-b1');
+  var b2 = document.getElementById('wg-spi-b2');
+  var b3 = document.getElementById('wg-spi-b3');
+  var t1 = document.getElementById('wg-spi-t1');
+  var t2 = document.getElementById('wg-spi-t2');
+  var t3 = document.getElementById('wg-spi-t3');
+  var verdict = document.getElementById('wg-spi-verdict');
+
+  function refreshColor() {
+    var R = parseInt(rIn.value, 10), G = parseInt(gIn.value, 10), B = parseInt(bIn.value, 10);
+    rV.textContent = R; gV.textContent = G; bV.textContent = B;
+    var hex16 = (R << 11) | (G << 5) | B;              // RGB565 打包：R5 G6 B5
+    var r8 = (R << 3) | (R >> 2);                       // 还原到 8bit 供显示
+    var g8 = (G << 2) | (G >> 4);
+    var b8 = (B << 3) | (B >> 2);
+    swatch.style.background = 'rgb(' + r8 + ',' + g8 + ',' + b8 + ')';
+    hexEl.textContent = '0x' + ('0000' + hex16.toString(16).toUpperCase()).slice(-4) +
+      '  =  ' + R.toString(2).padStart(5, '0') + ' ' + G.toString(2).padStart(6, '0') + ' ' + B.toString(2).padStart(5, '0');
+  }
+
+  function fmt(ms) {
+    if (ms >= 1000) return (ms / 1000).toFixed(2) + ' s';
+    if (ms >= 1) return ms.toFixed(1) + ' ms';
+    return (ms * 1000).toFixed(0) + ' μs';
+  }
+
+  function refreshTime() {
+    var parts = panelSel.value.split(',');
+    var w = parseInt(parts[0], 10), h = parseInt(parts[1], 10);
+    var bytes = w * h * 2;                               // RGB565 每像素 2 字节
+    var clk = parseInt(clkSel.value, 10);
+
+    // I2C：9 个时钟/字节（8 数据 + 1 ACK）；SPI：8 个时钟/字节，无开销
+    var ms1 = bytes * 9 / 100000 * 1000;
+    var ms2 = bytes * 9 / 400000 * 1000;
+    var ms3 = bytes * 8 / clk * 1000;
+
+    var max = Math.max(ms1, ms2, ms3);
+    b1.style.width = (ms1 / max * 100).toFixed(1) + '%';
+    b2.style.width = (ms2 / max * 100).toFixed(1) + '%';
+    b3.style.width = (ms3 / max * 100).toFixed(1) + '%';
+    t1.textContent = fmt(ms1);
+    t2.textContent = fmt(ms2);
+    t3.textContent = fmt(ms3);
+
+    var ratio = ms2 / ms3;
+    verdict.textContent = w + '×' + h + ' 一帧 ' + (bytes / 1024).toFixed(1) + 'KB：SPI 比 I2C 400kHz 快约 ' +
+      ratio.toFixed(0) + ' 倍（' + fmt(ms2) + ' → ' + fmt(ms3) + '）——' +
+      (ms3 <= 33 ? '流畅 60fps 没问题' : (ms3 <= 100 ? '动画可用，掉帧轻微' : '这速度刷动画会卡'));
+  }
+
+  [rIn, gIn, bIn].forEach(function (el) { el.addEventListener('input', refreshColor); });
+  panelSel.addEventListener('change', refreshTime);
+  clkSel.addEventListener('change', refreshTime);
+
+  refreshColor();
+  refreshTime();
+})();
+</script>

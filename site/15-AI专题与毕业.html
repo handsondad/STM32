@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 15 课：AI 专题——毕业模块（可选） · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段五 · 进阶专家 · 第 15 / 15 课</span>
+  <span class="quick-jump">
+    <a href="14-ST%20HAL%E4%B8%8ECubeMX.html" title="第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎">‹ 上一课</a>
+    
+  </span>
+</nav>
+<h1>第 15 课：AI 专题——毕业模块（可选）</h1>
+<blockquote>
+<p><strong>阶段五 · 进阶专家</strong> ｜ 难度：★★★☆☆（概念课，代码可选）｜ 预计用时：45–60 分钟</p>
+<p><strong>本课材料</strong>：无强制硬件。想跑真推理需要 STM32 + 模块（麦克风/振动传感器，可选），或直接用本课的交互演示
+<strong>无硬件替代</strong>：<strong>本课全程无硬件可完成</strong>——它是概念课 + 元技能课，交互组件与路线 A 都在浏览器/对话里完成
+<strong>性质</strong>：<strong>可选毕业模块</strong>——本课不引入新语法，而是把你 14 课攒下的能力<strong>接上 AI 时代</strong>，并给出毕业后的进阶地图</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson15-hero.svg" alt="第 15 课效果预告：TinyML 推理流水线与三条 AI 路线"></p>
+<blockquote>
+<p><strong>你将看到三条 AI 与嵌入式的交汇路线</strong>：①<strong>用 AI 写代码</strong>（你在本教程里已经亲身实践的对话式开发）②<strong>让 AI 跑在板子上</strong>（边缘 AI：语音唤醒、异常检测、手势识别）③<strong>让设备开口说话</strong>（云端大模型收到设备数据后回答）。</p>
+<p>最后，你会拿到<strong>毕业后的进阶地图</strong>——14 课点的灯，这一课把火交到你手里。</p>
+</blockquote>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 分清三个概念：<strong>用 AI 开发 / 边缘 AI（端侧推理）/ 云 AI</strong>——别再混为一谈</li>
+<li>✅ 理解 TinyML 推理流水线：采集 → 训练（PC/云）→ 转换 → 量化 → 部署到 MCU</li>
+<li>✅ 看懂 MCU 上跑 AI 的可行边界（什么能跑、什么跑不动、为什么）</li>
+<li>✅ 亲手体验一次&quot;AI 辅助开发&quot;的完整循环，并学会<strong>审 AI 的输出</strong>（本教程的元技能）</li>
+<li>✅ 拿到<strong>毕业进阶地图</strong>：三条发展方向 + 毕业设计 + 学习资源</li>
+</ol>
+<hr>
+<h2>🔁 开课先接棒：你已经在用 AI 学嵌入式了</h2>
+<p>先说破一个事实：<strong>这套教程本身就是&quot;AI 辅助开发&quot;的产物</strong>——你（和作者）一边对话一边把 15 课做出来，代码、报错、接线疑问都在对话里解决。<strong>这就是 AI 时代的开发第一技能：会提问、会验证、会把 AI 的输出变成能跑的东西。</strong></p>
+<p>三条路线先分清（面试和选型都用得上）：</p>
+<pre><code>路线① 用 AI 写代码          路线② 边缘 AI（本课主角）     路线③ 云 AI
+PC 上的 LLM 帮你写/改代码    模型跑在 MCU 芯片内部         模型跑在云端服务器
+工具：ChatGPT/Copilot        例：语音&quot;你好小智&quot;唤醒词       例：板子把数据传云，云上的
+你已实践 ✓（本教程）        例：设备异常震动报警           大模型分析后传回设备
+                            特点：离线、低延迟、隐私       特点：能力强、但要网要钱
+</code></pre>
+<blockquote>
+<p>💡 <strong>路线②为什么适合嵌入式？</strong> 因为<strong>隐私</strong>（数据不出房间）、<strong>延迟</strong>（本地 &lt;100ms）、<strong>可用性</strong>（断网照常工作）——这三点恰好是很多 AI 功能的硬需求。<strong>你的 14 课能力全部用得上</strong>：I2C 读传感器（L8）、ADC 采声音/振动（L4）、millis 采样节奏（L3/L10）、模型文件放 Flash（L6 的 64KB 硬顶、L14 的内存观）——<strong>AI 不是新科目，是把你已有的管道接上新水源</strong>。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：TinyML 推理流水线</h2>
+<p><strong>TinyML（Tiny Machine Learning）</strong> = 把机器学习模型塞进微控制器。完整流水线五步：</p>
+<pre><code>① 采集数据          ② 训练模型            ③ 转换格式         ④ 量化压缩        ⑤ 部署推理
+板子录 1000 个      PC/云上用             .h5 → .tflite      float32 → int8    固件里跑
+&quot;叮&quot;和&quot;咚&quot;样本      TensorFlow/Keras      (TensorFlow Lite   模型缩小 4 倍     millis 时间线里
+（L4 ADC 采样用上）  教它分类              Micro 的输入格式)   精度掉 1~2%       切片调用推理
+</code></pre>
+<p><strong>三个你必须懂的关键点</strong>：</p>
+<p><strong>① 训练不在板子上，在 PC/云上</strong>——MCU 只负责<strong>推理（inference）</strong>，即&quot;把现成的模型跑一遍&quot;。就像你手机上的&quot;人脸识别&quot;，训练是苹果/谷歌在数据中心做的，手机只执行。</p>
+<p><strong>② 量化（Quantization）是 MCU AI 的命门</strong>：模型参数从 32 位浮点压成 8 位整数——<strong>体积 ÷4，速度 ×3，精度只掉 1~2%</strong>。没有量化，几百 KB 的模型根本进不了 STM32F103 的 20KB SRAM / 64KB Flash（<strong>比 ESP32 的 520KB SRAM 紧一个数量级</strong>）。</p>
+<p><strong>③ 模型小到什么程度？</strong> 能跑在小 MCU 上的典型模型：关键词唤醒（~20KB）、异常振动检测（~30KB）、手势分类（~60KB）、简单图像分类（~100KB，32×32 级别）。<strong>跑不了的</strong>：ChatGPT 级大模型、整句语音识别——那些属于路线③（云 AI）。</p>
+<h3>MCU 上能跑什么？（可行性一览）</h3>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>模型大小</th>
+<th>能跑在 F103？</th>
+<th>用到本教程哪些课</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>关键词唤醒（&quot;你好小智&quot;）</td>
+<td>15–30KB</td>
+<td>✅ 勉强（Flash 要精打细算）</td>
+<td>L4 ADC、L3 采样节奏、L10 非阻塞</td>
+</tr>
+<tr>
+<td>震动/声音异常检测</td>
+<td>20–50KB</td>
+<td>✅ 流畅</td>
+<td>L8 传感器、L10 非阻塞</td>
+</tr>
+<tr>
+<td>手势分类（加速度计）</td>
+<td>30–60KB</td>
+<td>⚠️ 临界（64KB Flash 很挤）</td>
+<td>L8 I2C 传感器、L13 工程结构</td>
+</tr>
+<tr>
+<td>简单图像分类（32×32）</td>
+<td>~100KB</td>
+<td>❌ 装不下，换大 Flash 芯片</td>
+<td>L9 SPI 屏幕/摄像头接口</td>
+</tr>
+<tr>
+<td>实时语音识别（整句）</td>
+<td>MB 级</td>
+<td>❌ 上传云端（路线③）</td>
+<td>L11 ESP、L12 MQTT</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>📌 <strong>量化滑块在下面的组件里</strong>：拖一拖看 120KB 的 float32 模型怎么变成 30KB 的 int8——以及超过 40KB 安全线时 F103 会怎么&quot;拒绝&quot;你。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：用 AI 写代码的正确姿势（元技能）</h2>
+<p>本教程你已经体验过对话式开发，这里把它<strong>方法论化</strong>——毕业前最后一课的&quot;心法&quot;：</p>
+<p><strong>✅ 该做的：</strong></p>
+<ol>
+<li><strong>给足上下文</strong>：不是&quot;我的代码不工作&quot;，而是&quot;STM32F103 Blue Pill + Arduino_Core_STM32，I2C 扫不到 0x3C，接线是 PB6/PB7 加 4.7k 上拉，第 7 课的代码，报错是……&quot;</li>
+<li><strong>让它解释，不只是给答案</strong>：追问&quot;<strong>为什么</strong>这样改&quot;——本教程每一课的&quot;逐行拆解&quot;就是这个动作的示范</li>
+<li><strong>小步验证</strong>：AI 给的代码<strong>先看懂、再上板</strong>——和你做实验的顺序一致</li>
+<li><strong>让它出题考你</strong>：像本课挑战一样，&quot;给我 5 个 millis 非阻塞的练习题并附答案&quot;</li>
+<li><strong>报错直接贴</strong>：完整报错 + 相关代码段，比描述现象快 10 倍</li>
+</ol>
+<p><strong>❌ 别做的：</strong></p>
+<ol>
+<li><strong>别整段粘贴让 AI&quot;重写我的项目&quot;</strong>——它会丢掉你精心埋的结构；<strong>改哪里说哪里</strong></li>
+<li><strong>别盲信引脚号</strong>——AI 可能把引脚写错（它没有你的板子），<strong>第 6 课的引脚三连问依然适用于 AI 的输出</strong>：仅输入？弱驱动？有定时器通道吗？</li>
+<li><strong>别用 AI 绕过理解</strong>——第 3 课的 delay、第 6 课的引脚、第 1 课的烧录三条路，<strong>这些坑你亲手踩过才能真懂</strong>；AI 是加速器，不是替身</li>
+</ol>
+<blockquote>
+<p>🔑 <strong>一句话心法</strong>：<strong>把 AI 当&quot;读过所有文档但没有你板子的同事&quot;——它快、它博学，但接线对不对、现象真不真，只有你手上的硬件说了算。</strong></p>
+</blockquote>
+<hr>
+<h2>🛠️ 动手（可选，二选一）</h2>
+<h3>路线 A：零硬件体验&quot;AI 开发循环&quot;（推荐所有人做）</h3>
+<ol>
+<li>打开你常用的 AI 对话工具</li>
+<li>发这段（<strong>故意埋了三个本系列的雷</strong>，看 AI 能不能发现）：</li>
+</ol>
+<pre><code>我用 STM32F103 Blue Pill 做个报警器：振动传感器用 5V 供电，
+它的输出信号直接接 PA0；蜂鸣器模块直接接 PC13 驱动；再把
+一个按键接 PA13 当普通 IO 用。请写 Arduino 代码。
+</code></pre>
+<ol start="3">
+<li><strong>观察</strong>：合格的 AI 应指出——<ul>
+<li><strong>ADC 模拟输入脚不耐受 5V</strong>（第 4 课铁律：振动传感器要 5V 供电就得分压或改 3.3V 供电）</li>
+<li><strong>PC13 只有约 3mA 弱驱动，不能直接带蜂鸣器</strong>（第 1 课铁律：要三极管/MOS 管驱动，负载走独立电源）</li>
+<li><strong>PA13/PA14 被 SWD 占用</strong>（第 1 课铁律：当普通 IO 用就烧不进程序了，按键换 PB12）</li>
+</ul>
+</li>
+<li><strong>如果它没指出，你反问</strong>：&quot;5V 接 PA0 安全吗？PC13 带得动蜂鸣器吗？PA13 还能当 IO 用吗？&quot;</li>
+<li><strong>这就是毕业考</strong>：你能用 14 课的知识<strong>审出 AI 的漏洞</strong>——比 AI 会写代码更重要的能力，是<strong>你知道它哪里可能错</strong>。</li>
+</ol>
+<blockquote>
+<p>顺带的第四颗雷：AI 若把电位器读数直接按 <code>0–4095</code> 处理，还应提醒它 <strong><code>analogRead()</code> 默认只返回 10 位（0–1023），要先 <code>analogReadResolution(12)</code></strong>（第 4 课）。</p>
+</blockquote>
+<h3>路线 B：真机跑一次关键词唤醒（进阶选做）</h3>
+<ol>
+<li>板子 + 模拟驻极体麦克风接 ADC（<code>PA0</code>，第 4 课；F103 没有 I2S 音频接口，模拟麦最省事）</li>
+<li>用 TensorFlow Lite Micro 的示例工程（Arduino 库管理器可装）</li>
+<li>下载/训练一个&quot;你好小智&quot;唤醒词模型（~20KB），编译烧录</li>
+<li>对板子说唤醒词，LED 亮起——<strong>20KB 的模型听懂了你的声音</strong></li>
+</ol>
+<p><strong>跑不通也没关系</strong>：这一步需要模型工具链（L14 的工程能力延伸），<strong>它的价值在于你知道&quot;路线存在、步骤清晰、我以后能走&quot;</strong>。</p>
+<p><!-- 组件：TinyML 推理流水线 · 用于第 15 课 -->
+<div class="wgt wgt-ai" id="wg-ai">
+  <div class="wgt-head"><span>⚡ 交互实验：TinyML 五步流水线——AI 是怎么塞进 64KB Flash 的</span><span class="wgt-badge">点每一步看它做什么、用到哪一课</span></div>
+  <div class="wgt-body">
+    <div class="wg-ai-flow" id="wg-ai-flow"></div>
+
+    <div class="wg-ai-lower">
+      <div class="wg-ai-detail">
+        <div class="wg-ai-subhead" id="wg-ai-dtitle">点上面任意一步</div>
+        <div class="wg-ai-text" id="wg-ai-dtext">五步里没有一步是"全新的"——全是 15 课管道的重新组装。</div>
+        <div class="wg-ai-uses" id="wg-ai-duses"></div>
+      </div>
+      <div class="wg-ai-quant">
+        <div class="wg-ai-subhead">量化滑块：模型是怎么挤进 Flash 的</div>
+        <label class="wg-ai-field"><span>原始模型（float32）</span>
+          <input type="range" id="wg-ai-size" min="20" max="400" step="10" value="120">
+          <b id="wg-ai-sizev">120 KB</b>
+        </label>
+        <div class="wg-ai-bars">
+          <div class="wg-ai-bar"><span>float32 未量化</span><i id="wg-ai-b1" style="width:100%"></i><b id="wg-ai-v1">120 KB</b></div>
+          <div class="wg-ai-bar"><span>int8 量化后</span><i class="q" id="wg-ai-b2" style="width:25%"></i><b id="wg-ai-v2">30 KB</b></div>
+        </div>
+        <div class="wg-ai-math" id="wg-ai-math">体积 ÷4 · 推理速度 ×3 · 精度只掉 1~2% —— 没有量化，模型进不了 MCU</div>
+      </div>
+    </div>
+
+    <div class="wg-ai-verdict" id="wg-ai-verdict">训练在 PC/云上，推理在板子上——<b>板子只负责"把现成的模型跑一遍"</b>，就像手机只执行人脸识别，训练是数据中心做的。</div>
+
+    <p class="wgt-hint">五步流水线的每一步都挂着你学过的能力：<b>采集靠 ADC 与采样节奏（L4/L3），训练在 PC 上（板子不训练），转换与量化是"体积换精度"的工程妥协，部署靠非阻塞主循环把推理切成片</b>（L10 的三任务结构）。可行性边界也照旧：<b>关键词唤醒 ~20KB、异常振动 ~50KB 能跑；整句语音识别是 MB 级，必须走云端</b>。STM32F103 只有 20KB RAM / 64KB Flash——比 ESP32 更紧，所以模型要更小、量化更狠，这也是第 14 课 HAL 工程里要精打细算的同一个道理。</p>
+  </div>
+</div>
+<style>
+.wgt-ai .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-ai-flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.wg-ai-step { flex: 1 1 150px; min-width: 140px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .5em .6em; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .15s; }
+.wg-ai-step:hover { border-color: #bcd3e8; transform: translateY(-2px); }
+.wg-ai-step.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); }
+.wg-ai-step b { display: block; font-size: .82em; }
+.wg-ai-step span { display: block; font-size: .7em; color: var(--muted); margin-top: .2em; line-height: 1.4; }
+.wg-ai-step.on span { color: var(--accent); }
+.wg-ai-step i { font-style: normal; font-family: Consolas, monospace; font-size: .68em; color: #8a9099; }
+.wg-ai-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.wg-ai-subhead { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-ai-detail { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em; }
+.wg-ai-text { font-size: .85em; line-height: 1.6; color: #2d3748; }
+.wg-ai-uses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .5em; }
+.wg-ai-uses span { font-size: .7em; background: #e8f4ee; border: 1px solid #bfe3d2; color: #0b6e4f; border-radius: 999px; padding: .15em .6em; }
+.wg-ai-quant { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em; }
+.wg-ai-field { display: flex; align-items: center; gap: 8px; font-size: .78em; color: var(--muted); }
+.wg-ai-field input { flex: 1; }
+.wg-ai-field b { color: var(--accent); min-width: 56px; text-align: right; font-family: Consolas, monospace; }
+.wg-ai-bars { display: flex; flex-direction: column; gap: 6px; margin-top: .6em; }
+.wg-ai-bar { display: grid; grid-template-columns: 110px 1fr 60px; gap: 8px; align-items: center; font-size: .72em; color: #4a5568; }
+.wg-ai-bar i { display: block; height: 14px; border-radius: 4px; background: #cbd5e0; transition: width .25s; }
+.wg-ai-bar i.q { background: linear-gradient(90deg, #0f5a9e, #3f92d6); }
+.wg-ai-bar b { font-family: Consolas, monospace; color: #2d3748; text-align: right; }
+.wg-ai-math { margin-top: .6em; font-size: .74em; color: #0b6e4f; background: #e8f4ee; border: 1px solid #bfe3d2; border-radius: 6px; padding: .35em .55em; }
+.wg-ai-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 720px) { .wg-ai-lower { grid-template-columns: 1fr; } .wg-ai-bar { grid-template-columns: 90px 1fr 54px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-ai');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var flowEl = document.getElementById('wg-ai-flow');
+  var dTitle = document.getElementById('wg-ai-dtitle');
+  var dText = document.getElementById('wg-ai-dtext');
+  var dUses = document.getElementById('wg-ai-duses');
+  var sizeIn = document.getElementById('wg-ai-size');
+  var sizeV = document.getElementById('wg-ai-sizev');
+  var b1 = document.getElementById('wg-ai-b1');
+  var b2 = document.getElementById('wg-ai-b2');
+  var v1 = document.getElementById('wg-ai-v1');
+  var v2 = document.getElementById('wg-ai-v2');
+  var math = document.getElementById('wg-ai-math');
+  var verdict = document.getElementById('wg-ai-verdict');
+
+  var STEPS = [
+    {
+      n: '① 采集数据', s: '板子录样本，PC 攒数据集',
+      t: '用 ADC 按固定节奏采样，把 1000 个"叮"和 1000 个"咚"存成文件——采样率、窗口长度、归一化方式必须记下来，因为部署时要一模一样。',
+      u: ['L4 ADC 采样', 'L3 millis 采样节奏', 'L10 非阻塞收集']
+    },
+    {
+      n: '② 训练模型', s: '在 PC/云上，不在板子上',
+      t: 'TensorFlow/Keras 把数据学成一组权重参数。板子从头到尾不参与训练——它只负责"把现成的模型跑一遍"（推理 inference）。',
+      u: ['PC 上进行', '板子零参与', '手机人脸识别同理']
+    },
+    {
+      n: '③ 转换格式', s: 'h5 → tflite（Micro 版）',
+      t: '训练产物是 .h5，MCU 吃的是 TensorFlow Lite Micro 的 flatbuffer 格式——转换时选好输入输出张量，用 Micro 专用转换器而不是普通版。',
+      u: ['格式桥接', '一次性离线操作', 'PC 上完成']
+    },
+    {
+      n: '④ 量化压缩', s: 'float32 → int8，体积 ÷4',
+      t: '32 位浮点权重压成 8 位整数：体积除以 4、推理快三倍、精度只掉 1~2%。STM32F103 只有 64KB Flash / 20KB RAM——不量化，模型根本进不去。',
+      u: ['L14 Flash/RAM 硬顶', '精度换体积的妥协', 'MCU AI 的命门']
+    },
+    {
+      n: '⑤ 部署推理', s: '固件里跑，切片进主循环',
+      t: '模型变成 C 数组烧进 Flash，每次采够一个窗口就调一次推理。推理耗时几毫秒到几十毫秒——放进 millis 时间线里，别阻塞别的任务。',
+      u: ['L10 三任务结构', 'L13 工程结构', 'L14 HAL 内存观']
+    }
+  ];
+
+  var current = -1;
+
+  function renderFlow() {
+    flowEl.innerHTML = STEPS.map(function (st, i) {
+      return '<div class="wg-ai-step" data-i="' + i + '"><b>' + st.n + '</b><span>' + st.s + '</span></div>';
+    }).join('');
+  }
+
+  function select(i) {
+    current = i;
+    var lis = flowEl.children;
+    for (var k = 0; k < lis.length; k++) lis[k].className = 'wg-ai-step' + (k === i ? ' on' : '');
+    dTitle.textContent = STEPS[i].n + ' —— ' + STEPS[i].s;
+    dText.textContent = STEPS[i].t;
+    dUses.innerHTML = STEPS[i].u.map(function (u) { return '<span>' + u + '</span>'; }).join('');
+    verdict.className = 'wg-ai-verdict';
+    verdict.innerHTML = '<b>' + STEPS[i].n + '</b>：' + STEPS[i].s + '——<b>没有一步需要推翻你学过的东西，全是 15 课管道的重新组装。</b>';
+  }
+
+  function updateQuant() {
+    var kb = parseInt(sizeIn.value, 10);
+    var q = Math.max(1, Math.round(kb / 4));
+    var max = 400;
+    sizeV.textContent = kb + ' KB';
+    v1.textContent = kb + ' KB';
+    v2.textContent = q + ' KB';
+    b1.style.width = Math.round(kb / max * 100) + '%';
+    b2.style.width = Math.round(q / max * 100) + '%';
+    var fits = q <= 40;   /* 64KB Flash 里给代码与栈留余量，模型安全线约 40KB */
+    math.textContent = kb + ' KB ÷ 4 = ' + q + ' KB —— ' +
+      (fits ? '能塞进 STM32F103 的 64KB Flash（给代码留了余量）'
+            : '仍然超过 F103 的安全线 ~40KB——得换更小的模型或升级芯片');
+    math.style.background = fits ? '#e8f4ee' : '#fdeee9';
+    math.style.borderColor = fits ? '#bfe3d2' : '#f0b8ae';
+    math.style.color = fits ? '#0b6e4f' : '#c0392b';
+    verdict.className = 'wg-ai-verdict' + (fits ? '' : ' bad');
+    verdict.innerHTML = fits
+      ? '量化后 <b>' + q + ' KB</b>：64KB Flash 装得下，20KB RAM 也够跑——<b>这就是 int8 量化被称为 MCU AI 命门的原因。</b>'
+      : '量化后还有 <b>' + q + ' KB</b>：F103 的 64KB Flash 已经很挤——<b>要么模型再瘦身（剪枝/更小网络），要么换 RAM/Flash 更大的芯片</b>（第 14 课选型表的延伸）。';
+  }
+
+  flowEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.wg-ai-step') : null;
+    if (el && el.dataset.i !== undefined) select(parseInt(el.dataset.i, 10));
+  });
+  sizeIn.addEventListener('input', updateQuant);
+
+  renderFlow();
+  select(0);
+  updateQuant();
+})();
+</script>
+</p>
+<p>上图是 TinyML 五步流水线的交互演示：点每一步看它做什么、用到本教程哪一课的能力，再拖<strong>量化滑块</strong>看模型体积如何从 float32 塌缩到 int8——<strong>你会发现没有一步是&quot;全新的&quot;，全是 15 课管道的重新组装</strong>。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 能分清&quot;用 AI 开发 / 边缘 AI / 云 AI&quot;三条路线，各举一个例子</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 能画出 TinyML 五步流水线，并说出&quot;训练在哪、推理在哪&quot;</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 能解释量化：为什么要 int8、换来什么代价（体积 ÷4、速度 ×3、精度掉 1~2%）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 说出 3 个&quot;MCU 能跑的 AI 任务&quot;和 1 个&quot;跑不了的&quot;及原因，并知道 F103 的 64KB/20KB 比 ESP32 更紧</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 完成路线 A：<strong>审出了 AI 输出里的三颗雷（5V 进 ADC / PC13 弱驱动 / PA13 被 SWD 占用，至少指出两颗）</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> 能向外行解释一句话：<strong>&quot;边缘 AI = 训练在云上、推理在设备上，换来隐私、延迟和断网可用&quot;</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 拿到毕业进阶地图（见下），选定一个感兴趣的方向</li>
+</ul>
+<p><strong>全部打勾 → 15 课全部完成。🎉 毕业快乐——但学习才刚开始。</strong></p>
+<hr>
+<h2>🏆 毕业挑战（这不是结束，是你的第一个&quot;正经项目&quot;）</h2>
+<p>毕业设计（<strong>三选一，用你学过的全部能力</strong>）：</p>
+<ol>
+<li><strong>智能气象站</strong>：BMP280 温度气压（L8）+ OLED 显示（L7）+ ESP 上云画曲线（L11/L12）+ millis 三任务结构（L10）+ PlatformIO 工程结构（L13）——<strong>课程内容 80% 的综合复习</strong></li>
+<li><strong>手势/声音控制器</strong>：I2C 传感器采手势（L8）+ ADC 声音（L4）+ 蓝牙或 Wi-Fi 控制灯/屏（L10/L11）+ 简单分类判断（本课概念）</li>
+<li><strong>异常报警器</strong>：振动/声音传感器 + 本地阈值或 TinyML 异常检测（本课）+ MQTT 推送手机（L12）+ 断网本地蜂鸣——<strong>边缘 AI 的最小闭环</strong></li>
+</ol>
+<p><strong>交付要求</strong>：代码（PlatformIO 工程，L13 标准结构）+ 一段 3 分钟演示视频 + 一页架构说明（画出数据从传感器到最终响应的完整链路）。<strong>做完这个，你从&quot;跟着教程走&quot;变成了&quot;自己能造&quot;。</strong></p>
+<hr>
+<h2>🗺️ 毕业进阶地图（三条路，选一条走深）</h2>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>学什么</th>
+<th>关键词</th>
+<th>适合你如果……</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>产品开发工程师</strong></td>
+<td>深挖 HAL/寄存器、低功耗模式（STOP/STANDBY）、IWDG 看门狗、OTA 升级、量产测试</td>
+<td>STM32 HAL、低功耗、量产</td>
+<td>喜欢把东西做出来卖</td>
+</tr>
+<tr>
+<td><strong>物联网系统架构</strong></td>
+<td>MQTT 深水区（QoS/桥接）、时序数据库、边缘网关、云平台（AWS IoT/Azure）</td>
+<td>系统集成、数据</td>
+<td>喜欢&quot;连接一切&quot;、画架构图</td>
+</tr>
+<tr>
+<td><strong>边缘 AI 工程师</strong></td>
+<td>TensorFlow Lite Micro、模型量化剪枝、传感器融合、语音/振动分类</td>
+<td>TinyML、模型部署</td>
+<td>喜欢&quot;让小芯片变聪明&quot;</td>
+</tr>
+</tbody></table>
+<p><strong>通用基本功（无论选哪条）</strong>：C 语言深入（指针/内存）、Git 协作、读英文数据手册（Datasheet）、示波器/逻辑分析仪使用——<strong>这四样，是 15 课之外真正值钱的东西</strong>。</p>
+<p><strong>推荐资源</strong>：ST 官方文档（www.st.com 的 Reference Manual RM0008 与 CubeMX 用户手册，英文，最权威）→ STM32 HAL 库说明；Arduino 官方参考；TensorFlow Lite Micro 文档；以及<strong>你自己的第 1–14 课笔记</strong>——回头看，它们就是你的第一本技术书。</p>
+<hr>
+<h2>🐛 毕业前最后一张报错表（AI 时代专属）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AI 给的引脚号不对 / 用了 Arduino 数字序号</td>
+<td>AI 没有你的板子，凭记忆写</td>
+<td>用第 6 课三连问自查；统一用 <code>PA8</code> 端口别名</td>
+</tr>
+<tr>
+<td>AI 写 <code>analogWrite(PA0, …)</code> 之外更常见的雷：5V 信号直进 PA0</td>
+<td><strong>ADC 模拟输入脚不耐受 5V</strong>（第 4 课铁律，本课路线 A 的雷）</td>
+<td>分压后进 PA0，或传感器改 3.3V 供电</td>
+</tr>
+<tr>
+<td>AI 用 PC13 直接带继电器/马达</td>
+<td><strong>PC13 弱驱动 ≤3mA</strong>（第 1 课铁律）</td>
+<td>加三极管/MOS 管驱动，负载走独立电源</td>
+</tr>
+<tr>
+<td>照抄 AI 代码出现 <code>undefined reference</code></td>
+<td>库没装 / 框架不匹配（L13 报错表同款）</td>
+<td><code>lib_deps</code> 锁版本；对齐 framework</td>
+</tr>
+<tr>
+<td>模型转换报格式错误</td>
+<td>.h5 没转 .tflite / 没用 Micro 版转换器</td>
+<td>用 <code>tensorflow.lite.micro</code> 专用转换脚本</td>
+</tr>
+<tr>
+<td>推理时内存不足 / HardFault</td>
+<td>模型太大 / 没量化 / 栈溢出</td>
+<td>int8 量化；换小模型；查 20KB RAM 硬顶（L6）</td>
+</tr>
+<tr>
+<td>推理结果全 0 或乱跳</td>
+<td>输入预处理和训练时不一致</td>
+<td>对照训练代码的归一化/窗口参数（本课组件也提示）</td>
+</tr>
+<tr>
+<td>训练精度很高，板上很差</td>
+<td>数据分布不同 / 量化损失</td>
+<td>采集真实板上数据再训练；校准量化</td>
+</tr>
+<tr>
+<td>AI 改 A 处坏 B 处</td>
+<td>让它&quot;重写整个项目&quot;丢了结构</td>
+<td><strong>改哪里说哪里</strong>（本课心法）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🎓 结语</h2>
+<pre><code>第 1 课：  你第一次让电流听你的话
+第 3 课：  你扔掉了 delay，学会让程序&quot;活着等&quot;
+第 6 课：  你把引脚的脾气一次算清
+第 10 课： 你让三条时间线并行，拆掉埋了 8 课的雷
+第 12 课： 你的数据跳出了房间，到达世界的另一端
+第 14 课： 你掀开盖子，看见了地基
+第 15 课： 你接上了 AI 时代，并拿到了自己的地图
+</code></pre>
+<p><strong>15 课、5 个阶段、30+ 个引脚真相、20+ 个交互动画、跨课伏笔全部回收</strong>——但真正重要的不是这些数字，而是你现在遇到一块新板子、一个新传感器、一段别人的代码时，<strong>知道从哪里下手、知道坑在哪、知道怎么验证</strong>。</p>
+<p><strong>从点亮一盏灯，到设计一台会自己思考的机器——这条路你已经走完了第一段。剩下的，去造吧。</strong> 🚀</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。全 15 课完。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="14-ST%20HAL%E4%B8%8ECubeMX.html"><span class="dir">← 上一课</span><span class="ttl">第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <div class="pager-empty">🎓 恭喜完成全部 15 课！</div>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "15";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

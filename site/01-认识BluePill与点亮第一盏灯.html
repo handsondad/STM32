@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：认识你的新玩具 Blue Pill，点亮第一盏灯 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段一 · 破冰与建立信心 · 第 1 / 15 课</span>
+  <span class="quick-jump">
+    
+    <a href="02-%E6%95%B0%E5%AD%97%E4%BF%A1%E5%8F%B7%E4%B8%8E%E5%9F%BA%E6%9C%AC%E7%94%B5%E8%B7%AF.html" title="第 2 课：数字信号与基本电路——按键点灯">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 1 课：认识你的新玩具 Blue Pill，点亮第一盏灯</h1>
+<blockquote>
+<p><strong>阶段一 · 破冰与建立信心</strong> ｜ 难度：★☆☆☆☆ ｜ 预计用时：45–60 分钟（装环境约 25 分钟，写代码只要 15 分钟）</p>
+<p><strong>本课材料</strong>：STM32F103C8T6 Blue Pill ×1、烧录器（ST-LINK ×1 <strong>或</strong> USB 转 TTL 模块 ×1）、杜邦线若干 —— 板载 LED 已经焊在板上，一颗外接元件都不用
+<strong>无硬件替代</strong>：Wokwi 打开 <strong>STM32 Blue Pill</strong> 模板（<code>board-stm32-bluepill</code>）→ 粘贴本课代码 → 点 Start → 串口监视器设 115200；烧录流程与&quot;灯到底多暗&quot;属真机行为，<strong>仿真无法验证</strong>，真机验证法见文末诊断表</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson01-hero.svg" alt="第 1 课效果预告：Blue Pill 板载 LED 闪烁与串口输出"></p>
+<blockquote>
+<p>你将做出：<strong>板子中央那颗小小的贴片 LED，以 1 秒亮、1 秒灭的节奏稳定闪烁；与此同时，电脑屏幕上的串口监视器同步滚动打印 <code>LED ON</code> / <code>LED OFF</code>。</strong></p>
+</blockquote>
+<p>这就是嵌入式世界的 &quot;Hello World&quot;。全世界嵌入式工程师的职业生涯，都是从让一颗灯闪起来开始的。区别只在于——学完这 15 课，你的灯会读旋钮、挂传感器、连蓝牙、上云，还会自己决定什么时候该亮。</p>
+<p>你手上的这块 <strong>Blue Pill（蓝丸）</strong>，芯片是 <strong>STM32F103C8T6</strong>：ARM Cortex-M3 内核、<strong>64KB Flash</strong>（放你的代码）、<strong>20KB RAM</strong>（程序运行时的草稿纸）、<strong>72MHz</strong> 主频（由板上 8MHz 晶振倍频而来）、<strong>3.3V 逻辑电平</strong>。别看它只有指甲盖大，它的算力是经典 Arduino Uno 的几十倍，而价格不到一杯奶茶。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 看懂 Blue Pill 板上的丝印，知道 GPIO、3V3、GND、BOOT0 分别是什么</li>
+<li>✅ 用 5 分钟建立电路直觉：回路、电压/电流/电阻，以及&quot;LED 为什么必须串电阻&quot;</li>
+<li>✅ 装好 Arduino IDE + ST 官方 STM32duino 核心，走通<strong>烧录正路</strong>（ST-LINK 或串口 ISP）之一</li>
+<li>✅ 让板载 LED 闪烁，并用串口监视器让程序&quot;开口说话&quot;</li>
+<li>✅ 目击两个怪现象并记在本子上：<strong>板载灯为什么偏暗</strong>、<strong>BOOT0 拨到 1 之后程序为什么不再自启</strong>（第 6 课统一揭晓）</li>
+</ol>
+<hr>
+<h2>🛡️ 动手前 5 分钟：接线三原则（全系列安全须知）</h2>
+<p>很多人第一课就把板子烧了。记住这三条，第 6 课我们再展开讲原理：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>原则</th>
+<th>一句话解释</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><strong>Blue Pill 只认 3.3V，别碰 5V</strong></td>
+<td>引脚逻辑电平是 3.3V；接上 Arduino 的 5V 信号、5V 传感器，轻则读数错乱，重则烧芯片</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>先断电接线，再通电</strong></td>
+<td>插着线拔杜邦线容易打火花、容易把相邻两根线短路</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>不确定的引脚，先查表再接</strong></td>
+<td>有一批引脚带着&quot;特殊任务&quot;：<code>PA13/PA14</code> 是烧录调试口、<code>PA15/PB3/PB4</code> 默认被 JTAG 占着、<code>PC14/PC15</code> 接着 32.768kHz 晶振 —— 现在只点名不展开，第 6 课统一清算</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>💡 <strong>为什么要现在讲？</strong> 安全必须螺旋式渗透——第 1 课给你够用的三原则，第 6 课给你完整的引脚陷阱清单。等你到第 6 课回头看，会发现这些坑早就被提前拆掉了。</p>
+</blockquote>
+<hr>
+<h2>⚡ 动手前的电路扫盲：5 分钟看懂&quot;灯为什么会亮&quot;</h2>
+<p>不要跳过这一节。后面所有课程（马达驱动、传感器、电源管理）都建立在这 5 分钟的地基上。</p>
+<h3>0.1 电路的本质：一个闭合的回路</h3>
+<p>电流像水一样，<strong>必须有去有回</strong>才能流动。让灯亮起来，只需要完成一个最简单的循环：</p>
+<pre><code>   电源正极 ──→ 用电器（灯）──→ 电源负极
+       ↑                          │
+       └──────── 形成闭环 ─────────┘
+</code></pre>
+<p><strong>断开任何一环，电流立刻归零</strong>——这叫&quot;断路&quot;；两根线直接碰在一起、不经过用电器，电流暴增——这叫&quot;短路&quot;（会烧线、烧电源，接线三原则防的就是它）。</p>
+<h3>0.2 三件套：电压、电流、电阻（水管比喻）</h3>
+<p>把电子想成水，把导线想成水管：</p>
+<p><img src="assets/water-vs-electric.svg" alt="水管比喻：电压是水压、电流是水流量、电阻是窄口阀门"></p>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>水管比喻</th>
+<th>符号 / 单位</th>
+<th>白话解释</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>电压</strong> Voltage</td>
+<td>水压</td>
+<td>V（伏特）</td>
+<td>推动水流的&quot;压力差&quot;。<strong>没有电压差，就没有电流</strong></td>
+</tr>
+<tr>
+<td><strong>电流</strong> Current</td>
+<td>水流量</td>
+<td>A（安培）</td>
+<td>实际流动的电荷多少。灯的亮度、马达的力气都看它</td>
+</tr>
+<tr>
+<td><strong>电阻</strong> Resistance</td>
+<td>水管里的窄口 / 阀门</td>
+<td>R（Ω 欧姆）</td>
+<td>阻碍电流的元件。<strong>故意加电阻是为了掐住电流</strong></td>
+</tr>
+</tbody></table>
+<p>它们的关系就是大名鼎鼎的<strong>欧姆定律</strong>：</p>
+<pre><code>        电压 V
+电流 I = ───────
+        电阻 R
+</code></pre>
+<blockquote>
+<p>📌 两个马上能用的结论：</p>
+<ol>
+<li><strong>电压不变时，电阻越大 → 电流越小</strong>。所以串联电阻可以限制电流，保护元件。</li>
+<li><strong>电流过大 = 发热 = 烧毁</strong>。LED 和芯片引脚都有最大电流上限，超了就报废。</li>
+</ol>
+</blockquote>
+<p><!-- 组件：欧姆定律实验台 · 用于第 1 课 -->
+<div class="wgt wgt-ohms" id="wg-ohms">
+  <div class="wgt-head"><span>🔢 交互演示：欧姆定律实验台</span><span class="wgt-badge">拖动滑杆，看电流与亮度</span></div>
+  <div class="wgt-body">
+    <div class="wg-ohms-grid">
+      <div class="wg-ohms-ctrl">
+        <label class="wg-ohms-row">电压 V = <b id="wg-ohms-v">3.3</b> V
+          <input type="range" id="wg-ohms-vin" min="0" max="5" step="0.1" value="3.3">
+        </label>
+        <label class="wg-ohms-row">电阻 R = <b id="wg-ohms-r">220</b> Ω
+          <input type="range" id="wg-ohms-rin" min="10" max="1000" step="10" value="220">
+        </label>
+        <div class="wg-ohms-formula">I = V ÷ R = <b id="wg-ohms-i">15.0</b> mA</div>
+        <div class="wg-ohms-pick">
+          <span class="wg-ohms-picklab">这段电流要灌进哪个脚：</span>
+          <button id="wg-ohms-bpa8" class="active">PA8（外接 LED）</button>
+          <button id="wg-ohms-bpc13">PC13（板载 LED）</button>
+        </div>
+        <div class="wg-ohms-warn" id="wg-ohms-warn"></div>
+      </div>
+      <div class="wg-ohms-vis">
+        <div class="wg-ohms-led" id="wg-ohms-led"></div>
+        <div class="wg-ohms-ledlab">LED 亮度随电流变化</div>
+      </div>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      这里的 V 指<b>电阻两端分到的电压</b>（真实电路里红光 LED 自己吃掉约 2V）。滑杆算的是最坏情况：把 5V 直接怼到 10Ω 上，电流 = 500mA——是 STM32 常规 IO 推荐值 ±8mA 的 60 多倍，引脚与 LED 会瞬间烧毁。
+      所以「限流电阻」不是可有可无：第 2 课你会亲手算出 220Ω 这个值是怎么来的。
+    </p>
+  </div>
+</div>
+<style>
+.wg-ohms-grid { display: grid; grid-template-columns: 1fr 170px; gap: 18px; align-items: center; }
+.wg-ohms-ctrl label.wg-ohms-row { display: block; font-size: .95em; margin-bottom: 14px; color: var(--fg); }
+.wg-ohms-ctrl input[type=range] { width: 100%; margin-top: 6px; accent-color: #0f5a9e; display: block; }
+.wg-ohms-ctrl b { color: #0f5a9e; font-size: 1.1em; }
+.wg-ohms-formula { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: .6em .8em; font-family: Consolas, "Courier New", monospace; font-size: 1.05em; text-align: center; }
+.wg-ohms-formula b { color: #c0392b; font-size: 1.2em; }
+.wg-ohms-pick { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wg-ohms-picklab { font-size: .85em; color: var(--muted); width: 100%; }
+.wg-ohms-pick button { font-size: .85em; padding: .4em .8em; }
+.wg-ohms-warn { margin-top: 12px; font-size: .86em; border-radius: 8px; padding: .55em .7em; line-height: 1.6; border: 1px solid transparent; }
+.wg-ohms-vis { text-align: center; }
+.wg-ohms-led { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto; background: #e8e4dc; border: 4px solid #c8c2b6; transition: all .15s; }
+.wg-ohms-ledlab { font-size: .8em; color: var(--muted); margin-top: 8px; }
+.wgt-ohms .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+@media (max-width: 560px) { .wg-ohms-grid { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-ohms');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  const vin = document.getElementById('wg-ohms-vin');
+  const rin = document.getElementById('wg-ohms-rin');
+  const lv = document.getElementById('wg-ohms-v');
+  const lr = document.getElementById('wg-ohms-r');
+  const li = document.getElementById('wg-ohms-i');
+  const warn = document.getElementById('wg-ohms-warn');
+  const led = document.getElementById('wg-ohms-led');
+  const bPa8 = document.getElementById('wg-ohms-bpa8');
+  const bPc13 = document.getElementById('wg-ohms-bpc13');
+
+  let pin = 'PA8'; // 当前选定的引脚：决定推荐电流上限
+
+  function update() {
+    const V = parseFloat(vin.value);
+    const R = parseFloat(rin.value);
+    const I = V / R * 1000;                 // mA
+    lv.textContent = V.toFixed(1);
+    lr.textContent = String(R);
+    li.textContent = I.toFixed(1);
+
+    // LED 亮度按 20mA 满亮归一化（人眼对小电流也不敏感，用幂函数更接近观感）
+    const b = Math.min(I / 20, 1);
+    if (I < 0.05) {
+      led.style.background = '#e8e4dc';
+      led.style.boxShadow = 'none';
+      led.style.borderColor = '#c8c2b6';
+    } else if (I <= 20) {
+      led.style.background = 'radial-gradient(circle at 35% 35%, #fff8d6, #ffd24d 60%, #e6a700)';
+      led.style.boxShadow = '0 0 ' + (6 + 36 * b).toFixed(0) + 'px rgba(255,210,77,' + (0.25 + 0.65 * b).toFixed(2) + ')';
+      led.style.borderColor = '#e6a700';
+    } else {
+      led.style.background = 'radial-gradient(circle at 35% 35%, #ffd0d0, #e74c3c 60%, #922b21)';
+      led.style.boxShadow = '0 0 34px rgba(231,76,60,.85)';
+      led.style.borderColor = '#922b21';
+    }
+
+    // 分级提示：按 STM32F103 的真实驱动能力写
+    const isPc13 = (pin === 'PC13');
+    const rec = isPc13 ? 3 : 8;             // PC13/14/15 约 3mA；常规 IO 推荐 ±8mA
+    const abs = 20;                          // 绝对上限 ±20mA
+    let bg, fg, txt;
+
+    if (I < 0.05) {
+      bg = '#f1efe9'; fg = '#6b6b6b';
+      txt = '⚫ 电压为 0 → 电流为 0，LED 完全不亮。灯亮不亮、亮多暗，全由电流决定。';
+    } else if (I <= rec) {
+      bg = '#e6f3ee'; fg = '#0b6e4f';
+      txt = '✅ 安全区：' + I.toFixed(1) + 'mA ≤ ' + pin + ' 的推荐上限 ' + rec + 'mA，长期运行最稳。';
+    } else if (I <= abs) {
+      bg = '#fff6e0'; fg = '#9a6b00';
+      if (isPc13) {
+        txt = '⚠️ 超载：PC13/PC14/PC15 属备份域，三个脚合起来也只能灌约 3mA，此刻 ' + I.toFixed(1) + 'mA 已经过热；同电流换到 PA8 才在推荐值内。';
+      } else {
+        txt = '⚠️ 超推荐值：' + I.toFixed(1) + 'mA 已超过常规 IO 推荐的 ±8mA，但还没破 ±20mA 绝对上限——可短时用，别长期跑（PC13 更是早就扛不住）。';
+      }
+    } else {
+      bg = '#fdecea'; fg = '#c0392b';
+      txt = '🔥 烧毁！' + I.toFixed(1) + 'mA 超过 STM32 引脚绝对上限 ±20mA，引脚与 LED 都可能永久损坏——必须加大限流电阻。';
+    }
+    warn.style.background = bg;
+    warn.style.color = fg;
+    warn.textContent = txt;
+  }
+
+  function pick(which) {
+    pin = which;
+    bPa8.classList.toggle('active', which === 'PA8');
+    bPc13.classList.toggle('active', which === 'PC13');
+    update();
+  }
+  bPa8.onclick = () => pick('PA8');
+  bPc13.onclick = () => pick('PC13');
+  vin.oninput = update;
+  rin.oninput = update;
+  update();
+})();
+</script>
+</p>
+<h3>0.3 回到你的板子：这颗灯的完整回路</h3>
+<p><strong>板载 LED 的回路早就由厂家替你闭合好了</strong>，你要做的只是用代码接通它：</p>
+<pre><code>   3.3V 电源 ──→ 板上限流电阻 ──→ 板载 LED ──→ PC13 引脚
+                                                    │
+                                        代码写 LOW 时，芯片内部把
+                                        PC13 接到 GND ──→ 回路闭合
+</code></pre>
+<ul>
+<li>你写 <code>LOW</code> → PC13 内部接地 → 回路导通 → 电流流过 → <strong>灯亮</strong> 🟢</li>
+<li>你写 <code>HIGH</code> → PC13 停在 3.3V → LED 两端没有压差 → 电流归零 → <strong>灯灭</strong> ⚫</li>
+</ul>
+<p>注意这个反直觉的细节：<strong>这颗灯是&quot;低电平点亮&quot;</strong>，而且电流是从 3.3V 流进 PC13 的——芯片只是把电流&quot;吸&quot;进去，行话叫<strong>灌电流</strong>。</p>
+<p><!-- 组件：回路开关动画 · 用于第 1 课 -->
+<div class="wgt wgt-circuit" id="wg-circuit">
+  <div class="wgt-head"><span>⚡ 交互演示：回路闭合，灯才会亮</span><span class="wgt-badge">点按钮切换闭合 / 断开 / 短路</span></div>
+  <div class="wgt-body">
+    <svg viewBox="0 0 640 322" style="width:100%;height:auto;display:block" id="wg-circuit-svg">
+      <!-- 底层导线 -->
+      <path d="M 78 110 L 78 70 L 130 70" fill="none" stroke="#8d97a3" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 200 70 L 560 70 L 560 210 L 78 210 L 78 194" fill="none" stroke="#8d97a3" stroke-width="4" stroke-linecap="round"/>
+      <!-- 短路导线（默认隐藏） -->
+      <path id="wg-circuit-shortwire" d="M 315 70 C 330 150 350 210 430 210" fill="none" stroke="#e74c3c" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 9" opacity="0"/>
+      <!-- 流动的电流（闭合时显示） -->
+      <g id="wg-circuit-flow" opacity="1">
+        <path d="M 78 110 L 78 70 L 130 70 L 200 70 L 560 70 L 560 210 L 78 210 L 78 194"
+              fill="none" stroke="#f0a500" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 16" class="wg-circuit-dash"/>
+      </g>
+      <!-- 电源 -->
+      <rect x="40" y="110" width="76" height="84" rx="9" fill="#0f5a9e"/>
+      <text x="78" y="146" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">3.3V</text>
+      <text x="78" y="168" text-anchor="middle" fill="#cfe1f3" font-size="11">电源</text>
+      <text x="78" y="184" text-anchor="middle" fill="#cfe1f3" font-size="10">（板载稳压器）</text>
+      <!-- 开关 -->
+      <circle cx="130" cy="70" r="6" fill="#4a5b66"/>
+      <circle cx="200" cy="70" r="6" fill="#4a5b66"/>
+      <line id="wg-circuit-arm" x1="130" y1="70" x2="200" y2="70" stroke="#f0a500" stroke-width="6" stroke-linecap="round"/>
+      <text x="165" y="44" text-anchor="middle" fill="#6b6b6b" font-size="12" font-weight="bold">开关</text>
+      <!-- PA8 引脚 -->
+      <rect x="236" y="52" width="64" height="36" rx="5" fill="#3f4c57"/>
+      <text x="268" y="75" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">PA8</text>
+      <!-- 电阻 -->
+      <rect x="330" y="46" width="96" height="48" fill="#ffffff"/>
+      <polyline points="336,70 348,54 364,86 380,54 396,86 410,54 424,70" fill="none" stroke="#5a6b78" stroke-width="4" stroke-linejoin="round"/>
+      <text x="378" y="114" text-anchor="middle" fill="#5a6b78" font-size="12" font-weight="bold">220Ω</text>
+      <!-- LED -->
+      <rect x="450" y="46" width="66" height="48" fill="#ffffff"/>
+      <circle id="wg-circuit-glow" cx="478" cy="70" r="34" fill="#ffd24d" opacity="0.5"/>
+      <polygon id="wg-circuit-tri" points="460,52 460,88 494,70" fill="#ffd24d" stroke="#c9a227" stroke-width="2"/>
+      <line id="wg-circuit-bar" x1="494" y1="52" x2="494" y2="88" stroke="#e6a700" stroke-width="5"/>
+      <text x="482" y="114" text-anchor="middle" fill="#5a6b78" font-size="12" font-weight="bold">LED</text>
+      <!-- GND -->
+      <line x1="460" y1="210" x2="460" y2="224" stroke="#8d97a3" stroke-width="4"/>
+      <line x1="440" y1="226" x2="480" y2="226" stroke="#8d97a3" stroke-width="5"/>
+      <line x1="447" y1="235" x2="473" y2="235" stroke="#8d97a3" stroke-width="5"/>
+      <line x1="454" y1="244" x2="466" y2="244" stroke="#8d97a3" stroke-width="5"/>
+      <text x="460" y="266" text-anchor="middle" fill="#6b6b6b" font-size="12" font-weight="bold">GND</text>
+      <!-- 火花 -->
+      <g id="wg-circuit-sparks" opacity="0">
+        <g transform="translate(315,70)"><polygon class="wg-circuit-flash" points="0,-20 6,-7 19,-7 9,2 13,18 0,9 -13,18 -9,2 -19,-7 -6,-7" fill="#ffcf33"/></g>
+        <g transform="translate(430,210)"><polygon class="wg-circuit-flash" points="0,-20 6,-7 19,-7 9,2 13,18 0,9 -13,18 -9,2 -19,-7 -6,-7" fill="#ff8a3d"/></g>
+      </g>
+      <!-- 读数 -->
+      <text id="wg-circuit-read1" x="320" y="286" text-anchor="middle" fill="#1a1a1a" font-size="15" font-weight="bold"></text>
+      <text id="wg-circuit-read2" x="320" y="306" text-anchor="middle" fill="#6b6b6b" font-size="12.5"></text>
+    </svg>
+    <div class="wg-circuit-btns">
+      <button id="wg-circuit-bclose" class="active">回路闭合</button>
+      <button id="wg-circuit-bopen">回路断开</button>
+      <button id="wg-circuit-bshort">演示短路</button>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么断开开关灯就灭</b>：电流是一圈回路，任何一处断开，电子失去回到电源的路径，整条线立刻没有电流——<b>断路 = 电流归零</b>，与开关离 LED 有多远无关。
+      <b>短路为什么烧</b>：图中红线把 220Ω 和 LED 整个跳过去，回路电阻趋近 0，电流只受导线限制，PA8 引脚会被烧穿。
+      注意区分：只短接 LED 两端时，回路里还剩 220Ω 限流，电流仍约 6mA，只是灯不亮、不会烧——真正危险的是把限流电阻也绕过去。
+    </p>
+  </div>
+</div>
+<style>
+.wg-circuit-dash { animation: wg-circuit-move 0.9s linear infinite; }
+@keyframes wg-circuit-move { to { stroke-dashoffset: -26; } }
+.wg-circuit-flash { animation: wg-circuit-blink 0.35s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes wg-circuit-blink { 0% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.72); } 100% { opacity: 1; transform: scale(1); } }
+#wg-circuit-arm { transform-origin: 130px 70px; transition: transform .25s; }
+#wg-circuit.open #wg-circuit-arm { transform: rotate(-42deg); }
+.wg-circuit-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.wgt-circuit .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-circuit');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  const flow = document.getElementById('wg-circuit-flow');
+  const glow = document.getElementById('wg-circuit-glow');
+  const tri = document.getElementById('wg-circuit-tri');
+  const bar = document.getElementById('wg-circuit-bar');
+  const shortWire = document.getElementById('wg-circuit-shortwire');
+  const sparks = document.getElementById('wg-circuit-sparks');
+  const r1 = document.getElementById('wg-circuit-read1');
+  const r2 = document.getElementById('wg-circuit-read2');
+  const bClose = document.getElementById('wg-circuit-bclose');
+  const bOpen = document.getElementById('wg-circuit-bopen');
+  const bShort = document.getElementById('wg-circuit-bshort');
+
+  function set(mode) {
+    const closed = mode === 'close';
+    const shorting = mode === 'short';
+    root.classList.toggle('open', mode === 'open');
+
+    flow.setAttribute('opacity', closed ? '1' : '0');
+    shortWire.setAttribute('opacity', shorting ? '1' : '0');
+    sparks.setAttribute('opacity', shorting ? '1' : '0');
+
+    const lit = closed;
+    glow.setAttribute('opacity', lit ? '0.55' : '0');
+    tri.setAttribute('fill', lit ? '#ffd24d' : '#d9dee2');
+    tri.setAttribute('stroke', lit ? '#c9a227' : '#5a6b78');
+    bar.setAttribute('stroke', lit ? '#e6a700' : '#5a6b78');
+
+    if (shorting) {
+      r1.textContent = '⚡ 短路！回路电阻趋近 0，电流瞬间冲到数安培';
+      r2.textContent = 'PA8 被导线直连地——引脚与铜箔会被烧毁，LED 因为没有电流经过反而不亮';
+      r1.setAttribute('fill', '#c0392b');
+    } else if (closed) {
+      r1.textContent = '回路闭合 · I ≈ 6mA · 灯亮 🟢';
+      r2.textContent = '3.3V → 开关 → PA8 → 220Ω → LED → GND，走完一圈才有电流';
+      r1.setAttribute('fill', '#0b6e4f');
+    } else {
+      r1.textContent = '回路断开 · I = 0 · 灯灭 ⚫';
+      r2.textContent = '断路 = 电流归零：回路任何一处不连续，整条线都没有电流';
+      r1.setAttribute('fill', '#1a1a1a');
+    }
+
+    bClose.classList.toggle('active', closed);
+    bOpen.classList.toggle('active', mode === 'open');
+    bShort.classList.toggle('active', shorting);
+  }
+
+  bClose.onclick = () => set('close');
+  bOpen.onclick = () => set('open');
+  bShort.onclick = () => set('short');
+  set('close');
+})();
+</script>
+</p>
+<p><strong>&quot;代码变成物理动作&quot;的物理真相：代码改变的是芯片内部一个开关的状态，从而接通或断开一个物理回路。</strong> 本课的其他所有知识，都是这个模型的放大版。</p>
+<blockquote>
+<p>⚠️ <strong>现象观察（记进笔记本，第 6 课对答案）</strong>：这颗板载灯看起来<strong>偏暗</strong>，甚至要斜着看才觉得亮。这不是你接错了——<code>PC13</code> 属于&quot;弱驱动&quot;引脚，吸电流的能力只有约 3mA，而普通 IO 引脚能给到 8mA 以上。<strong>记住这个&quot;偏暗&quot;</strong>，第 6 课引脚清算时告诉你完整根因。</p>
+</blockquote>
+<blockquote>
+<p>⚠️ <strong>为什么板上必须有那颗电阻？</strong> LED 是&quot;电压钳位型&quot;元件，导通后两端电压几乎不变。若直接接 3.3V，回路电阻趋近于 0，由欧姆定律可知电流会冲到极大值——<strong>几秒钟 LED 就烧了</strong>。那颗电阻把电流限制在安全区。第 2 课你在外接 LED 时，必须自己补上这一课：<strong>忘串电阻 = 烧 LED</strong>（新手烧毁率第一的错误，这里先埋个雷）。</p>
+</blockquote>
+<hr>
+<h2>🔌 第一步：认识你的板子</h2>
+<h3>1.1 你手上的这块板长什么样</h3>
+<pre><code>        ┌─────────────────────────────────────────────┐
+        │      [ micro-USB 口 = PA11/PA12 ]            │
+        │      出厂只供电，不会出现虚拟串口                │
+        │                                             │
+        │  ●BOOT0  ●BOOT1                 ● 复位键      │  ← 烧录模式开关（§2 详解）
+        │                                             │
+        │   左排 20 针（自上而下）      右排 20 针（自上而下）   │
+        │   ┌──────────────────┐    ┌──────────────────┐│
+        │   │ B12 B13 B14 B15 │    │ VB  C13 C14 C15 ││  ← 板载 LED = C13
+        │   │ A8  A9  A10 A11 │    │ A0  A1  A2  A3  ││     （低电平点亮）
+        │   │ A12 A15 B3  B4  │    │ A4  A5  A6  A7  ││
+        │   │ B5  B6  B7  B8  │    │ B0  B1  B10 B11 ││
+        │   │ B9  5V  GND 3V3 │    │ NRST 3V3 GND GND││
+        │   └──────────────────┘    └──────────────────┘│
+        │                                             │
+        │            [ STM32F103C8T6 芯片 ]             │
+        │                                             │
+        │  ● SWD 4 针排针：3V3 · SWDIO(A13) · SWCLK(A14) · GND │
+        └─────────────────────────────────────────────┘
+</code></pre>
+<blockquote>
+<p>⚠️ 上图两排各 <strong>20 针</strong>，是按公开丝印逐一核对过的；<strong>LQFP48 封装没有 <code>PC0–PC5</code></strong>。不同厂家的 Blue Pill 布局和丝印略有差异，<strong>一切以你板子上的丝印为准</strong>。找不到就对照下面的交互引脚图。</p>
+</blockquote>
+<p><!-- 组件：Blue Pill 40 针交互引脚图 · 用于第 1 课 -->
+<div class="wgt wgt-bpp" id="wg-bpp">
+  <div class="wgt-head"><span>🎛️ 交互引脚图：STM32F103C8T6 Blue Pill（40 针）</span><span class="wgt-badge">点任意引脚弹出说明卡</span></div>
+  <div class="wgt-body">
+    <div class="wg-bpp-status">
+      <div class="wg-bpp-status-top">
+        <span class="wg-bpp-sel-lab">当前选中引脚</span>
+        <b class="wg-bpp-sel-name" id="wg-bpp-selname">PC13</b>
+        <span class="wg-bpp-sel-tag" id="wg-bpp-seltag">🟠 弱驱动特殊脚</span>
+      </div>
+      <div class="wg-bpp-sel-desc" id="wg-bpp-seldesc"></div>
+    </div>
+    <div class="wg-bpp-legend">
+      <span><i style="background:#3fa67a"></i>🟢 普通 IO（可自由用）</span>
+      <span><i style="background:#2f7fd6"></i>🔵 定时器 PWM（<code>analogWrite</code> 才有波形）</span>
+      <span><i style="background:#e07b1f"></i>🟠 ADC 模拟输入（12 位 · 模拟模式不耐 5V）</span>
+      <span><i style="background:#e07b1f"></i>🟠 弱驱动特殊脚（PC13–PC15）</span>
+      <span><i style="background:#d19a00"></i>🟡 USART1 兼 ISP 烧录口（PA9/PA10）</span>
+      <span><i style="background:#d64541"></i>🔴 占用 / 禁用（SWD · JTAG · BOOT1 · USB）</span>
+      <span><i style="background:#8a8f98"></i>⚪ 电源 / 复位（非 GPIO）</span>
+    </div>
+    <svg viewBox="0 0 640 760" style="width:100%;max-width:640px;height:auto;display:block;margin:8px auto 0" id="wg-bpp-svg">
+      <!-- 板子本体 -->
+      <rect x="100" y="54" width="440" height="700" rx="14" fill="#1b4a3a" stroke="#0f2e24" stroke-width="3"/>
+      <!-- micro-USB -->
+      <text x="320" y="20" text-anchor="middle" fill="#6b6b6b" font-size="11">micro-USB：5V · D− = PA11 · D+ = PA12</text>
+      <rect x="262" y="26" width="116" height="52" rx="6" fill="#b8bcc2" stroke="#8a9099" stroke-width="2"/>
+      <text x="320" y="57" text-anchor="middle" fill="#4a5057" font-size="11" font-weight="bold">micro-USB</text>
+      <!-- 跳帽与按键 -->
+      <g id="wg-bpp-jumpers"></g>
+      <!-- 芯片 -->
+      <rect x="230" y="252" width="180" height="132" rx="8" fill="#2b2f36" stroke="#111417" stroke-width="2"/>
+      <text x="320" y="304" text-anchor="middle" fill="#e8eaed" font-size="14" font-weight="bold">STM32F103C8T6</text>
+      <text x="320" y="326" text-anchor="middle" fill="#9aa0a6" font-size="11">Cortex-M3 · 72MHz</text>
+      <text x="320" y="346" text-anchor="middle" fill="#9aa0a6" font-size="11">LQFP48 · 64KB Flash</text>
+      <!-- 晶振 -->
+      <rect x="210" y="420" width="86" height="34" rx="5" fill="#c9ccd1" stroke="#8a9099"/>
+      <text x="253" y="441" text-anchor="middle" fill="#4a5057" font-size="11" font-weight="bold">8MHz</text>
+      <rect x="336" y="420" width="98" height="34" rx="5" fill="#c9ccd1" stroke="#8a9099"/>
+      <text x="385" y="437" text-anchor="middle" fill="#4a5057" font-size="10" font-weight="bold">32.768kHz</text>
+      <text x="385" y="449" text-anchor="middle" fill="#4a5057" font-size="9">LSE</text>
+      <text x="253" y="468" text-anchor="middle" fill="#8fbfae" font-size="9.5">HSE 主时钟</text>
+      <!-- 排针说明 -->
+      <text x="148" y="80" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">左排（自上而下）</text>
+      <text x="492" y="80" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">右排（自上而下）</text>
+      <!-- SWD 4 针排针 -->
+      <text x="320" y="694" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">SWD 4 针排针（ST-LINK 烧录口）</text>
+      <g id="wg-bpp-swd"></g>
+      <!-- 引脚由 JS 动态生成 -->
+      <g id="wg-bpp-pins"></g>
+    </svg>
+    <p class="wgt-hint" style="text-align:center">
+      板子 <b>23 × 53mm</b>，两排针距 <b>2.54mm</b>（正好插进标准面包板）。
+      记法：左排 <b>PB12 → PB9 一路到尾 + 电源</b>，右排 <b>PC13 → PB11 + 电源</b>；右排 PA0–PA7、PB0/PB1 是 ADC 区，左排 PA8 是本课主角 PWM 脚。
+      <b>红色脚别急着用</b>：PA15/PB3/PB4 出厂是 JTAG——这正是第 1 课埋、第 6 课回收的伏笔；PA13/PA14 在独立的 SWD 排针上，占了就失去烧录调试能力。
+    </p>
+  </div>
+</div>
+<style>
+.wg-bpp-status { background: var(--accent-soft); border: 1px solid var(--border); border-radius: 10px; padding: .65em .85em; }
+.wg-bpp-status-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wg-bpp-sel-lab { font-size: .78em; color: var(--muted); letter-spacing: .04em; }
+.wg-bpp-sel-name { font-size: 1.15em; color: var(--fg); font-family: Consolas, "Courier New", monospace; }
+.wg-bpp-sel-tag { font-size: .8em; padding: .15em .6em; border-radius: 999px; color: #fff; background: #e07b1f; font-weight: 700; }
+.wg-bpp-sel-desc { font-size: .86em; line-height: 1.6; color: var(--fg); margin-top: .4em; }
+.wg-bpp-legend { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: .78em; color: var(--muted); margin-top: 10px; }
+.wg-bpp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.wg-bpp-legend code { font-size: .95em; }
+.wg-bpp-pin { cursor: pointer; }
+.wg-bpp-pin .wg-bpp-pad { transition: stroke .12s; }
+.wg-bpp-pin:hover .wg-bpp-pad { stroke: #ffb84d; stroke-width: 3; }
+.wgt-bpp .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-bpp');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const CAT = {
+    io:   { c: '#3fa67a', e: '🟢', n: '普通 IO' },
+    pwm:  { c: '#2f7fd6', e: '🔵', n: '定时器 PWM' },
+    adc:  { c: '#e07b1f', e: '🟠', n: 'ADC 模拟输入' },
+    weak: { c: '#e07b1f', e: '🟠', n: '弱驱动特殊脚' },
+    isp:  { c: '#d19a00', e: '🟡', n: 'USART1 烧录口' },
+    ban:  { c: '#d64541', e: '🔴', n: '占用 / 禁用' },
+    pwr:  { c: '#8a8f98', e: '⚪', n: '电源 / 复位' }
+  };
+
+  // 左排（micro-USB 在上，正面朝上，自上而下 20 针）
+  const LEFT = [
+    { n: 'PB12', t: 'io',   d: '普通 IO，<b>安全，适合按键/传感器</b>——本教程第 2 课的按键就接这里（<code>INPUT_PULLUP</code>，按下读 LOW）。复用：SPI2_NSS。' },
+    { n: 'PB13', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_SCK、TIM1_CH1N。' },
+    { n: 'PB14', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_MISO、TIM1_CH2N。' },
+    { n: 'PB15', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_MOSI、TIM1_CH3N。' },
+    { n: 'PA8',  t: 'pwm',  d: '<b>TIM1_CH1，本教程主线 PWM 脚</b>：外接 LED 串 220Ω 就接它。<b><code>analogWrite()</code> 只在有定时器通道的引脚上产生波形</b>，换到 PB5/PB12 这类脚就什么都没有（第 6 课揭晓完整清单）。' },
+    { n: 'PA9',  t: 'isp',  d: '<b>USART1 TX，同时是串口 ISP 烧录口</b>（BOOT0=1 时下载程序走这里）。它和串口监视器共用，接外设会干扰烧录与日志。复用：TIM1_CH2。' },
+    { n: 'PA10', t: 'isp',  d: '<b>USART1 RX，同为串口 ISP 烧录口</b>。复用：TIM1_CH3。想接 5V 串口模块时，USART1 是最省事的选择（多数脚数字输入耐 5V）。' },
+    { n: 'PA11', t: 'ban',  d: '<b>USB D−</b>（接板载 micro-USB）。用 USB 时不能当 GPIO。复用：TIM1_CH4。USB 真相：F103 有 USB 外设，但 ROM bootloader 只支持串口下载、不支持 USB DFU，<b>插 USB 只有供电，不会凭空出现虚拟串口</b>。' },
+    { n: 'PA12', t: 'ban',  d: '<b>USB D+</b>（板上还挂 1.5kΩ 上拉）。用 USB 时不能当 GPIO；克隆板常把这颗上拉装成 10kΩ，导致电脑认不出 USB 设备。' },
+    { n: 'PA15', t: 'ban',  d: '<b>默认 JTAG（JTDI）</b>，复位后调试口占着它，<b>未释放前不是普通 IO</b>——第 1 课埋、第 6 课回收的伏笔。释放后可作 SPI1_NSS 等复用。' },
+    { n: 'PB3',  t: 'ban',  d: '<b>默认 JTAG（JTDO）</b>，未释放前不是普通 IO。释放后可作 SPI1_SCK / TIM2_CH2 重映射。' },
+    { n: 'PB4',  t: 'ban',  d: '<b>默认 JTAG（NJTRST）</b>，未释放前不是普通 IO。释放后可作 SPI1_MISO / TIM3_CH1 重映射。' },
+    { n: 'PB5',  t: 'io',   d: '普通 IO，可自由用。注意：它是 Port B 里少数<b>不耐受 5V</b> 的数字脚，别直接接 5V 信号。' },
+    { n: 'PB6',  t: 'pwm',  d: 'TIM4_CH1 可 PWM；同时是 <b>I2C1 SCL 默认脚</b>（第 7 课，必须外接 4.7kΩ 上拉到 3.3V）。' },
+    { n: 'PB7',  t: 'pwm',  d: 'TIM4_CH2 可 PWM；同时是 <b>I2C1 SDA 默认脚</b>（第 7 课）。' },
+    { n: 'PB8',  t: 'pwm',  d: 'TIM4_CH3 可 PWM；I2C1 重映射 SCL（<code>Wire.setSCL(PB8)</code>）。' },
+    { n: 'PB9',  t: 'pwm',  d: 'TIM4_CH4 可 PWM；I2C1 重映射 SDA（<code>Wire.setSDA(PB9)</code>）。' },
+    { n: '5V',   t: 'pwr',  d: '<b>5V 电源</b>：插 USB 时由它给板子供电，也可以从这里外部供电（经板载稳压器降到 3.3V）。不是 IO。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>：所有回路的公共参考点，按键、LED、模块都必须和它连通（共地）。' },
+    { n: '3.3V', t: 'pwr',  d: '<b>3.3V 输出</b>（板载稳压器）：给传感器等小负载供电，别拿它带马达/舵机。' }
+  ];
+
+  // 右排（同方向，自上而下 20 针）
+  const RIGHT = [
+    { n: 'VBAT', t: 'pwr',  d: '<b>RTC 备份域供电</b>：接纽扣电池可断电走时；普通项目接 3.3V 或悬空即可。不是 IO。' },
+    { n: 'PC13', t: 'weak', d: '<b>板载用户 LED：低电平点亮</b>（灌电流接法，<code>digitalWrite(PC13, LOW)</code> 才亮）。<b>驱动仅约 3mA</b>，别带继电器/马达，也不耐受 5V。' },
+    { n: 'PC14', t: 'weak', d: '<b>32.768kHz LSE 晶振脚（OSC32_IN）</b>。弱驱动约 3mA、不耐受 5V，尽量别当普通输出用。' },
+    { n: 'PC15', t: 'weak', d: '<b>LSE 晶振脚（OSC32_OUT）</b>。同 PC14：弱驱动、不耐受 5V。' },
+    { n: 'PA0',  t: 'adc',  d: '<b>ADC1_IN0（12 位通道 0）</b>，第 4 课电位器接这里。<code>analogRead()</code> 为兼容 Arduino <b>默认只返回 10 位 0–1023</b>，要 0–4095 需先 <code>analogReadResolution(12)</code>。<b>模拟模式不耐受 5V</b>。' },
+    { n: 'PA1',  t: 'adc',  d: 'ADC1_IN1。复用：TIM2_CH1（可 PWM）、USART2_CTS。模拟输入不耐受 5V。' },
+    { n: 'PA2',  t: 'adc',  d: 'ADC1_IN2。复用：<b>USART2 TX</b>、TIM2_CH2。第 10 课蓝牙 HC-05 走 USART2（PA2/PA3）。' },
+    { n: 'PA3',  t: 'adc',  d: 'ADC1_IN3。复用：<b>USART2 RX</b>、TIM2_CH3。' },
+    { n: 'PA4',  t: 'adc',  d: 'ADC1_IN4。复用：SPI1_NSS（第 9 课屏幕片选可自选这里）。模拟输入不耐受 5V。' },
+    { n: 'PA5',  t: 'adc',  d: 'ADC1_IN5。复用：<b>SPI1 SCK</b>（第 9 课）。当模拟输入用时不耐受 5V。' },
+    { n: 'PA6',  t: 'adc',  d: 'ADC1_IN6。复用：SPI1_MISO、TIM3_CH1。' },
+    { n: 'PA7',  t: 'adc',  d: 'ADC1_IN7。复用：<b>SPI1 MOSI</b>、TIM3_CH2。' },
+    { n: 'PB0',  t: 'adc',  d: '<b>ADC1_IN8（通道 8）</b>。复用：TIM3_CH3。模拟输入不耐受 5V。' },
+    { n: 'PB1',  t: 'adc',  d: '<b>ADC1_IN9（通道 9）</b>。复用：TIM3_CH4。模拟输入不耐受 5V。' },
+    { n: 'PB10', t: 'io',   d: '普通 IO。复用<b>二选一</b>：I2C2_SCL 或 USART3_TX（第 11 课 ESP8266 走 USART3），两者不能同时用。' },
+    { n: 'PB11', t: 'io',   d: '普通 IO。复用<b>二选一</b>：I2C2_SDA 或 USART3_RX。' },
+    { n: 'NRST', t: 'pwr',  d: '<b>复位脚</b>（接板载复位按键）：拉低即复位整颗芯片。不是 GPIO。' },
+    { n: '3.3V', t: 'pwr',  d: '<b>3.3V 的第二个引出点</b>，与左排那个内部相连，方便两边接线。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>（与其余 GND 全部相通）。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>（三个 GND 引脚其实是同一个点）。' }
+  ];
+
+  const SWD = [
+    { n: '3.3V',    t: 'pwr', d: '给 ST-LINK 供电参考（也可反过来给板子供电，别两路同时供）。' },
+    { n: 'SWDIO',   t: 'ban', d: '<b>PA13 = SWDIO</b>（SWD 数据线，<b>在这根独立 4 针排针上，不在两排主排针里</b>）。当普通 IO 用会失去烧录与调试能力，<b>禁止当 GPIO</b>。' },
+    { n: 'SWCLK',   t: 'ban', d: '<b>PA14 = SWCLK</b>（SWD 时钟线）。同 PA13：被调试口占用，<b>禁止当 GPIO</b>。' },
+    { n: 'GND',     t: 'pwr', d: 'ST-LINK 必须与板子共地，否则烧录时序错乱。' }
+  ];
+
+  const gPins = document.getElementById('wg-bpp-pins');
+  const gSwd = document.getElementById('wg-bpp-swd');
+  const gJumper = document.getElementById('wg-bpp-jumpers');
+  const selName = document.getElementById('wg-bpp-selname');
+  const selTag = document.getElementById('wg-bpp-seltag');
+  const selDesc = document.getElementById('wg-bpp-seldesc');
+
+  let currentPad = null;
+
+  function addPin(p, geo) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'wg-bpp-pin');
+    if (geo.stub) {
+      const s = document.createElementNS(NS, 'rect');
+      s.setAttribute('x', geo.stub.x); s.setAttribute('y', geo.stub.y);
+      s.setAttribute('width', geo.stub.w); s.setAttribute('height', geo.stub.h);
+      s.setAttribute('rx', 2);
+      s.setAttribute('fill', '#c9ccd1');
+      g.appendChild(s);
+    }
+    const pad = document.createElementNS(NS, 'rect');
+    pad.setAttribute('class', 'wg-bpp-pad');
+    pad.setAttribute('x', geo.x); pad.setAttribute('y', geo.y);
+    pad.setAttribute('width', geo.w); pad.setAttribute('height', geo.h);
+    pad.setAttribute('rx', geo.r === undefined ? 5 : geo.r);
+    pad.setAttribute('fill', CAT[p.t].c);
+    pad.setAttribute('stroke', '#10231c');
+    pad.setAttribute('stroke-width', '1.5');
+    if (geo.dash) pad.setAttribute('stroke-dasharray', '6 4');
+    g.appendChild(pad);
+
+    const tx = document.createElementNS(NS, 'text');
+    tx.setAttribute('x', geo.x + geo.w / 2);
+    tx.setAttribute('y', geo.y + geo.h / 2 + 4.5);
+    tx.setAttribute('text-anchor', 'middle');
+    tx.setAttribute('fill', '#ffffff');
+    tx.setAttribute('font-size', geo.fs || '12');
+    tx.setAttribute('font-weight', 'bold');
+    tx.textContent = p.n;
+    g.appendChild(tx);
+
+    const show = function () {
+      if (currentPad) currentPad.setAttribute('stroke', '#10231c');
+      if (currentPad) currentPad.setAttribute('stroke-width', '1.5');
+      currentPad = pad;
+      pad.setAttribute('stroke', '#ffb84d');
+      pad.setAttribute('stroke-width', '3');
+      selName.textContent = p.n;
+      selTag.textContent = CAT[p.t].e + ' ' + CAT[p.t].n;
+      selTag.style.background = CAT[p.t].c;
+      selDesc.innerHTML = p.d;
+    };
+    g.addEventListener('click', show);
+    (geo.host || gPins).appendChild(g);
+    return show;
+  }
+
+  // 两排 20 + 20
+  let showDefault = null;
+  LEFT.forEach(function (p, i) {
+    const y = 84 + i * 30;
+    addPin(p, { x: 106, y: y, w: 84, h: 24, stub: { x: 72, y: y + 7, w: 32, h: 10 } });
+  });
+  RIGHT.forEach(function (p, i) {
+    const y = 84 + i * 30;
+    addPin(p, { x: 450, y: y, w: 84, h: 24, stub: { x: 534, y: y + 7, w: 32, h: 10 } });
+  });
+
+  // SWD 4 针（底端）
+  SWD.forEach(function (p, i) {
+    const x = 172 + i * 74;
+    addPin(p, { x: x, y: 706, w: 70, h: 26, fs: '11', dash: true, host: gSwd,
+                stub: { x: x + 30, y: 732, w: 10, h: 14 } });
+  });
+
+  // 跳帽：BOOT0 / BOOT1（PB2），以及复位键旁的用户 LED 说明
+  const boot0 = { n: 'BOOT0', t: 'pwr', d: '<b>BOOT0 跳线（非 GPIO）</b>：= 0 从 Flash 正常运行程序；= 1 进 ISP 串口下载。<b>烧完程序必须拨回 0 再复位</b>，否则板子看起来像坏了一样不跑程序。' };
+  const boot1 = { n: 'BOOT1', t: 'ban', d: '<b>BOOT1 = PB2，启动配置脚</b>（在跳帽上，不在两排主排针里）。正常运行要拨到 0；<b>别把它当普通 IO</b>，乱接电平会选错启动源。' };
+  const s0 = addPin(boot0, { x: 206, y: 96, w: 96, h: 28, fs: '12', dash: true, host: gJumper, r: 4 });
+  const s1 = addPin(boot1, { x: 206, y: 134, w: 96, h: 28, fs: '12', dash: true, host: gJumper, r: 4 });
+
+  // 跳帽文字与标注（静态）
+  const note = document.createElementNS(NS, 'text');
+  note.setAttribute('x', 312); note.setAttribute('y', 153);
+  note.setAttribute('text-anchor', 'start');
+  note.setAttribute('fill', '#8fbfae'); note.setAttribute('font-size', '9.5');
+  note.textContent = 'PB2 · 正常 = 0';
+  gJumper.appendChild(note);
+
+  const t0 = document.createElementNS(NS, 'text');
+  t0.setAttribute('x', 312); t0.setAttribute('y', 115);
+  t0.setAttribute('text-anchor', 'start');
+  t0.setAttribute('fill', '#8fbfae'); t0.setAttribute('font-size', '9.5');
+  t0.textContent = '正常 = 0';
+  gJumper.appendChild(t0);
+
+  // 复位键
+  const rst = document.createElementNS(NS, 'rect');
+  rst.setAttribute('x', 356); rst.setAttribute('y', 96);
+  rst.setAttribute('width', 74); rst.setAttribute('height', 44);
+  rst.setAttribute('rx', 6);
+  rst.setAttribute('fill', '#d9dee2'); rst.setAttribute('stroke', '#8a9099');
+  gJumper.appendChild(rst);
+  const rstT = document.createElementNS(NS, 'text');
+  rstT.setAttribute('x', 393); rstT.setAttribute('y', 122);
+  rstT.setAttribute('text-anchor', 'middle');
+  rstT.setAttribute('fill', '#4a5057'); rstT.setAttribute('font-size', '11'); rstT.setAttribute('font-weight', 'bold');
+  rstT.textContent = 'NRST';
+  gJumper.appendChild(rstT);
+
+  // 指示灯与用户 LED 标注
+  const pwr = document.createElementNS(NS, 'circle');
+  pwr.setAttribute('cx', 366); pwr.setAttribute('cy', 178);
+  pwr.setAttribute('r', 7); pwr.setAttribute('fill', '#e74c3c');
+  gJumper.appendChild(pwr);
+  const pwrT = document.createElementNS(NS, 'text');
+  pwrT.setAttribute('x', 380); pwrT.setAttribute('y', 182);
+  pwrT.setAttribute('fill', '#8fbfae'); pwrT.setAttribute('font-size', '10');
+  pwrT.textContent = '电源灯';
+  gJumper.appendChild(pwrT);
+
+  const userLed = document.createElementNS(NS, 'circle');
+  userLed.setAttribute('cx', 240); userLed.setAttribute('cy', 200);
+  userLed.setAttribute('r', 8); userLed.setAttribute('fill', '#ffd24d'); userLed.setAttribute('stroke', '#e6a700');
+  gJumper.appendChild(userLed);
+  const userT = document.createElementNS(NS, 'text');
+  userT.setAttribute('x', 256); userT.setAttribute('y', 204);
+  userT.setAttribute('fill', '#8fbfae'); userT.setAttribute('font-size', '10');
+  userT.textContent = '用户 LED（PC13 旁，低电平亮）';
+  gJumper.appendChild(userT);
+
+  // 默认展示主角：PC13（右排第 2 针）
+  showDefault = RIGHT[1];
+  if (currentPad === null) {
+    selName.textContent = showDefault.n;
+    selTag.textContent = CAT[showDefault.t].e + ' ' + CAT[showDefault.t].n;
+    selTag.style.background = CAT[showDefault.t].c;
+    selDesc.innerHTML = showDefault.d;
+  }
+})();
+</script>
+</p>
+<h3>1.2 三个必须认识的词</h3>
+<table>
+<thead>
+<tr>
+<th>丝印</th>
+<th>全称</th>
+<th>白话解释</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>GPIO</strong></td>
+<td>General Purpose Input/Output，通用输入输出引脚</td>
+<td>芯片与外界沟通的&quot;手指&quot;：<strong>输出</strong>时它能对外给 3.3V 或 0V，<strong>输入</strong>时它能读出外面接的是高还是低</td>
+</tr>
+<tr>
+<td><strong>3V3</strong></td>
+<td>3.3V 电源输出</td>
+<td>板载稳压器输出的 3.3V，<strong>给传感器供电用</strong>（带不动马达这类大电流负载）</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td>Ground，接地</td>
+<td>电路的&quot;零电位参考点&quot;。<strong>没有共同的 GND，电压就无从谈起——共地是一切通讯的前提</strong>（第 5 课你会深刻体会）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🔮 <strong>前瞻一条（第 4 课要用）</strong>：本课只碰了&quot;数字输出&quot;。到第 4 课你会第一次读<strong>模拟量</strong>（电位器），到时注意一个 STM32duino 的兼容性细节——硬件 ADC 是 <strong>12 位</strong>，但 <code>analogRead()</code> 为兼容 Arduino <strong>默认只返回 10 位 <code>0–1023</code></strong>，必须先调用 <code>analogReadResolution(12)</code> 才拿到真正的 <code>0–4095</code>。先记在这，第 4 课正文细讲。</p>
+</blockquote>
+<h3>1.3 板载 LED 在哪个脚？引脚该写什么？</h3>
+<p><strong>板载 LED 接在 <code>PC13</code></strong>（<code>P</code> = 端口，<code>C</code> = C 组，<code>13</code> = 第 13 号脚）。</p>
+<p>这里必须先立一条全系列铁律：</p>
+<blockquote>
+<p>🚫 <strong>引脚永远写端口别名 <code>PC13</code>、<code>PA8</code>、<code>PB12</code>，绝不写 Arduino 数字序号。</strong></p>
+</blockquote>
+<pre><code class="language-cpp">const int LED_PIN = 13;   // ❌ 反面教材：13 在不同板卡变体里映射到不同引脚，
+                          //    你根本不知道 13 指向哪只脚，接错灯是常态
+const int LED_PIN = PC13; // ✅ 正确：直接点名物理引脚，换板也不会认错
+</code></pre>
+<h3>1.4 两个黄色跳线：BOOT0 和 BOOT1</h3>
+<p>板角有两组跳线帽，本课只关心 <strong>BOOT0</strong>：</p>
+<ul>
+<li><strong>BOOT0 = 0（默认位置）</strong>：上电后芯片从 Flash 运行你烧进去的程序 —— 正常工作模式</li>
+<li><strong>BOOT0 = 1</strong>：上电后芯片进入内部 ROM 里的 <strong>ISP 引导程序</strong>，等着从串口接收新代码 —— 烧录模式</li>
+</ul>
+<blockquote>
+<p>⚠️ <strong>先记住这个行为，第 6 课拆原理</strong>：只要 BOOT0 停在 1，你的程序就<strong>永远不会自动运行</strong>——板子看起来像&quot;变砖了&quot;，其实它只是在等你烧录。这是本课埋下的第二颗雷。</p>
+</blockquote>
+<hr>
+<h2>🛠️ 第二步：搭建开发环境（跟着做，别跳步）</h2>
+<h3>2.1 选择工具</h3>
+<p>我们用 <strong>Arduino IDE</strong> + <strong>ST 官方的 Arduino_Core_STM32（社区叫 STM32duino）</strong>。它是 ST 官方维护的 core，代码风格与整个教程一致，后面 14 课都能在它里面直接编译烧录。</p>
+<p>（进阶读者问：PlatformIO 和 HAL/CubeMX 呢？——工程化工具 PlatformIO 在第 13 课登场，工业级 HAL 框架是第 14 课的主角。先别贪多。）</p>
+<h3>2.2 安装四步走</h3>
+<p><strong>第 1 步：安装 Arduino IDE 2.x</strong></p>
+<p>官网 <a href="https://www.arduino.cc/en/software">https://www.arduino.cc/en/software</a> 下载对应系统版本并安装。</p>
+<p><strong>第 2 步：填入 ST 官方开发板网址</strong></p>
+<ol>
+<li>IDE → <strong>文件 → 首选项（File → Preferences）</strong></li>
+<li><strong>附加开发板管理器网址（Additional Boards Manager URLs）</strong> 填入：</li>
+</ol>
+<pre><code>https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
+</code></pre>
+<p><strong>第 3 步：安装核心包</strong></p>
+<p>左侧 <strong>开发板管理器（Boards Manager）</strong> 图标 → 搜索 <code>stm32</code> → 找到 <strong>STM32 MCU based boards</strong>（发布者 STMicroelectronics）→ 点安装（首次下载较久，耐心等进度条走完）。</p>
+<p><strong>第 4 步：选板子</strong></p>
+<ol>
+<li><strong>工具 → 开发板</strong>：老版本菜单叫 <strong>Generic STM32F103C8</strong>；新版本是 <strong>Generic STM32F1 series → BluePill F103C8</strong>（两种叫法都对，认准 F103C8）</li>
+<li><strong>工具 → CPU 频率（Clock）</strong>：<strong>72MHz</strong></li>
+<li><strong>工具 → Upload method（上传方式）</strong>：名称随版本略有差异——ST-LINK 烧录选 <strong>STLink</strong>（新版可能叫 <strong>STM32CubeProgrammer (SWD)</strong>）；串口 ISP 烧录选 <strong>Serial</strong>（新版可能叫 <strong>STM32CubeProgrammer (Serial)</strong>）</li>
+<li>若用 USB 转 TTL 看串口：Windows 设备管理器确认出现 COM 口（没有就装 CH340 驱动 <a href="http://www.wch.cn/downloads/CH341SER_EXE.html">http://www.wch.cn/downloads/CH341SER_EXE.html</a>）</li>
+</ol>
+<h3>2.3 无硬件方案：Wokwi 在线模拟器（两分钟就绪）</h3>
+<ol>
+<li>打开 <a href="https://wokwi.com">https://wokwi.com</a> → <strong>Start a new project</strong> → 模板选 <strong>STM32 Blue Pill</strong></li>
+<li>板子中央已内置 PC13 板载 LED，<strong>不用接线</strong></li>
+<li>粘贴本课代码 → 点绿色 <strong>Start</strong> → 右下角 <strong>Serial Monitor</strong> 选 <code>115200</code></li>
+<li>支持范围：GPIO / USART / I2C / SPI / EXTI / TIM1–4 已模拟，可挂 GDB 调试；<strong>DMA、IWDG、RTC 未实现</strong>（本课不涉及）</li>
+<li><strong>仿真无法验证的部分</strong>：烧录各条路（BOOT0 跳线、ST-LINK、USB bootloader）是真机专属行为，灯的实际亮度也取决于真实驱动电流——这两件事请按下面「第三步：烧录的三条路」在真机上验证</li>
+</ol>
+<hr>
+<h2>🔥 第三步：烧录的三条路（本课核心新知识）</h2>
+<p><strong>先把 USB 的真相说清楚，这是全网教程最容易讲错的一段：</strong></p>
+<blockquote>
+<p><strong>F103 是有 USB 2.0 全速外设的</strong>（引脚 <code>PA11/PA12</code>，板上那个 micro-USB 口就接在这两脚上）。但——
+① 芯片内部的 ROM 引导程序（bootloader）<strong>只支持 USART1 串口下载，不支持 USB DFU</strong>；
+② 出厂时也没有预装任何 USB 通信固件；
+③ 更坑的是，<strong>很多克隆板把 D+ 的上拉电阻 R10 错装成 10kΩ（正常应为 1.5kΩ）</strong>，就算你日后烧了 USB 固件，它也可能认不出来。</p>
+<p>所以<strong>插上板载 USB 只有供电，不会凭空出现虚拟串口、不会有&quot;新硬件&quot;提示、也不能直接烧录</strong>。想让板载 USB 干活，必须先用 ST-LINK 或串口 ISP 烧入一个 USB bootloader / CDC 固件（见第 ③ 条）。</p>
+</blockquote>
+<p><strong>结论：开箱即用的烧录正路有两条，第三条要自己先铺路。</strong></p>
+<h3>正路 ①：ST-LINK（SWD 调试口）—— 推荐新手首条</h3>
+<table>
+<thead>
+<tr>
+<th>ST-LINK 烧录器</th>
+<th>接 Blue Pill</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SWDIO</td>
+<td><strong>PA13</strong>（丝印 SWDIO）</td>
+</tr>
+<tr>
+<td>SWCLK</td>
+<td><strong>PA14</strong>（丝印 SWCLK）</td>
+</tr>
+<tr>
+<td>GND</td>
+<td><strong>GND（必须共地）</strong></td>
+</tr>
+<tr>
+<td>3.3V</td>
+<td>板 3.3V（<strong>或者</strong>板子自己用 USB 供电，ST-LINK 只接 GND/DIO/CLK 三根线）</td>
+</tr>
+</tbody></table>
+<p><code>Upload method</code> 选 <strong>STLink</strong> → 点上传 → 烧完自动运行，<strong>不用碰任何跳线</strong>。</p>
+<blockquote>
+<p>⚠️ 一旦你把 <code>PA13/PA14</code> 当普通 IO 用，烧录口就废了——这正是接线原则第 3 条点名它们的原因。</p>
+</blockquote>
+<h3>正路 ②：串口 ISP（BOOT0 + USB 转 TTL）—— 没有烧录器时的兜底路</h3>
+<table>
+<thead>
+<tr>
+<th>USB 转 TTL</th>
+<th>接 Blue Pill</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TX</td>
+<td><strong>PA10</strong>（板子的 RX）</td>
+</tr>
+<tr>
+<td>RX</td>
+<td><strong>PA9</strong>（板子的 TX）</td>
+</tr>
+<tr>
+<td>GND</td>
+<td><strong>GND</strong></td>
+</tr>
+</tbody></table>
+<p>操作顺序（顺序错了就烧不进去）：</p>
+<ol>
+<li><strong>BOOT0 跳线拨到 1</strong>（接 3.3V 一侧）</li>
+<li>按上表接好 USB 转 TTL，<strong>共地</strong></li>
+<li>按一下板上的<strong>复位键</strong>（没有按键的板子就重新插拔一次电源），让芯片进入 ISP 等待状态</li>
+<li><code>Upload method</code> 选 <strong>Serial</strong> → 选对 COM 口 → 点上传</li>
+<li>烧录完成后：<strong>把 BOOT0 拨回 0</strong> → 再复位一次 → <strong>程序才会自动运行</strong></li>
+</ol>
+<blockquote>
+<p>📌 <strong>为什么第 5 步必须做？</strong> BOOT0 = 1 时芯片每次上电都进 ISP 而不是运行你的程序。<strong>BOOT0 必须复位回 0</strong>，这就是本课埋下的第一颗雷——第 6 课引脚清算时，我们把&quot;芯片为什么这么设计&quot;讲透。</p>
+</blockquote>
+<h3>第 ③ 条路（选做，先知道有这回事）：给板子装上 USB bootloader</h3>
+<p>思路是&quot;鸡生蛋&quot;：用正路 ① 或 ② 先烧入一个 USB bootloader 固件到 Flash，此后板载 micro-USB 就能配合 <code>pio</code> / <code>dfu-util</code> 之类工具下载程序，<strong>还能虚拟出串口</strong>。这条路线属于进阶工具链，第 13 课（PlatformIO 工程化）我们再实操；<strong>本课一律走正路 ① 或 ②</strong>。</p>
+<h3>顺手接上&quot;电话线&quot;：串口打印</h3>
+<p>代码里用 <code>Serial</code> 说话，走的是 <strong>USART1（TX = PA9，RX = PA10）</strong>——它同时是烧录口，所以第 ② 条路烧完连串口监视器都现成：</p>
+<ul>
+<li>用 <strong>ST-LINK 烧录</strong>的读者：另接一个 USB 转 TTL 到 <code>PA9/PA10</code>（TX↔RX 交叉，GND 共地），才能在电脑上看到打印</li>
+<li>用 <strong>ISP 烧录</strong>的读者：烧完那根线不用拔，直接打开串口监视器即可</li>
+<li>监视器<strong>波特率必须选 115200</strong>，与代码一致</li>
+</ul>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 1 课：Hello Blue Pill —— 闪烁板载 LED + 串口说话
+// ============================================
+const int LED_PIN = PC13;   // 板载 LED 在 PC13，低电平点亮（灌电流）
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);   // 把 PC13 配置成&quot;输出&quot;方向
+  Serial.begin(115200);       // 打开 USART1，速率 115200（要和监视器一致）
+}
+
+void loop() {
+  digitalWrite(LED_PIN, LOW);     // PC13 内部接地 → 回路导通 → 灯亮
+  Serial.println(&quot;LED ON&quot;);
+  delay(1000);                    // 原地等待 1000 毫秒（这行是雷，见拆解）
+
+  digitalWrite(LED_PIN, HIGH);    // PC13 停在 3.3V → LED 两端无压差 → 灭
+  Serial.println(&quot;LED OFF&quot;);
+  delay(1000);
+}
+</code></pre>
+<p>上传成功后：板载灯 1 秒亮 1 秒灭，串口监视器同步滚动 <code>LED ON</code> / <code>LED OFF</code>。</p>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong><code>const int LED_PIN = PC13;</code></strong>
+给引脚起名字，而且用<strong>端口别名</strong>起名字。为什么不写 <code>13</code>？因为数字序号在不同板卡变体里映射到不同的脚，<code>PC13</code> 则永远指向那根物理引脚。接线变了只改这一行——第 1 课就养成的工程习惯。</p>
+<p><strong><code>pinMode(LED_PIN, OUTPUT)</code></strong>
+声明方向。引脚像水管，<code>OUTPUT</code> = 我往外供水（或吸水），<code>INPUT</code> = 我只读外面的水压。<strong>方向必须先声明</strong>，否则行为未定义——第 2 课的按键就轮到 <code>INPUT</code> 登场了。</p>
+<p><strong><code>digitalWrite(LED_PIN, LOW)</code> / <code>HIGH</code></strong>
+输出 0V 或 3.3V。<strong>数字信号只有 0 和 1 两档</strong>——那我想让灯&quot;半亮&quot;，输出 1.5V 不行吗？<code>digitalWrite</code> 背后是个开关，它没有&quot;半开&quot;这个物理状态。<strong>这个问题先记着，第 3 课 PWM 给你完整答案。</strong></p>
+<p><strong><code>delay(1000)</code></strong>
+阻塞式等待 1000 毫秒。<strong>等待期间芯片原地罚站</strong>：串口不发、按钮不读、什么都不干。你现在感觉不到疼，但第 3 课它会让呼吸灯抽搐，第 10 课它会把蓝牙搞断线——那时我们彻底告别它。</p>
+<p><!-- 组件：delay(1000) 阻塞时序动画 · 用于第 1 课 -->
+<div class="wgt wgt-blinkt" id="wg-blinkt">
+  <div class="wgt-head"><span>⏱️ 交互演示：delay(1000) 到底卡住了谁</span><span class="wgt-badge">播放 / 暂停 · 拖动速度滑杆</span></div>
+  <div class="wgt-body">
+    <div class="wg-blinkt-grid">
+      <div class="wg-blinkt-pane">
+        <div class="wg-blinkt-title">现在跑的代码：<code>digitalWrite(HIGH); delay(1000); digitalWrite(LOW); delay(1000);</code></div>
+        <svg viewBox="0 0 360 272" style="width:100%;height:auto;display:block" id="wg-blinkt-svg">
+          <!-- 行 A：程序执行 -->
+          <text x="34" y="47" text-anchor="end" fill="#6b6b6b" font-size="11">程序</text>
+          <rect x="40" y="26" width="8" height="30" fill="#2f7fd6"/>
+          <rect id="wg-blinkt-act1" x="50" y="26" width="138" height="30" fill="#ffd9a8" stroke="#e08a2e" stroke-width="1.5"/>
+          <text x="119" y="46" text-anchor="middle" fill="#9a6b00" font-size="11" font-weight="bold">delay(1000)</text>
+          <rect x="190" y="26" width="8" height="30" fill="#2f7fd6"/>
+          <rect id="wg-blinkt-act2" x="200" y="26" width="138" height="30" fill="#ffd9a8" stroke="#e08a2e" stroke-width="1.5"/>
+          <text x="269" y="46" text-anchor="middle" fill="#9a6b00" font-size="11" font-weight="bold">delay(1000)</text>
+          <text x="44" y="22" text-anchor="middle" fill="#2f7fd6" font-size="9.5">HIGH</text>
+          <text x="194" y="22" text-anchor="middle" fill="#2f7fd6" font-size="9.5">LOW</text>
+
+          <!-- 行 B：LED -->
+          <text x="34" y="102" text-anchor="end" fill="#6b6b6b" font-size="11">LED</text>
+          <path d="M 40 116 L 40 86 L 190 86 L 190 116 L 340 116" fill="none" stroke="#0b6e4f" stroke-width="3"/>
+          <circle id="wg-blinkt-led" cx="349" cy="101" r="10" fill="#e8e4dc" stroke="#c8c2b6" stroke-width="2"/>
+
+          <!-- 行 C：串口 -->
+          <text x="34" y="156" text-anchor="end" fill="#6b6b6b" font-size="11">串口</text>
+          <rect x="40" y="140" width="300" height="26" fill="#efece6"/>
+          <rect x="50" y="146" width="6" height="14" fill="#3fa67a"/>
+          <rect x="190" y="146" width="6" height="14" fill="#3fa67a"/>
+          <text x="196" y="157" text-anchor="middle" fill="#9a948a" font-size="10.5">delay() 期间被卡住，一个字都发不出去</text>
+
+          <!-- 行 D：按键 -->
+          <text x="34" y="196" text-anchor="end" fill="#6b6b6b" font-size="11">按键</text>
+          <rect x="40" y="180" width="300" height="26" fill="#efece6"/>
+          <rect x="50" y="186" width="6" height="14" fill="#3fa67a"/>
+          <rect x="190" y="186" width="6" height="14" fill="#3fa67a"/>
+          <text x="196" y="197" text-anchor="middle" fill="#9a948a" font-size="10.5">按键检测被挂起，按了也没人读</text>
+
+          <!-- 时间轴 -->
+          <line x1="40" y1="216" x2="340" y2="216" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="40" y1="211" x2="40" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="190" y1="211" x2="190" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="340" y1="211" x2="340" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <text x="40" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">0</text>
+          <text x="190" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">1000ms</text>
+          <text x="340" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">2000ms</text>
+          <path d="M 40 244 L 40 258 M 40 251 L 190 251 M 190 244 L 190 258 M 200 244 L 200 258 M 200 251 L 340 251 M 340 244 L 340 258"
+                fill="none" stroke="#c0392b" stroke-width="1.5"/>
+          <text x="115" y="268" text-anchor="middle" fill="#c0392b" font-size="10.5" font-weight="bold">整整 1000ms 全在罚站</text>
+          <text x="270" y="268" text-anchor="middle" fill="#c0392b" font-size="10.5" font-weight="bold">再来 1000ms</text>
+          <!-- 游标 -->
+          <line id="wg-blinkt-cursor" x1="40" y1="16" x2="40" y2="222" stroke="#c0392b" stroke-width="2" opacity=".85"/>
+        </svg>
+      </div>
+
+      <div class="wg-blinkt-pane">
+        <div class="wg-blinkt-title wg-blinkt-locked">🔒 第 3 课与第 10 课将彻底解决它</div>
+        <svg viewBox="0 0 360 272" style="width:100%;height:auto;display:block;opacity:.55" id="wg-blinkt-svg2">
+          <text x="34" y="47" text-anchor="end" fill="#6b6b6b" font-size="11">程序</text>
+          <rect x="40" y="26" width="300" height="30" fill="#e2f0e9" stroke="#3fa67a" stroke-width="1.5" stroke-dasharray="7 5"/>
+          <text x="190" y="46" text-anchor="middle" fill="#0b6e4f" font-size="11" font-weight="bold">loop() 轮询，没有任何空转</text>
+
+          <text x="34" y="102" text-anchor="end" fill="#6b6b6b" font-size="11">LED</text>
+          <path d="M 40 116 L 90 86 L 140 116 L 190 86 L 240 116 L 290 86 L 340 116" fill="none" stroke="#0b6e4f" stroke-width="3"/>
+          <circle cx="349" cy="101" r="10" fill="#ffd24d" stroke="#e6a700" stroke-width="2"/>
+
+          <text x="34" y="156" text-anchor="end" fill="#6b6b6b" font-size="11">串口</text>
+          <rect x="40" y="140" width="300" height="26" fill="#efece6"/>
+          <g fill="#3fa67a">
+            <rect x="60" y="146" width="6" height="14"/><rect x="110" y="146" width="6" height="14"/>
+            <rect x="160" y="146" width="6" height="14"/><rect x="210" y="146" width="6" height="14"/>
+            <rect x="260" y="146" width="6" height="14"/><rect x="310" y="146" width="6" height="14"/>
+          </g>
+          <text x="196" y="157" text-anchor="middle" fill="#9a948a" font-size="10.5">全程持续输出</text>
+
+          <text x="34" y="196" text-anchor="end" fill="#6b6b6b" font-size="11">按键</text>
+          <rect x="40" y="180" width="300" height="26" fill="#efece6"/>
+          <g fill="#3fa67a">
+            <rect x="75" y="186" width="6" height="14"/><rect x="145" y="186" width="6" height="14"/>
+            <rect x="215" y="186" width="6" height="14"/><rect x="285" y="186" width="6" height="14"/>
+          </g>
+          <text x="196" y="197" text-anchor="middle" fill="#9a948a" font-size="10.5">随时可读</text>
+
+          <line x1="40" y1="216" x2="340" y2="216" stroke="#9aa0a6" stroke-width="1.5"/>
+          <text x="190" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">同样的 2000ms</text>
+        </svg>
+        <ul class="wg-blinkt-list">
+          <li><b>第 3 课</b>：用 <code>millis()</code> 记时间戳代替 <code>delay()</code>，LED 渐变、串口、按键检测在同一个 <code>loop()</code> 里轮流被检查，谁也不等谁。</li>
+          <li><b>第 10 课</b>：升级成状态机，每个重连/重试任务持有<b>独立的时间戳</b>（<code>lastBtRetry</code> 与 <code>lastMqttRetry</code> 互不清零），业务 <code>loop()</code> 里彻底禁用阻塞式 <code>delay()</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="wg-blinkt-ctrl">
+      <button id="wg-blinkt-play">暂停</button>
+      <label class="wg-blinkt-speed">速度 <b id="wg-blinkt-speedlab">1×</b>
+        <input type="range" id="wg-blinkt-speed" min="0.25" max="2" step="0.25" value="1">
+      </label>
+      <span class="wg-blinkt-status" id="wg-blinkt-status">正在 delay(1000)：0 / 1000ms —— 串口与按键检测原地罚站</span>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么整条时间线都是灰的</b>：<code>delay()</code> 不是"等一会儿"，而是<b>让 CPU 原地空转到计时结束</b>，期间 <code>loop()</code> 根本不会回到开头——串口缓冲区不被读取、按键电平没人采样，全被拖住。
+      按下按键的那 1 秒里，程序对世界一无所知。
+    </p>
+  </div>
+</div>
+<style>
+.wg-blinkt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.wg-blinkt-title { font-size: .82em; color: var(--fg); background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: .45em .6em; margin-bottom: 8px; line-height: 1.5; }
+.wg-blinkt-title code { font-size: .95em; }
+.wg-blinkt-locked { background: var(--quote-bg); border-style: dashed; border-color: #d9b100; color: #9a6b00; font-weight: 700; }
+.wg-blinkt-list { margin: 8px 0 0; padding-left: 1.1em; font-size: .8em; color: var(--muted); line-height: 1.7; }
+.wg-blinkt-list b { color: var(--fg); }
+.wg-blinkt-ctrl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.wg-blinkt-speed { font-size: .85em; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+.wg-blinkt-speed input[type=range] { width: 130px; accent-color: #0f5a9e; }
+.wg-blinkt-speed b { color: #0f5a9e; min-width: 2.4em; display: inline-block; }
+.wg-blinkt-status { font-size: .8em; color: #9a6b00; background: #fff6e0; border: 1px solid #f0dfae; border-radius: 999px; padding: .3em .8em; }
+.wgt-blinkt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+@media (max-width: 720px) { .wg-blinkt-grid { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-blinkt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  const cursor = document.getElementById('wg-blinkt-cursor');
+  const play = document.getElementById('wg-blinkt-play');
+  const speed = document.getElementById('wg-blinkt-speed');
+  const speedLab = document.getElementById('wg-blinkt-speedlab');
+  const status = document.getElementById('wg-blinkt-status');
+  const act1 = document.getElementById('wg-blinkt-act1');
+  const act2 = document.getElementById('wg-blinkt-act2');
+  const led = document.getElementById('wg-blinkt-led');
+
+  const X0 = 40, X1 = 340;      // 时间轴像素范围 = 0..2000ms
+  let p = 0;                      // 归一化进度 0..1
+  let running = true;
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(now - last, 120); // 防止切后台后一次跳很远
+    last = now;
+    if (running) {
+      p += dt * parseFloat(speed.value) / 2000; // 1× 时 2000ms 程序时间 = 2 秒真实时间
+      if (p >= 1) p -= 1;
+    }
+    const x = X0 + (X1 - X0) * p;
+    cursor.setAttribute('x1', x);
+    cursor.setAttribute('x2', x);
+
+    const t = p * 2000;                       // 程序时间 ms
+    const inDelay = (t < 1000 && t > 0.5) || t > 1000.5;
+    act1.setAttribute('opacity', (t < 1000) ? '1' : '0.35');
+    act2.setAttribute('opacity', (t >= 1000) ? '1' : '0.35');
+    if (t < 1000) {
+      led.style.fill = '#ffd24d';
+      led.style.stroke = '#e6a700';
+    } else {
+      led.style.fill = '#e8e4dc';
+      led.style.stroke = '#c8c2b6';
+    }
+    if (inDelay) {
+      const block = t < 1000 ? t : t - 1000;
+      status.textContent = '正在 delay(1000)：已阻塞 ' + Math.round(block) + ' / 1000ms —— 串口与按键检测原地罚站';
+    } else {
+      status.textContent = '执行到 digitalWrite()：只有一瞬，随后立刻又进入 delay()';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  play.onclick = function () {
+    running = !running;
+    play.textContent = running ? '暂停' : '播放';
+    play.classList.toggle('active', !running);
+  };
+  speed.oninput = function () {
+    speedLab.textContent = parseFloat(speed.value) + '×';
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</p>
+<p><strong><code>Serial.begin(115200)</code> / <code>Serial.println(...)</code></strong>
+打开串口并发送一行字。这是你与芯片对话的第一条电话线：<strong>没有屏幕的芯片，全靠串口&quot;说话&quot;</strong>，嵌入式开发 80% 的调试靠它。115200 是波特率——双方约定的&quot;语速&quot;，两边不一致就是乱码。</p>
+<p><strong>烧录之后发生了什么？</strong>
+代码被写进 64KB Flash，断电也在；每次上电，芯片从头执行 <code>setup()</code>，然后永远绕着 <code>loop()</code> 转圈——嵌入式程序没有&quot;跑完就退出&quot;，设备要永远工作下去。</p>
+<blockquote>
+<p>🔑 <strong>核心心智模型建立</strong>：<code>代码里的 PC13</code> → <code>芯片的物理引脚 PC13</code> → <code>板上 LED 亮灭</code> → <code>串口同步打印</code>。这就是&quot;代码如何变成物理动作&quot;的完整链路。后面 14 课，只是在这条链路的两端不断加东西。</p>
+</blockquote>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 开发板管理器里 <strong>STM32 MCU based boards</strong> 安装完成，板卡选 F103C8（<code>Generic STM32F103C8</code> 或 <code>Generic STM32F1 series → BluePill F103C8</code>）、CPU 72MHz</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 走通烧录正路之一（ST-LINK 或 串口 ISP），编译上传无报错</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 板载 LED（PC13）以约 1 秒亮、1 秒灭的节奏闪烁</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 串口监视器（115200）同步打印 <code>LED ON</code> / <code>LED OFF</code>，<strong>无乱码</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 若用 ISP 烧录：<strong>BOOT0 拨回 0 后再复位</strong>，程序能自动运行</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> 断电重新上电，灯照常闪烁（证明程序真的在 Flash 里，不是电脑在跑）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 不看笔记，能画出板载灯的完整回路（3.3V → 电阻 → LED → PC13 → GND），并说出 <code>LOW</code> 为什么反而让灯亮、以及为什么它偏暗</li>
+</ul>
+<p><strong>全部打勾 → 你完成了嵌入式界的 Hello World，进入第 2 课。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>改节奏</strong>：把两处 <code>delay(1000)</code> 改成 <code>delay(200)</code>，灯快闪。思考：为什么改代码里的数字就能改变物理世界的节奏？</li>
+<li><strong>让打印更热闹</strong>：在 <code>Serial.println(&quot;LED ON&quot;)</code> 后面再加一行，打印你的名字；试着把 <code>LED OFF</code> 那次改成打印&quot;现在是黑暗时刻&quot;。</li>
+<li><strong>反面教材实测（选做）</strong>：把 <code>LED_PIN</code> 改成 <code>const int LED_PIN = 13;</code> 上传，观察板载灯还闪不闪、串口还有没有输出——把现象原样记进笔记本。这就是&quot;数字序号不可靠&quot;的现场证据，第 6 课对答案。</li>
+<li><strong>欧姆定律练手（这题有下文！）</strong>：外接红色 LED 导通时两端约 2V，想把电流控制在 10mA（0.01A），电阻要分掉 3.3V − 2V = 1.3V，由 <code>I = V/R</code> 算得 <code>R = 1.3V ÷ 0.01A = 130Ω</code>。<strong>但你去商店买电阻会发现根本没有 130Ω 这个规格</strong>——为什么？标准阻值到底长什么样？第 2 课开头我们先破这桩悬案。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>开发板管理器搜不到 stm32</td>
+<td>附加网址没填 / 网络没拉到索引</td>
+<td>首选项里补上 ST 官方 JSON 地址，重启 IDE；网络不稳时挂代理重试</td>
+</tr>
+<tr>
+<td><code>PA13/PA14</code> 接了 LED，上传后调试口失效</td>
+<td>SWD 引脚被当普通 IO，烧录口自废</td>
+<td>LED 换回 <code>PC13</code>；烧录口引脚永远别接负载</td>
+</tr>
+<tr>
+<td>上传报 <code>no target connected</code> / DAP 错误 / <code>device ID</code> 校验失败</td>
+<td>① SWD 接线错、没共地 ② <strong>克隆芯片</strong>——市售 Blue Pill 大量是 CKS32 / GD32 / APM32 克隆片，不是真 ST 芯片</td>
+<td>核对 SWDIO=PA13、SWCLK=PA14、GND 共地，重新插紧；若报 device ID 错误，想到克隆片：烧录配置里勾选&quot;兼容克隆 MCU&quot;或换支持 CKS32/GD32 的烧录方式</td>
+</tr>
+<tr>
+<td>用 ISP 烧录成功，灯却完全不闪</td>
+<td><strong>BOOT0 还停在 1</strong>，芯片只进 ISP 不跑程序</td>
+<td><strong>BOOT0 拨回 0</strong>，再复位一次（本课埋的雷，第 6 课揭原理）</td>
+</tr>
+<tr>
+<td>串口监视器全乱码 <code>???</code> <code>¡¡¡</code></td>
+<td>波特率不匹配</td>
+<td>监视器改成 <strong>115200</strong>，与代码一致</td>
+</tr>
+<tr>
+<td>串口监视器一个字都没有</td>
+<td>① 没接 USB 转 TTL ② TX/RX 接反 ③ 没共地</td>
+<td>TX→PA10、RX→PA9 交叉接，GND 必须相连；换 COM 口重开监视器</td>
+</tr>
+<tr>
+<td>灯在闪但暗得可怜</td>
+<td><strong>PC13 弱驱动（≤3mA）+ 低电平点亮</strong>，属正常现象</td>
+<td>记录现象即可；想看亮灯等第 2 课外接 LED（PA8）；完整根因第 6 课揭晓</td>
+</tr>
+<tr>
+<td>代码里写 <code>13</code>，灯毫无反应</td>
+<td>Arduino 数字序号与 STM32 引脚映射不一致</td>
+<td>改用端口别名 <code>PC13</code>（挑战 3 你刚亲手验证过）</td>
+</tr>
+<tr>
+<td>插上板载 USB，设备管理器什么都不多出来</td>
+<td><strong>不是没有 USB 外设，而是没有可用固件</strong>：F103 有 USB（<code>PA11/PA12</code>），但 ROM bootloader 只认 USART1、不支持 USB DFU，出厂也没装 USB 通信固件</td>
+<td>正常现象；烧录走 ST-LINK 或串口 ISP，看串口另接 USB 转 TTL。想用板载 USB 先烧 USB bootloader（第 ③ 条路），注意克隆板 R10 电阻可能是错的</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>灯会自己闪了，但它还听不懂人话。<strong>第 2 课：数字信号与基本电路——按键点灯</strong>：你会第一次搭真实电路（面包板 + 外接 LED + 限流电阻），第一次写<strong>输入</strong>代码（读按钮），并在开头破掉本课埋下的 <strong>130Ω 悬案</strong>（标准阻值到底是怎么定的）。同时，两颗新雷已经埋好：<strong>按键抖动</strong>与<strong>浮空引脚</strong>——第 6 课、第 10 课拆。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <div class="pager-empty">已经是第一课啦</div>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="02-%E6%95%B0%E5%AD%97%E4%BF%A1%E5%8F%B7%E4%B8%8E%E5%9F%BA%E6%9C%AC%E7%94%B5%E8%B7%AF.html"><span class="dir">下一课 →</span><span class="ttl">第 2 课：数字信号与基本电路——按键点灯</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "01";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!-- 组件：delay(1000) 阻塞时序动画 · 用于第 1 课 -->
+<div class="wgt wgt-blinkt" id="wg-blinkt">
+  <div class="wgt-head"><span>⏱️ 交互演示：delay(1000) 到底卡住了谁</span><span class="wgt-badge">播放 / 暂停 · 拖动速度滑杆</span></div>
+  <div class="wgt-body">
+    <div class="wg-blinkt-grid">
+      <div class="wg-blinkt-pane">
+        <div class="wg-blinkt-title">现在跑的代码：<code>digitalWrite(HIGH); delay(1000); digitalWrite(LOW); delay(1000);</code></div>
+        <svg viewBox="0 0 360 272" style="width:100%;height:auto;display:block" id="wg-blinkt-svg">
+          <!-- 行 A：程序执行 -->
+          <text x="34" y="47" text-anchor="end" fill="#6b6b6b" font-size="11">程序</text>
+          <rect x="40" y="26" width="8" height="30" fill="#2f7fd6"/>
+          <rect id="wg-blinkt-act1" x="50" y="26" width="138" height="30" fill="#ffd9a8" stroke="#e08a2e" stroke-width="1.5"/>
+          <text x="119" y="46" text-anchor="middle" fill="#9a6b00" font-size="11" font-weight="bold">delay(1000)</text>
+          <rect x="190" y="26" width="8" height="30" fill="#2f7fd6"/>
+          <rect id="wg-blinkt-act2" x="200" y="26" width="138" height="30" fill="#ffd9a8" stroke="#e08a2e" stroke-width="1.5"/>
+          <text x="269" y="46" text-anchor="middle" fill="#9a6b00" font-size="11" font-weight="bold">delay(1000)</text>
+          <text x="44" y="22" text-anchor="middle" fill="#2f7fd6" font-size="9.5">HIGH</text>
+          <text x="194" y="22" text-anchor="middle" fill="#2f7fd6" font-size="9.5">LOW</text>
+
+          <!-- 行 B：LED -->
+          <text x="34" y="102" text-anchor="end" fill="#6b6b6b" font-size="11">LED</text>
+          <path d="M 40 116 L 40 86 L 190 86 L 190 116 L 340 116" fill="none" stroke="#0b6e4f" stroke-width="3"/>
+          <circle id="wg-blinkt-led" cx="349" cy="101" r="10" fill="#e8e4dc" stroke="#c8c2b6" stroke-width="2"/>
+
+          <!-- 行 C：串口 -->
+          <text x="34" y="156" text-anchor="end" fill="#6b6b6b" font-size="11">串口</text>
+          <rect x="40" y="140" width="300" height="26" fill="#efece6"/>
+          <rect x="50" y="146" width="6" height="14" fill="#3fa67a"/>
+          <rect x="190" y="146" width="6" height="14" fill="#3fa67a"/>
+          <text x="196" y="157" text-anchor="middle" fill="#9a948a" font-size="10.5">delay() 期间被卡住，一个字都发不出去</text>
+
+          <!-- 行 D：按键 -->
+          <text x="34" y="196" text-anchor="end" fill="#6b6b6b" font-size="11">按键</text>
+          <rect x="40" y="180" width="300" height="26" fill="#efece6"/>
+          <rect x="50" y="186" width="6" height="14" fill="#3fa67a"/>
+          <rect x="190" y="186" width="6" height="14" fill="#3fa67a"/>
+          <text x="196" y="197" text-anchor="middle" fill="#9a948a" font-size="10.5">按键检测被挂起，按了也没人读</text>
+
+          <!-- 时间轴 -->
+          <line x1="40" y1="216" x2="340" y2="216" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="40" y1="211" x2="40" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="190" y1="211" x2="190" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <line x1="340" y1="211" x2="340" y2="221" stroke="#9aa0a6" stroke-width="1.5"/>
+          <text x="40" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">0</text>
+          <text x="190" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">1000ms</text>
+          <text x="340" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">2000ms</text>
+          <path d="M 40 244 L 40 258 M 40 251 L 190 251 M 190 244 L 190 258 M 200 244 L 200 258 M 200 251 L 340 251 M 340 244 L 340 258"
+                fill="none" stroke="#c0392b" stroke-width="1.5"/>
+          <text x="115" y="268" text-anchor="middle" fill="#c0392b" font-size="10.5" font-weight="bold">整整 1000ms 全在罚站</text>
+          <text x="270" y="268" text-anchor="middle" fill="#c0392b" font-size="10.5" font-weight="bold">再来 1000ms</text>
+          <!-- 游标 -->
+          <line id="wg-blinkt-cursor" x1="40" y1="16" x2="40" y2="222" stroke="#c0392b" stroke-width="2" opacity=".85"/>
+        </svg>
+      </div>
+
+      <div class="wg-blinkt-pane">
+        <div class="wg-blinkt-title wg-blinkt-locked">🔒 第 3 课与第 10 课将彻底解决它</div>
+        <svg viewBox="0 0 360 272" style="width:100%;height:auto;display:block;opacity:.55" id="wg-blinkt-svg2">
+          <text x="34" y="47" text-anchor="end" fill="#6b6b6b" font-size="11">程序</text>
+          <rect x="40" y="26" width="300" height="30" fill="#e2f0e9" stroke="#3fa67a" stroke-width="1.5" stroke-dasharray="7 5"/>
+          <text x="190" y="46" text-anchor="middle" fill="#0b6e4f" font-size="11" font-weight="bold">loop() 轮询，没有任何空转</text>
+
+          <text x="34" y="102" text-anchor="end" fill="#6b6b6b" font-size="11">LED</text>
+          <path d="M 40 116 L 90 86 L 140 116 L 190 86 L 240 116 L 290 86 L 340 116" fill="none" stroke="#0b6e4f" stroke-width="3"/>
+          <circle cx="349" cy="101" r="10" fill="#ffd24d" stroke="#e6a700" stroke-width="2"/>
+
+          <text x="34" y="156" text-anchor="end" fill="#6b6b6b" font-size="11">串口</text>
+          <rect x="40" y="140" width="300" height="26" fill="#efece6"/>
+          <g fill="#3fa67a">
+            <rect x="60" y="146" width="6" height="14"/><rect x="110" y="146" width="6" height="14"/>
+            <rect x="160" y="146" width="6" height="14"/><rect x="210" y="146" width="6" height="14"/>
+            <rect x="260" y="146" width="6" height="14"/><rect x="310" y="146" width="6" height="14"/>
+          </g>
+          <text x="196" y="157" text-anchor="middle" fill="#9a948a" font-size="10.5">全程持续输出</text>
+
+          <text x="34" y="196" text-anchor="end" fill="#6b6b6b" font-size="11">按键</text>
+          <rect x="40" y="180" width="300" height="26" fill="#efece6"/>
+          <g fill="#3fa67a">
+            <rect x="75" y="186" width="6" height="14"/><rect x="145" y="186" width="6" height="14"/>
+            <rect x="215" y="186" width="6" height="14"/><rect x="285" y="186" width="6" height="14"/>
+          </g>
+          <text x="196" y="197" text-anchor="middle" fill="#9a948a" font-size="10.5">随时可读</text>
+
+          <line x1="40" y1="216" x2="340" y2="216" stroke="#9aa0a6" stroke-width="1.5"/>
+          <text x="190" y="232" text-anchor="middle" fill="#9aa0a6" font-size="10">同样的 2000ms</text>
+        </svg>
+        <ul class="wg-blinkt-list">
+          <li><b>第 3 课</b>：用 <code>millis()</code> 记时间戳代替 <code>delay()</code>，LED 渐变、串口、按键检测在同一个 <code>loop()</code> 里轮流被检查，谁也不等谁。</li>
+          <li><b>第 10 课</b>：升级成状态机，每个重连/重试任务持有<b>独立的时间戳</b>（<code>lastBtRetry</code> 与 <code>lastMqttRetry</code> 互不清零），业务 <code>loop()</code> 里彻底禁用阻塞式 <code>delay()</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="wg-blinkt-ctrl">
+      <button id="wg-blinkt-play">暂停</button>
+      <label class="wg-blinkt-speed">速度 <b id="wg-blinkt-speedlab">1×</b>
+        <input type="range" id="wg-blinkt-speed" min="0.25" max="2" step="0.25" value="1">
+      </label>
+      <span class="wg-blinkt-status" id="wg-blinkt-status">正在 delay(1000)：0 / 1000ms —— 串口与按键检测原地罚站</span>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么整条时间线都是灰的</b>：<code>delay()</code> 不是"等一会儿"，而是<b>让 CPU 原地空转到计时结束</b>，期间 <code>loop()</code> 根本不会回到开头——串口缓冲区不被读取、按键电平没人采样，全被拖住。
+      按下按键的那 1 秒里，程序对世界一无所知。
+    </p>
+  </div>
+</div>
+<style>
+.wg-blinkt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.wg-blinkt-title { font-size: .82em; color: var(--fg); background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: .45em .6em; margin-bottom: 8px; line-height: 1.5; }
+.wg-blinkt-title code { font-size: .95em; }
+.wg-blinkt-locked { background: var(--quote-bg); border-style: dashed; border-color: #d9b100; color: #9a6b00; font-weight: 700; }
+.wg-blinkt-list { margin: 8px 0 0; padding-left: 1.1em; font-size: .8em; color: var(--muted); line-height: 1.7; }
+.wg-blinkt-list b { color: var(--fg); }
+.wg-blinkt-ctrl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.wg-blinkt-speed { font-size: .85em; color: var(--fg); display: flex; align-items: center; gap: 8px; }
+.wg-blinkt-speed input[type=range] { width: 130px; accent-color: #0f5a9e; }
+.wg-blinkt-speed b { color: #0f5a9e; min-width: 2.4em; display: inline-block; }
+.wg-blinkt-status { font-size: .8em; color: #9a6b00; background: #fff6e0; border: 1px solid #f0dfae; border-radius: 999px; padding: .3em .8em; }
+.wgt-blinkt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+@media (max-width: 720px) { .wg-blinkt-grid { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-blinkt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  const cursor = document.getElementById('wg-blinkt-cursor');
+  const play = document.getElementById('wg-blinkt-play');
+  const speed = document.getElementById('wg-blinkt-speed');
+  const speedLab = document.getElementById('wg-blinkt-speedlab');
+  const status = document.getElementById('wg-blinkt-status');
+  const act1 = document.getElementById('wg-blinkt-act1');
+  const act2 = document.getElementById('wg-blinkt-act2');
+  const led = document.getElementById('wg-blinkt-led');
+
+  const X0 = 40, X1 = 340;      // 时间轴像素范围 = 0..2000ms
+  let p = 0;                      // 归一化进度 0..1
+  let running = true;
+  let last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(now - last, 120); // 防止切后台后一次跳很远
+    last = now;
+    if (running) {
+      p += dt * parseFloat(speed.value) / 2000; // 1× 时 2000ms 程序时间 = 2 秒真实时间
+      if (p >= 1) p -= 1;
+    }
+    const x = X0 + (X1 - X0) * p;
+    cursor.setAttribute('x1', x);
+    cursor.setAttribute('x2', x);
+
+    const t = p * 2000;                       // 程序时间 ms
+    const inDelay = (t < 1000 && t > 0.5) || t > 1000.5;
+    act1.setAttribute('opacity', (t < 1000) ? '1' : '0.35');
+    act2.setAttribute('opacity', (t >= 1000) ? '1' : '0.35');
+    if (t < 1000) {
+      led.style.fill = '#ffd24d';
+      led.style.stroke = '#e6a700';
+    } else {
+      led.style.fill = '#e8e4dc';
+      led.style.stroke = '#c8c2b6';
+    }
+    if (inDelay) {
+      const block = t < 1000 ? t : t - 1000;
+      status.textContent = '正在 delay(1000)：已阻塞 ' + Math.round(block) + ' / 1000ms —— 串口与按键检测原地罚站';
+    } else {
+      status.textContent = '执行到 digitalWrite()：只有一瞬，随后立刻又进入 delay()';
+    }
+    requestAnimationFrame(frame);
+  }
+
+  play.onclick = function () {
+    running = !running;
+    play.textContent = running ? '暂停' : '播放';
+    play.classList.toggle('active', !running);
+  };
+  speed.oninput = function () {
+    speedLab.textContent = parseFloat(speed.value) + '×';
+  };
+  requestAnimationFrame(frame);
+})();
+</script>

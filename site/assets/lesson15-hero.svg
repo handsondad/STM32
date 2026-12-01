@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h15bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <filter id="h15ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h15bg)"/>
+  <text x="60" y="50" fill="#0f5a9e" font-size="21" font-weight="bold">第 15 课 · AI 专题——嵌入式遇上大模型（毕业模块）</text>
+
+  <!-- ===== 三条交汇路线 ===== -->
+  <g filter="url(#h15ds)">
+    <rect x="66" y="76" width="330" height="92" rx="12" fill="#ffffff" stroke="#c9d3de" stroke-width="2"/>
+    <rect x="66" y="76" width="330" height="28" rx="12" fill="#2c3e50"/>
+    <rect x="66" y="94" width="330" height="10" fill="#2c3e50"/>
+    <text x="84" y="95" fill="#ffffff" font-size="12" font-weight="bold">路线① 用 AI 写代码（你已在实践）</text>
+  </g>
+  <text x="84" y="126" fill="#4a5568" font-size="11">PC 上的 LLM 帮你写/改代码、审报错</text>
+  <text x="84" y="150" fill="#0b6e4f" font-size="10.5">本教程 = AI 辅助开发的产物 ✓ 会提问、会验证</text>
+
+  <g filter="url(#h15ds)">
+    <rect x="66" y="178" width="330" height="92" rx="12" fill="#eef4fb" stroke="#0f5a9e" stroke-width="2"/>
+    <rect x="66" y="178" width="330" height="28" rx="12" fill="#0f5a9e"/>
+    <text x="84" y="197" fill="#ffffff" font-size="12" font-weight="bold">路线② 边缘 AI（本课主角）</text>
+  </g>
+  <text x="84" y="228" fill="#2d3748" font-size="11">模型跑在 MCU 内部：唤醒词 / 异常检测 / 手势分类</text>
+  <text x="84" y="252" fill="#0f5a9e" font-size="10.5">离线 · &lt;100ms 低延迟 · 数据不出房间（隐私）</text>
+
+  <g filter="url(#h15ds)">
+    <rect x="66" y="280" width="330" height="62" rx="12" fill="#ffffff" stroke="#c9d3de" stroke-width="2"/>
+    <text x="84" y="306" fill="#4a5568" font-size="12" font-weight="bold">路线③ 云 AI</text>
+    <text x="84" y="330" fill="#8a9099" font-size="10.5">大模型在云端：能力强，但要网要钱（整句识别走这）</text>
+  </g>
+
+  <!-- ===== 中：TinyML 五步流水线 ===== -->
+  <text x="446" y="98" fill="#0f5a9e" font-size="13" font-weight="bold">TinyML 五步流水线——没有一步是全新的</text>
+  <g>
+    <rect x="446" y="112" width="132" height="64" rx="10" fill="#ffffff" stroke="#bcd3e8" stroke-width="2"/>
+    <text x="512" y="138" fill="#0f5a9e" font-size="11.5" text-anchor="middle" font-weight="bold">① 采集</text>
+    <text x="512" y="160" fill="#8a9099" font-size="9.5" text-anchor="middle">ADC · L4/L3</text>
+
+    <rect x="592" y="112" width="132" height="64" rx="10" fill="#ffffff" stroke="#bcd3e8" stroke-width="2"/>
+    <text x="658" y="138" fill="#0f5a9e" font-size="11.5" text-anchor="middle" font-weight="bold">② 训练</text>
+    <text x="658" y="160" fill="#8a9099" font-size="9.5" text-anchor="middle">PC/云上 · 板子零参与</text>
+
+    <rect x="738" y="112" width="132" height="64" rx="10" fill="#ffffff" stroke="#bcd3e8" stroke-width="2"/>
+    <text x="804" y="138" fill="#0f5a9e" font-size="11.5" text-anchor="middle" font-weight="bold">③ 转换</text>
+    <text x="804" y="160" fill="#8a9099" font-size="9.5" text-anchor="middle">h5 → tflite-micro</text>
+
+    <rect x="884" y="112" width="132" height="64" rx="10" fill="#eef4fb" stroke="#0f5a9e" stroke-width="2"/>
+    <text x="950" y="138" fill="#0f5a9e" font-size="11.5" text-anchor="middle" font-weight="bold">④ 量化</text>
+    <text x="950" y="160" fill="#c0392b" font-size="9.5" text-anchor="middle">float32→int8 · ÷4</text>
+
+    <rect x="1030" y="112" width="104" height="64" rx="10" fill="#ffffff" stroke="#bcd3e8" stroke-width="2"/>
+    <text x="1082" y="138" fill="#0f5a9e" font-size="11.5" text-anchor="middle" font-weight="bold">⑤ 部署</text>
+    <text x="1082" y="160" fill="#8a9099" font-size="9.5" text-anchor="middle">固件里推理</text>
+
+    <g stroke="#0f5a9e" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M580 144 L590 144"/><path d="M726 144 L736 144"/><path d="M872 144 L882 144"/><path d="M1018 144 L1028 144"/>
+    </g>
+  </g>
+
+  <!-- ===== 中下：可行性边界 ===== -->
+  <g filter="url(#h15ds)">
+    <rect x="446" y="196" width="688" height="106" rx="12" fill="#ffffff" stroke="#c9d3de" stroke-width="2"/>
+  </g>
+  <text x="466" y="222" fill="#0f5a9e" font-size="12" font-weight="bold">板子上能跑什么？（可行性边界）</text>
+  <g font-size="10.5" fill="#2d3748">
+    <text x="466" y="248">✅ 关键词唤醒 ~20KB　✅ 异常振动 ~50KB　✅ 手势分类 ~60KB</text>
+    <text x="466" y="270">⚠️ 32×32 图像分类 ~100KB（F103 装不下，要大芯片）　❌ 整句语音识别 MB 级 → 走路线③</text>
+    <text x="466" y="292" fill="#c0392b">STM32F103 只有 64KB Flash / 20KB RAM——比 ESP32 更紧，量化更狠、模型更小</text>
+  </g>
+
+  <!-- ===== 底部：毕业地图 ===== -->
+  <rect x="66" y="356" width="1068" height="70" rx="10" fill="#0f5a9e"/>
+  <text x="600" y="384" fill="#ffffff" font-size="13" text-anchor="middle" font-weight="bold">毕业进阶地图：产品开发工程师 ｜ 物联网系统架构 ｜ 边缘 AI 工程师——选一条走深</text>
+  <text x="600" y="407" fill="#cfe6ff" font-size="11" text-anchor="middle">通用基本功：C 语言深入 · Git 协作 · 读英文数据手册 · 示波器/逻辑分析仪——15 课之外真正值钱的四样</text>
+</svg>

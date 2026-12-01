@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课：串口通信与共地——让两个设备对话 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段二 · 输入与输出 · 第 5 / 15 课</span>
+  <span class="quick-jump">
+    <a href="04-%E6%A8%A1%E6%8B%9F%E4%B8%96%E7%95%8C%E4%B8%8EADC%E7%94%B5%E4%BD%8D%E5%99%A8.html" title="第 4 课：模拟世界——ADC 与电位器">‹ 上一课</a>
+    <a href="06-%E5%BC%95%E8%84%9A%E5%A4%A7%E6%B8%85%E7%AE%97%E4%B8%8EF103%E7%9A%84%E8%84%BE%E6%B0%94.html" title="第 6 课：引脚大清算——F103 的脾气">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 5 课：串口通信与共地——让两个设备对话</h1>
+<blockquote>
+<p><strong>阶段二 · 输入与输出</strong> ｜ 难度：★★☆☆☆ ｜ 预计用时：50–60 分钟（接线 20 分钟 + 写代码 30 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>USB-TTL 串口模块 ×1</strong>（CH340 / CP2102 均可，<strong>必须能切 3.3V 电平</strong>）、杜邦线 4 根、沿用第 3/4 课的 LED 与电位器接线
+<strong>无硬件替代</strong>：Wokwi 新建 <strong>STM32 Blue Pill</strong> → 粘贴本课代码点 Start → 用内置 <strong>Serial Monitor</strong> 收发（115200，发送框里敲 <code>1</code> / <code>0</code> 遥控灯）；<strong>&quot;两块板对话&quot;&quot;不共地乱码&quot;是物理层现象，仿真无法复现</strong>，真机验证法见 Checklist</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson05-hero.svg" alt="第 5 课效果预告：Blue Pill 与电脑串口对话，TX/RX 交叉、GND 共地"></p>
+<blockquote>
+<p>你将做出：<strong>电脑上敲一个字符，面包板上的灯立刻响应；与此同时板子每半秒主动汇报一次旋钮读数</strong>——芯片第一次&quot;开口说话&quot;，而且是能来能回的双向对话。</p>
+</blockquote>
+<p>前三课的数据都在单块板子内部打转：旋钮读数进了芯片，芯片又只把它变成亮度。这一课把数据<strong>送出板外</strong>——送进电脑、送到另一个设备。你会用到本系列用得最多的通信接口 <strong>UART 串口</strong>，并亲历新手翻车率第一的两个坑：<strong>线没交叉</strong>和<strong>没共地</strong>。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 1 课 GND 词条的伏笔：<strong>共地是一切通讯的前提</strong>，亲眼看见&quot;没共地 = 乱码&quot;</li>
+<li>✅ 吃透 UART 的三根线：<code>TX→RX</code> 交叉、<code>RX←TX</code> 交叉、<code>GND</code> 直连</li>
+<li>✅ 理解波特率与帧格式（115200、8N1），知道乱码的三种成因各长什么样</li>
+<li>✅ 写出<strong>收发双向</strong>的串口程序：<code>Serial.available()</code> 收命令 + 主动上报数据</li>
+<li>✅ 认清 <code>PA9/PA10</code> 这对脚的&quot;双重身份&quot;（打印口 = 烧录口，第 10 课算账）</li>
+</ol>
+<hr>
+<h2>🔁 开课先回收：GND 词条里那句被你跳过的话</h2>
+<p>第 1 课的术语表里，GND 那一行写着一句话，当时你大概扫了一眼就过去了：</p>
+<blockquote>
+<p><strong>共地是一切通讯的前提。</strong></p>
+</blockquote>
+<p>现在解释它为什么是&quot;前提&quot;。串口判断收到的是 0 还是 1，靠的是<strong>比较两根线之间的电压差</strong>——而&quot;差&quot;必须有个共同的参照点，这个参照点就是 <strong>0V，也就是 GND</strong>。</p>
+<p>打个比方：你和朋友约&quot;海拔 100 米处见&quot;，前提是你们用<strong>同一个海平面</strong>当基准。如果他的海平面比你高 50 米，他报的&quot;100 米&quot;在你这就是 150 米——<strong>数据没错，基准错了，全盘皆乱</strong>。</p>
+<blockquote>
+<p>🎯 <strong>本课最大的坑，就藏在这句话里</strong>：两块设备 TX/RX 接得完美交叉、波特率分毫不差，只要<strong>地线没接</strong>，你收到的就不是&quot;差一点的数据&quot;，而是<strong>一堆毫无规律的乱码</strong>。真机上试一次，你会记一辈子。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：UART——最朴素的&quot;一根线一个方向&quot;</h2>
+<p><strong>UART（Universal Asynchronous Receiver/Transmitter，通用异步收发器）</strong> 是最古老也最简单的通信方式，它的哲学是：</p>
+<blockquote>
+<p><strong>不要时钟线，不要片选线，两根信号线各管一个方向，双方约好速度，剩下的全靠默契。</strong></p>
+</blockquote>
+<pre><code>   Blue Pill                          对方设备
+   ┌─────────┐                       ┌─────────┐
+   │   PA9   │ ──── TX（我发你收）──→ │   RX    │
+   │  PA10   │ ←─── RX（你发我收）─── │   TX    │
+   │   GND   │ ──── 共同的 0V 基准 ── │   GND   │
+   └─────────┘                       └─────────┘
+        ↑ 三根线，缺一根就出事
+</code></pre>
+<p><strong>&quot;异步&quot;<strong>的意思是：<strong>没有时钟线</strong>告诉你&quot;现在该读第几位了&quot;。两边靠事先约定的</strong>波特率</strong>（每秒传多少位，本课统一 <strong>115200</strong>）各自掐表。所以收发双方的波特率<strong>必须一模一样</strong>——差一点，第一位就数错，后面全盘错位。</p>
+<p>一帧数据的格式叫 <strong>8N1</strong>：1 个起始位（拉低表示&quot;我要说话了&quot;）+ 8 个数据位 + 1 个停止位（拉高表示&quot;说完了&quot;）。这个格式收发双方也必须一致——好在 Arduino 的 <code>Serial.begin(115200)</code> 已经替你把这些都设好了。</p>
+<blockquote>
+<p>💡 <strong>为什么串口在嵌入式里活了 50 年？</strong> 因为它只要 2 根信号线 + 1 根地线，没有主从、没有地址、没有时钟，<strong>任何两颗芯片都能聊</strong>。从 8051 到 STM32 到树莓派，调试的第一句话永远是&quot;串口通了吗&quot;。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：三根线，三种翻车现场</h2>
+<table>
+<thead>
+<tr>
+<th>接法</th>
+<th>现象</th>
+<th>根因</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TX 接 TX、RX 接 RX</strong>（忘了交叉）</td>
+<td><strong>一帧都收不到</strong>，屏幕一片安静</td>
+<td>两边的&quot;嘴&quot;对着&quot;嘴&quot;，都在喊，没人听</td>
+</tr>
+<tr>
+<td><strong>TX/RX 交叉完美，GND 没接</strong></td>
+<td><strong>满屏乱码</strong>（<code>��¤¥±ÿ</code> 这种）</td>
+<td>没有共同 0V 基准，电平差在两边眼里各算各的</td>
+</tr>
+<tr>
+<td><strong>波特率不一致</strong>（一边 115200、一边 9600）</td>
+<td><strong>乱码 + 偶发&quot;正确&quot;字符</strong></td>
+<td>采样节拍差 12 倍，起始位数错，整帧错位</td>
+</tr>
+</tbody></table>
+<p><strong>三种翻车的签名不同，这是排障的关键</strong>：</p>
+<ul>
+<li><strong>完全没输出</strong> → 先查接线方向和程序有没有 <code>Serial.begin</code></li>
+<li><strong>稳定乱码</strong> → 先查共地（真机上 90% 是地线没接）</li>
+<li><strong>时好时坏的乱码</strong> → 先查波特率两边是否一致</li>
+</ul>
+<p><!-- 组件：串口三要素试验台 · 用于第 5 课 -->
+<div class="wgt wgt-uart" id="wg-uart">
+  <div class="wgt-head"><span>⚡ 交互实验：串口"三要素"试验台（PA9=TX / PA10=RX）</span><span class="wgt-badge">故意接错一根线，看电脑屏幕上发生什么</span></div>
+  <div class="wgt-body">
+    <div class="wg-uart-ctl">
+      <button type="button" id="wg-uart-wire" class="good">✔ TX↔RX 已交叉</button>
+      <button type="button" id="wg-uart-gnd" class="good">✔ GND 已共地</button>
+      <button type="button" id="wg-uart-baud" class="good">✔ 波特率一致 115200</button>
+      <button type="button" id="wg-uart-send">▶ 发送一帧数据</button>
+      <button type="button" id="wg-uart-auto" class="active">⏸ 自动连发中</button>
+    </div>
+
+    <div class="wg-uart-panes">
+      <div class="wg-uart-dev">
+        <div class="wg-uart-name">Blue Pill（发送端）</div>
+        <div class="wg-uart-lines" id="wg-uart-tx">每 500ms 主动汇报：<br><code>raw=1832</code><br><code>raw=2047</code></div>
+        <div class="wg-uart-pins" id="wg-uart-pins">PA9=TX → 对方 RX ｜ PA10=RX ← 对方 TX</div>
+      </div>
+      <div class="wg-uart-link" id="wg-uart-link" aria-hidden="true">
+        <span class="wg-uart-w1" id="wg-uart-w1"></span>
+        <span class="wg-uart-w2" id="wg-uart-w2"></span>
+        <span class="wg-uart-w3" id="wg-uart-w3"></span>
+      </div>
+      <div class="wg-uart-dev">
+        <div class="wg-uart-name">电脑 / 串口监视器</div>
+        <div class="wg-uart-term" id="wg-uart-term"><div class="wg-uart-hint">点上方「发送一帧数据」…</div></div>
+        <div class="wg-uart-pins" id="wg-uart-rx">USB-TTL：RX ← Blue Pill TX ｜ TX → Blue Pill RX</div>
+      </div>
+    </div>
+
+    <div class="wg-uart-verdict" id="wg-uart-verdict">三要素全绿：数据能一来一回，这是唯一能工作的状态。</div>
+
+    <p class="wgt-hint">三个开关分别对应串口最常见的三次翻车：<b>交叉接线</b>——两端的"嘴"对着"嘴"、"耳朵"对着"耳朵"，谁也听不见谁（<b>一帧都收不到</b>）；<b>共地</b>——串口判断高低电平靠的是<b>相对电压</b>，两块板没有共同的 0V 基准，对方发的波形在你眼里就是随机抖动（<b>收到的全是乱码</b>，第 1 课 GND 词条的伏笔在这兑现）；<b>波特率</b>——收发双方数电平快慢必须一模一样，差 4 倍就直接崩（<b>乱码 + 帧错误</b>）。<b>真机上这三种现象各不相同，乱码是"没共地"的标志性签名</b>，Wokwi 仿真无法复现"没共地"的物理噪声，得真机接一次才刻骨铭心。</p>
+  </div>
+</div>
+<style>
+.wgt-uart .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-uart-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-uart-ctl button { font-size: .85em; padding: .45em .8em; }
+.wg-uart-panes { display: grid; grid-template-columns: 1fr 90px 1fr; gap: 10px; align-items: stretch; }
+.wg-uart-dev { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .8em; display: flex; flex-direction: column; }
+.wg-uart-name { font-size: .85em; font-weight: 700; color: var(--accent); margin-bottom: .5em; }
+.wg-uart-lines { font-size: .8em; color: var(--muted); line-height: 1.7; flex: 1; }
+.wg-uart-lines code { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.wg-uart-term { background: #14212b; border-radius: 8px; min-height: 96px; padding: .5em .6em; font-family: Consolas, "Courier New", monospace; font-size: .78em; color: #8fd6bd; flex: 1; overflow: hidden; line-height: 1.6; }
+.wg-uart-hint { color: #5f7484; }
+.wg-uart-bad { color: #ff7675; }
+.wg-uart-pins { font-size: .72em; color: var(--muted); margin-top: .5em; }
+.wg-uart-link { position: relative; }
+.wg-uart-link span { position: absolute; height: 3px; border-radius: 2px; }
+.wg-uart-w1 { left: 0; right: 0; top: 34%; background: #27ae60; transform: rotate(9deg); }
+.wg-uart-w2 { left: 0; right: 0; top: 50%; background: #2980b9; transform: rotate(-9deg); }
+.wg-uart-w3 { left: 0; right: 0; top: 70%; background: #2c3e50; }
+.wg-uart-link.bad span { background: #b9c2cd !important; border-top: 2px dashed #e74c3c; }
+.wg-uart-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-uart-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 640px) { .wg-uart-panes { grid-template-columns: 1fr; } .wg-uart-link { height: 60px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-uart');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var wireBtn = document.getElementById('wg-uart-wire');
+  var gndBtn = document.getElementById('wg-uart-gnd');
+  var baudBtn = document.getElementById('wg-uart-baud');
+  var sendBtn = document.getElementById('wg-uart-send');
+  var autoBtn = document.getElementById('wg-uart-auto');
+  var termEl = document.getElementById('wg-uart-term');
+  var verdictEl = document.getElementById('wg-uart-verdict');
+  var pinsEl = document.getElementById('wg-uart-pins');
+  var rxEls = document.getElementById('wg-uart-rx');
+  var linkEl = document.getElementById('wg-uart-link');
+  var w1 = document.getElementById('wg-uart-w1');
+  var w2 = document.getElementById('wg-uart-w2');
+  var w3 = document.getElementById('wg-uart-w3');
+
+  var okWire = true, okGnd = true, okBaud = true;
+  var auto = true;
+  var timer = 0;
+  var seq = 1832;
+
+  var BAD_CHARS = '¤¥¦§©«¬®¯°±³µ¶·¹º»¼½¾¿×÷ÐÑ×÷ÿŠŒŽšœžÿ';
+  function garble(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += BAD_CHARS.charAt(Math.floor(Math.random() * BAD_CHARS.length));
+    return s;
+  }
+
+  function setBtn(btn, ok, yes, no) {
+    btn.textContent = (ok ? '✔ ' : '✖ ') + (ok ? yes : no);
+    btn.className = ok ? 'good' : 'bad';
+  }
+
+  function refreshPins() {
+    if (okWire) {
+      pinsEl.textContent = 'PA9=TX → 对方 RX ｜ PA10=RX ← 对方 TX';
+      rxEls.textContent = 'USB-TTL：RX ← Blue Pill TX ｜ TX → Blue Pill RX';
+      linkEl.classList.remove('bad');
+    } else {
+      pinsEl.textContent = 'PA9=TX → 对方 TX（嘴对嘴！）';
+      rxEls.textContent = 'USB-TTL：TX → Blue Pill TX（没人听）';
+      linkEl.classList.add('bad');
+    }
+    w1.style.opacity = okGnd ? '1' : '.25';
+    w3.style.opacity = okGnd ? '1' : '.25';
+    w2.style.opacity = okBaud ? '1' : '.35';
+  }
+
+  function line(html, bad) {
+    var hint = termEl.querySelector('.wg-uart-hint');
+    if (hint) hint.remove();
+    var d = document.createElement('div');
+    if (bad) d.className = 'wg-uart-bad';
+    d.innerHTML = html;
+    termEl.appendChild(d);
+    while (termEl.children.length > 7) termEl.removeChild(termEl.firstChild);
+  }
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function send() {
+    if (!okWire) {
+      line('<span class="wg-uart-bad">（什么都没有——TX 对着 TX，对方向也在喊，没人听）</span>', true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '交叉没接：一帧都收不到。串口必须 TX→RX、RX→TX 两根线对调。';
+      return;
+    }
+    seq = 1832 + Math.floor(Math.random() * 60);
+    var msg = 'raw=' + seq;
+    if (!okGnd) {
+      line(esc(garble(6)) + esc(garble(6)), true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '没共地：收到一堆乱码——电平没有共同的 0V 基准，波形在你眼里随机漂。';
+      return;
+    }
+    if (!okBaud) {
+      line(esc(msg.slice(0, 2)) + garble(4) + ' ¡¿', true);
+      verdictEl.className = 'wg-uart-verdict bad';
+      verdictEl.textContent = '波特率不一致：采样节拍对不上，起始位都数错 → 乱码 + 帧错误。';
+      return;
+    }
+    line('> ' + esc(msg));
+    verdictEl.className = 'wg-uart-verdict';
+    verdictEl.textContent = '三要素全对：发得出去、收得回来（raw=' + seq + '）。';
+  }
+
+  function tick() {
+    if (!auto) return;
+    send();
+    timer = setTimeout(tick, 900);
+  }
+
+  wireBtn.addEventListener('click', function () { okWire = !okWire; setBtn(wireBtn, okWire, 'TX↔RX 已交叉', 'TX 接到 TX 了'); refreshPins(); });
+  gndBtn.addEventListener('click', function () { okGnd = !okGnd; setBtn(gndBtn, okGnd, 'GND 已共地', '地线断开！'); refreshPins(); });
+  baudBtn.addEventListener('click', function () { okBaud = !okBaud; setBtn(baudBtn, okBaud, '波特率一致 115200', '对方是 9600！'); refreshPins(); });
+  sendBtn.addEventListener('click', send);
+  autoBtn.addEventListener('click', function () {
+    auto = !auto;
+    autoBtn.textContent = auto ? '⏸ 自动连发中' : '▶ 已暂停，手动发';
+    autoBtn.className = auto ? 'active' : '';
+    if (auto) tick();
+    else if (timer) { clearTimeout(timer); timer = 0; }
+  });
+
+  refreshPins();
+  tick();
+})();
+</script>
+</p>
+<blockquote>
+<p>⚠️ <strong>电平要匹配</strong>：USB-TTL 模块上通常有个 <code>5V / 3.3V</code> 跳线或排针，<strong>必须选 3.3V</strong>。Blue Pill 的 IO 不是 5V 耐受的&quot;随便造&quot;，教程一律按 3.3V 设计（完整的 5V 耐受真相，第 6 课揭晓）。</p>
+</blockquote>
+<hr>
+<h2>🔌 接线（USB-TTL ↔ Blue Pill）</h2>
+<p>断电操作！四根杜邦线：</p>
+<table>
+<thead>
+<tr>
+<th>从（USB-TTL 模块）</th>
+<th>到（Blue Pill）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TX</strong></td>
+<td><strong>PA10</strong>（RX）</td>
+<td>模块发 → 板收，交叉第一根</td>
+</tr>
+<tr>
+<td><strong>RX</strong></td>
+<td><strong>PA9</strong>（TX）</td>
+<td>板发 → 模块收，交叉第二根</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td><strong>GND</strong></td>
+<td><strong>共地！这根不接就是乱码（本课的坑）</strong></td>
+</tr>
+<tr>
+<td>3.3V（可选）</td>
+<td>不接</td>
+<td>模块与板<strong>各自供电</strong>即可；若模块要给板供电，确认跳线在 3.3V</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>&quot;交叉着接、地线直连&quot;</strong>——两根信号线交叉，地线永远不交叉。</p>
+<p>🔌 <strong>为什么不用板上那根 micro-USB？</strong> 第 1 课的真相兑现：F103 的 ROM 烧录器<strong>只支持串口下载、不支持 USB 虚拟串口</strong>，板上 USB 只供电、不出串口。想让电脑收到数据，<strong>必须借助 USB-TTL 模块</strong>把 UART 翻译成 USB——这就是市面上 CH340 模块存在的意义。</p>
+</blockquote>
+<p><strong>Wokwi 无硬件方案</strong>：<code>Serial Monitor</code> 就是那个&quot;对方设备&quot;，代码完全相同；发送框输入 <code>1</code>/<code>0</code> 即可遥控。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 5 课：串口回显 + 遥控灯 —— 收发双向对话
+// ============================================
+const int LED_PIN = PA8;    // 外接 LED（沿用第 2/3 课接线）
+const int POT_PIN = PA0;    // 电位器（沿用第 4 课接线，本课顺手汇报读数）
+
+const unsigned long REPORT_MS = 500;   // 每 500ms 主动汇报一次
+unsigned long lastReport = 0;          // 上次汇报时刻
+bool ledOn = false;                    // 灯的当前状态
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);                 // PA9=TX / PA10=RX，帧格式默认 8N1
+  analogReadResolution(12);             // 沿用第 4 课，读数 0–4095
+  Serial.println(&quot;hello from Blue Pill&quot;);   // 上电打招呼：看到它 = 发送方向通了
+}
+
+void loop() {
+  // —— 收：电脑发来什么，就处理什么 ——
+  if (Serial.available() &gt; 0) {         // ① 缓冲区里有字节吗？
+    char c = Serial.read();             // ② 取一个字节（缓冲区空时会返回 -1，所以先判 available）
+    switch (c) {
+      case &#39;1&#39;:
+        ledOn = true;  digitalWrite(LED_PIN, HIGH);
+        Serial.println(&quot;echo: LED ON&quot;);
+        break;
+      case &#39;0&#39;:
+        ledOn = false; digitalWrite(LED_PIN, LOW);
+        Serial.println(&quot;echo: LED OFF&quot;);
+        break;
+      case &#39;\r&#39;: case &#39;\n&#39;:             // 换行符不回显，避免刷屏
+        break;
+      default:                          // 其余字符原样回显，验证&quot;收得到&quot;
+        Serial.print(&quot;echo: &quot;);
+        Serial.println(c);
+    }
+  }
+
+  // —— 发：每 500ms 主动汇报一次电位器读数 ——
+  if (millis() - lastReport &gt;= REPORT_MS) {   // ③ 沿用第 3/4 课的 millis 定时
+    lastReport = millis();
+    Serial.print(&quot;raw=&quot;);
+    Serial.println(analogRead(POT_PIN));
+  }
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong><code>Serial.begin(115200);</code></strong>
+一句话做了三件事：把 <code>PA9</code> 配成推挽输出（TX）、把 <code>PA10</code> 配成输入（RX）、把波特率设为 115200。<strong>不写这行，<code>Serial.print()</code> 全是哑弹</strong>——串口外设压根没上电。</p>
+<p><strong>① <code>Serial.available() &gt; 0</code></strong>
+查询接收缓冲区（芯片里一个几十字节的小 FIFO）里有没有收到数据。<strong>这是&quot;检查&quot;不是&quot;等待&quot;</strong>——没有数据就跳过，<code>loop()</code> 继续转，和第 3 课的 <code>millis()</code> 思维一脉相承。</p>
+<p><strong>② <code>char c = Serial.read();</code></strong>
+从缓冲区取出一个字节。注意顺序：<strong>必须先 <code>available()</code> 再 <code>read()</code></strong>，否则缓冲区空了 <code>read()</code> 会返回 <code>-1</code>，你的程序却当它是正常字符。</p>
+<p><strong>③ <code>millis() - lastReport &gt;= REPORT_MS</code></strong>
+主动上报走的是<strong>发送</strong>方向——发送不需要对方邀请，随时可以开口。500ms 一次是给人眼看的节奏；真要传传感器数据，你会在第 12 课学&quot;按需发、变了才发&quot;。</p>
+<p><strong>上电那句 <code>hello from Blue Pill</code></strong>
+这不只是打招呼，它是<strong>方向性诊断工具</strong>：上电瞬间就能看到它，说明<strong>板 → 电脑</strong>这条线是通的；看不到，问题一定在 TX 侧接线、波特率或模块驱动。<strong>排障永远从&quot;最先出现的信号&quot;查起。</strong></p>
+<p><strong><code>case &#39;\r&#39;: case &#39;\n&#39;: break;</code></strong>
+串口监视器点&quot;发送&quot;时会顺手补一个换行符。不拦住它，每个命令都会多回显一个看不见的字符——这类&quot;看不见的字节&quot;是串口调试里最常见的脏数据来源。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：TX↔RX <strong>交叉</strong>、GND <strong>直连</strong>，模块电平选择在 <strong>3.3V</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 代码一次编译上传无报错，串口监视器（115200）上电立刻看到 <code>hello from Blue Pill</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 发送 <code>1</code> → LED 亮并回显 <code>echo: LED ON</code>；发送 <code>0</code> → LED 灭</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 随便敲一个字母 → 屏幕回显 <code>echo: 该字母</code>（收发双向都通）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 每半秒看到一行 <code>raw=xxxx</code>，拧动电位器数值随之变化（第 4 课数据成功送出板外）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拆雷实验（本课重点）</strong>：断开 GND 那根线（<strong>信号线保持完美交叉</strong>）再上电，记录屏幕上出现什么——把&quot;乱码&quot;的原始样子抄进笔记本；接回地线后现象立刻消失。Wokwi 里做不到，这是<strong>真机专属实验</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①串口为什么要交叉 ②为什么必须共地 ③乱码的三种成因怎么区分</li>
+</ul>
+<p><strong>全部打勾 → 你掌握了嵌入式调试的生命线。进入第 6 课——把这块芯片的引脚一次清算清楚。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>大小写转换（必做）</strong>：把 <code>default</code> 分支改成&quot;发小写回大写&quot;（<code>Serial.println((char)(c - 32));</code>，<strong>记得强转 <code>(char)</code></strong>，不然打印出来是数字 65 而不是字母 A），验证双向数据处理。</li>
+<li><strong>双灯遥控（重点）</strong>：让 <code>p</code> 控制呼吸灯开、<code>s</code> 停——<strong>只许用 <code>millis()</code>，不许 <code>delay</code></strong>（第 3 课的功课）。</li>
+<li><strong>换口实验（埋雷预告）</strong>：试着把打印改到 <code>Serial2</code>（<code>PA2=TX2 / PA3=RX2</code>，先在 <code>setup()</code> 前加一行实例化 <code>Uart Serial2(PA3, PA2);</code>——Blue Pill 默认只开了 <code>Serial1</code>，这行是第 11 课的正题，核心 2.x 写法不同届时揭晓；再 <code>Serial2.begin(115200);</code>）——接线跟着换到 <code>PA2/PA3</code>，对话照样成立。<strong>为什么要给串口&quot;搬家&quot;？第 10 课接蓝牙时揭晓</strong>（<code>PA9/PA10</code> 到时会很忙）。</li>
+<li><strong>第二块板（选做，有两块板必做）</strong>：两块 Blue Pill 按&quot;交叉 + 共地&quot;互接，一块发 <code>1</code>、另一块亮灯——把&quot;设备对设备&quot;跑通，这就是 RS485、CAN、蓝牙这些总线的原始形态。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>屏幕一片安静，什么都没有</td>
+<td>① 忘了交叉（TX 对 TX） ② 程序没有 <code>Serial.begin</code> ③ 波特率选错 ④ 接到了 <code>PA13/PA14</code>（SWD 脚）</td>
+<td>按接线表重接；确认代码首行有 <code>Serial.begin(115200)</code>；监视器改 115200；SWD 脚不能当串口用</td>
+</tr>
+<tr>
+<td>满屏乱码</td>
+<td>① <strong>地线没接（最常见）</strong> ② 波特率两边不一致 ③ USB-TTL 电平档在 5V</td>
+<td>先接 GND；两边都设 115200；电平跳线拨到 3.3V</td>
+</tr>
+<tr>
+<td>上电有 <code>hello</code>，之后发命令没反应</td>
+<td>接收方向断了：<code>RX</code> 那根没接好，或模块 TX 故障</td>
+<td>单查 <code>模块 TX → PA10</code> 这一根</td>
+</tr>
+<tr>
+<td>能收不能发（板子说话电脑听不见）</td>
+<td>发送方向断了：<code>TX</code> 那根没接好</td>
+<td>单查 <code>PA9 → 模块 RX</code> 这一根</td>
+</tr>
+<tr>
+<td>上传程序时串口助手拔了才成功</td>
+<td><strong><code>PA9/PA10</code> 同时是 ISP 烧录口</strong>，USB-TTL 占着会干扰下载</td>
+<td>烧录时拔掉模块的 TX/RX 两根线（这对脚的双重身份，第 10 课正式算账）</td>
+</tr>
+<tr>
+<td><code>raw=1023</code> 一直不动（数值不更新）</td>
+<td>本课代码沿用第 4 课的 <code>analogReadResolution(12)</code>，若被删掉则读数变粗</td>
+<td>加回 <code>analogReadResolution(12);</code></td>
+</tr>
+<tr>
+<td>CH340 模块电脑认不到</td>
+<td>缺驱动</td>
+<td>装 CH340/CP2102 驱动，设备管理器里出现 COM 口再继续</td>
+</tr>
+<tr>
+<td>接上模块后板子反复重启</td>
+<td>模块 5V 排针反灌供电到板子</td>
+<td>拔掉模块给板供电的那根线，两边各自供电</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>串口通了，但你现在用的引脚全是&quot;这一课刚好能用&quot;的零散认知——<code>PA15</code> 为什么读不到按键？<code>PC13</code> 的灯为什么暗？哪些脚能 PWM、哪些能 ADC、哪些被调试接口霸占？<strong>第 6 课：引脚大清算——F103 的脾气</strong>：前面五课埋下的<strong>所有雷</strong>（BOOT0、JTAG 占脚、弱驱动、5V 耐受、定时器引脚、ADC 通道表、串口烧录口）将在这一课<strong>全部回收</strong>，给你一张完整的引脚真相表——之后再接任何模块，你都不会接错脚了。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="04-%E6%A8%A1%E6%8B%9F%E4%B8%96%E7%95%8C%E4%B8%8EADC%E7%94%B5%E4%BD%8D%E5%99%A8.html"><span class="dir">← 上一课</span><span class="ttl">第 4 课：模拟世界——ADC 与电位器</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="06-%E5%BC%95%E8%84%9A%E5%A4%A7%E6%B8%85%E7%AE%97%E4%B8%8EF103%E7%9A%84%E8%84%BE%E6%B0%94.html"><span class="dir">下一课 →</span><span class="ttl">第 6 课：引脚大清算——F103 的脾气</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "05";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

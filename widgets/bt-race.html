@@ -1,0 +1,227 @@
+<!-- 组件：delay 罪状对照台 · 用于第 10 课 -->
+<div class="wgt wgt-bt" id="wg-bt">
+  <div class="wgt-head"><span>⚡ 交互实验：手机遥控，delay 版 vs millis 版——谁在断线？</span><span class="wgt-badge">先跑 delay 版，看指令怎么被罚站拖死</span></div>
+  <div class="wgt-body">
+    <div class="wg-bt-ctl">
+      <button type="button" id="wg-bt-mode" class="bad">当前：delay 版（反例）</button>
+      <button type="button" id="wg-bt-auto" class="active">⏸ 手机自动连发中</button>
+      <button type="button" id="wg-bt-on">📱 发 '1'（开灯）</button>
+      <button type="button" id="wg-bt-off">📱 发 '0'（关灯）</button>
+      <button type="button" id="wg-bt-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-bt-main">
+      <!-- 手机 -->
+      <div class="wg-bt-phone">
+        <div class="wg-bt-screen">
+          <div class="wg-bt-ph-head">蓝牙串口 · 已连接</div>
+          <div id="wg-bt-sent" class="wg-bt-sent">等待发送…</div>
+          <div class="wg-bt-keys">
+            <button type="button" id="wg-bt-k1">1</button>
+            <button type="button" id="wg-bt-k0">0</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- loop 时间轴 -->
+      <div class="wg-bt-lane">
+        <div class="wg-bt-lanename">Blue Pill 的 <code>loop()</code> 时间轴（最近 8 秒）</div>
+        <div class="wg-bt-track" id="wg-bt-track"></div>
+        <div class="wg-bt-marks" id="wg-bt-marks">红条 = delay 罚站冻结期（期间一切指令只能干等）｜绿点 = 指令被处理的时刻</div>
+      </div>
+    </div>
+
+    <div class="wg-bt-grid">
+      <div class="wg-bt-cell"><span>已处理 / 共发送</span><b id="wg-bt-done">0 / 0</b></div>
+      <div class="wg-bt-cell"><span>缓冲区溢出丢弃</span><b id="wg-bt-drop">0 条</b></div>
+      <div class="wg-bt-cell"><span>平均响应延迟</span><b id="wg-bt-avg">0 ms</b></div>
+      <div class="wg-bt-cell"><span>最大响应延迟</span><b id="wg-bt-max">0 ms</b></div>
+    </div>
+
+    <div class="wg-bt-verdict" id="wg-bt-verdict">delay 版正在罚站：手机发来的指令在缓冲区里排队，平均延迟正被拖向 2 秒——用户体感就是"蓝牙断了"。</div>
+
+    <p class="wgt-hint"><b>delay(2000) 的罪状有三条</b>：① <b>冻结</b>——罚站期间 <code>loop()</code> 停转，<code>Serial.available()</code> 根本不会被检查，指令只能在接收缓冲区（64 字节 FIFO）里干等；② <b>溢出</b>——缓冲区满了再来的字节被直接丢弃，这就是"偶尔丢命令"的来源；③ <b>心跳断档</b>——任何依赖周期性发送的协议（心跳、状态上报）出现 2 秒空窗，对端就可能判你掉线。切到 <b>millis 版</b>对比：同样的连发频率，延迟立刻掉到 100ms 级、丢弃为 0。<b>第 2 课埋的按键抖动，也是同一套 millis + 时间戳思路根治的</b>——它就在本课完整代码里。</p>
+  </div>
+</div>
+<style>
+.wgt-bt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-bt-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-bt-ctl button { font-size: .84em; padding: .45em .8em; }
+.wg-bt-main { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: stretch; }
+.wg-bt-phone { display: flex; }
+.wg-bt-screen { background: #14212b; border: 3px solid #2c3e50; border-radius: 14px; padding: .5em; width: 100%; display: flex; flex-direction: column; gap: .5em; }
+.wg-bt-ph-head { color: #8fd6bd; font-size: .72em; border-bottom: 1px solid #2a3140; padding-bottom: .35em; }
+.wg-bt-sent { background: #0b1620; border-radius: 6px; min-height: 3.4em; padding: .35em .45em; font-family: Consolas, monospace; font-size: .72em; color: #d6e3ea; line-height: 1.5; overflow: hidden; }
+.wg-bt-keys { display: flex; gap: .5em; }
+.wg-bt-keys button { flex: 1; font-size: 1em; padding: .35em 0; border-radius: 8px; border: 1px solid #3d566e; background: #1e2f3d; color: #9fd0f0; cursor: pointer; }
+.wg-bt-keys button:hover { background: #27405a; }
+.wg-bt-lanename { font-size: .8em; color: var(--muted); margin-bottom: .45em; }
+.wg-bt-lanename code { background: #f2f4f7; padding: 0 4px; border-radius: 4px; }
+.wg-bt-track { position: relative; height: 64px; background: #12161f; border-radius: 8px; overflow: hidden; }
+.wg-bt-freeze { position: absolute; top: 0; bottom: 0; background: rgba(231,76,60,.42); border-left: 1px solid #e74c3c; border-right: 1px solid #e74c3c; }
+.wg-bt-pulse { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 7px #2ecc71; }
+.wg-bt-pulse.miss { background: #f1c40f; box-shadow: 0 0 7px #f1c40f; }
+.wg-bt-now { position: absolute; top: 0; bottom: 0; width: 2px; background: #8fa3bd; right: 0; }
+.wg-bt-marks { font-size: .74em; color: var(--muted); margin-top: .4em; }
+.wg-bt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+.wg-bt-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-bt-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-bt-cell b { font-size: 1.1em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-bt-cell b.bad { color: #c0392b; }
+.wg-bt-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-bt-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-bt-main { grid-template-columns: 1fr; } .wg-bt-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-bt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var modeBtn = document.getElementById('wg-bt-mode');
+  var autoBtn = document.getElementById('wg-bt-auto');
+  var onBtn = document.getElementById('wg-bt-on');
+  var offBtn = document.getElementById('wg-bt-off');
+  var resetBtn = document.getElementById('wg-bt-reset');
+  var k1 = document.getElementById('wg-bt-k1');
+  var k0 = document.getElementById('wg-bt-k0');
+  var sentEl = document.getElementById('wg-bt-sent');
+  var trackEl = document.getElementById('wg-bt-track');
+  var doneEl = document.getElementById('wg-bt-done');
+  var dropEl = document.getElementById('wg-bt-drop');
+  var avgEl = document.getElementById('wg-bt-avg');
+  var maxEl = document.getElementById('wg-bt-max');
+  var verdictEl = document.getElementById('wg-bt-verdict');
+
+  var delayMode = true;          // true = delay 版（反例），false = millis 版
+  var auto = true;
+  var now = 0;                   // 模拟时钟 ms
+  var freezeUntil = 0;           // delay 版：罚站结束时刻
+  var queue = [];                // 排队中的指令 {at: 发送时刻}
+  var events = [];               // 时间轴事件 {t, type:'freeze'|'done', from, to}
+  var sent = 0, done = 0, drop = 0, sumLat = 0, maxLat = 0;
+  var nextSend = 0;
+  var WINDOW = 8000;             // 时间轴窗口 8 秒
+
+  function sendCmd(ch) {
+    sent++;
+    sentEl.textContent = '发送：' + ch + '（t=' + (now / 1000).toFixed(1) + 's）';
+    queue.push({ at: now, ch: ch });
+    if (queue.length > 8) {                          // 64 字节 FIFO 溢出
+      queue.shift();
+      drop++;
+      dropEl.textContent = drop + ' 条';
+      dropEl.className = drop > 0 ? 'bad' : '';
+    }
+  }
+
+  function stats() {
+    doneEl.textContent = done + ' / ' + sent;
+    avgEl.textContent = done ? Math.round(sumLat / done) + ' ms' : '0 ms';
+    maxEl.textContent = Math.round(maxLat) + ' ms';
+  }
+
+  function processQueue() {
+    // delay 版：只有罚站结束才有机会检查缓冲区；millis 版：每 100ms tick 都能查
+    var freeAt = delayMode ? Math.max(now, freezeUntil) : now;
+    while (queue.length && queue[0].at <= freeAt) {
+      var cmd = queue.shift();
+      var lat = freeAt - cmd.at;
+      if (lat > maxLat) maxLat = lat;
+      sumLat += lat;
+      done++;
+      events.push({ t: freeAt, type: 'done', miss: lat > 800 });
+    }
+  }
+
+  function drawTrack() {
+    var html = '';
+    var t0 = now - WINDOW;
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i];
+      if (e.t < t0) continue;
+      if (e.type === 'freeze') {
+        var x1 = Math.max(0, (e.from - t0) / WINDOW * 100);
+        var x2 = Math.min(100, (e.to - t0) / WINDOW * 100);
+        html += '<div class="wg-bt-freeze" style="left:' + x1.toFixed(2) + '%;width:' + (x2 - x1).toFixed(2) + '%"></div>';
+      } else {
+        var x = (e.t - t0) / WINDOW * 100;
+        if (x >= 0 && x <= 100) html += '<div class="wg-bt-pulse' + (e.miss ? ' miss' : '') + '" style="left:' + x.toFixed(2) + '%"></div>';
+      }
+    }
+    html += '<div class="wg-bt-now"></div>';
+    trackEl.innerHTML = html;
+    events = events.filter(function (e) { return e.t >= t0 - 500; });
+  }
+
+  function tick() {
+    now += 100;                                       // 100ms 一拍
+
+    // 手机自动连发：每 1.5–2.5 秒一条
+    if (auto && now >= nextSend) {
+      sendCmd(Math.random() < 0.5 ? '1' : '0');
+      nextSend = now + 1500 + Math.random() * 1000;
+    }
+
+    if (!delayMode) {
+      // millis 版：每一拍都清醒，随时检查缓冲区
+      processQueue();
+    } else if (now >= freezeUntil) {
+      // delay 版：罚站结束才轮到检查缓冲区；处理完立刻再罚站 2 秒
+      var before = done;
+      processQueue();
+      if (done > before) {
+        freezeUntil = now + 2000;                     // delay(2000) 罚站开始
+        events.push({ type: 'freeze', from: now, to: freezeUntil });
+      }
+    }
+
+    drawTrack();
+    stats();
+
+    if (!delayMode) {
+      verdictEl.className = 'wg-bt-verdict good';
+      verdictEl.textContent = 'millis 版：loop 每 100ms 醒一次检查缓冲区，延迟稳定在 100ms 级、零丢弃——手机点一下，灯立刻响应。';
+    } else {
+      verdictEl.className = 'wg-bt-verdict';
+      verdictEl.textContent = 'delay 版正在罚站：指令在缓冲区里干等，平均延迟 ' +
+        (done ? Math.round(sumLat / done) : 0) + 'ms、丢弃 ' + drop + ' 条——用户体感就是"蓝牙断了"。';
+    }
+    timer = setTimeout(tick, 100);
+  }
+
+  var timer = 0;
+
+  function reset() {
+    now = 0; freezeUntil = 0; queue = []; events = [];
+    sent = 0; done = 0; drop = 0; sumLat = 0; maxLat = 0;
+    nextSend = 800;
+    sentEl.textContent = '等待发送…';
+    dropEl.textContent = '0 条';
+    dropEl.className = '';
+    stats();
+    drawTrack();
+  }
+
+  modeBtn.addEventListener('click', function () {
+    delayMode = !delayMode;
+    modeBtn.textContent = delayMode ? '当前：delay 版（反例）' : '当前：millis 版（本课代码）';
+    modeBtn.className = delayMode ? 'bad' : 'good';
+    reset();
+  });
+  autoBtn.addEventListener('click', function () {
+    auto = !auto;
+    autoBtn.textContent = auto ? '⏸ 手机自动连发中' : '▶ 已暂停，手动发';
+    autoBtn.className = auto ? 'active' : '';
+  });
+  function manual(ch) { sendCmd(ch); }
+  onBtn.addEventListener('click', function () { manual('1'); });
+  offBtn.addEventListener('click', function () { manual('0'); });
+  k1.addEventListener('click', function () { manual('1'); });
+  k0.addEventListener('click', function () { manual('0'); });
+  resetBtn.addEventListener('click', reset);
+
+  reset();
+  timer = setTimeout(tick, 100);
+})();
+</script>

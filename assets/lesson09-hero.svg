@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h9bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <filter id="h9ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h9bg)"/>
+  <text x="60" y="50" fill="#0f5a9e" font-size="21" font-weight="bold">第 9 课 · SPI 高速通信：TFT 彩屏刷起来</text>
+
+  <!-- ===== Blue Pill ===== -->
+  <g transform="translate(195 215)" filter="url(#h9ds)">
+    <rect x="-145" y="-85" width="290" height="170" rx="11" fill="#12608f" stroke="#0b3d5c" stroke-width="4"/>
+    <rect x="-131" y="-77" width="262" height="14" rx="4" fill="#f5b041"/>
+    <rect x="-131" y="63" width="262" height="14" rx="4" fill="#f5b041"/>
+    <rect x="-167" y="-21" width="50" height="42" rx="5" fill="#c9ccd1" stroke="#8a9099" stroke-width="3"/>
+    <rect x="-58" y="-38" width="86" height="88" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="-51" y="-31" width="72" height="72" rx="3" fill="#1c1c22" stroke="#000000" stroke-width="1.5"/>
+    <circle cx="-41" cy="-21" r="3.6" fill="#c9ccd1"/>
+    <text x="-15" y="-2" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">STM32</text>
+    <text x="-15" y="16" fill="#8b95a1" font-size="9.5" text-anchor="middle">F103C8T6</text>
+    <rect x="54" y="34" width="40" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="100" y="34" width="40" height="26" rx="4" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+    <text x="74" y="51" fill="#556" font-size="8.5" text-anchor="middle">BOOT0</text>
+    <text x="120" y="51" fill="#556" font-size="8.5" text-anchor="middle">BOOT1</text>
+    <text x="-131" y="48" fill="#ffffff" font-size="15" font-weight="bold">Blue Pill</text>
+    <!-- SPI 四针 -->
+    <rect x="131" y="-58" width="13" height="13" fill="#f5b041"/>
+    <rect x="131" y="-34" width="13" height="13" fill="#f5b041"/>
+    <rect x="131" y="-10" width="13" height="13" fill="#f5b041"/>
+    <rect x="131" y="14" width="13" height="13" fill="#2c3e50" stroke="#f5b041" stroke-width="1.5"/>
+    <text x="125" y="-47" fill="#ffe9a8" font-size="10.5" font-weight="bold" text-anchor="end">PA5 SCK</text>
+    <text x="125" y="-23" fill="#a8e6cf" font-size="10.5" font-weight="bold" text-anchor="end">PA6 MISO</text>
+    <text x="125" y="1" fill="#8ec6f0" font-size="10.5" font-weight="bold" text-anchor="end">PA7 MOSI</text>
+    <text x="125" y="25" fill="#f5b041" font-size="10.5" font-weight="bold" text-anchor="end">PB0 CS</text>
+  </g>
+
+  <!-- ===== 四根 SPI 线 ===== -->
+  <g fill="none" stroke-width="3.5">
+    <path d="M340 157 H470 C560 157 620 150 740 150" stroke="#f1c40f"/>
+    <path d="M340 181 H470 C560 181 620 172 740 172" stroke="#2ecc71"/>
+    <path d="M340 205 H470 C560 205 620 194 740 194" stroke="#2980b9"/>
+    <path d="M340 229 H470 C560 229 620 216 740 216" stroke="#f5b041"/>
+  </g>
+  <!-- 流动光点：时钟节奏 -->
+  <circle r="4.5" fill="#fff7cc">
+    <animateMotion dur="1.2s" repeatCount="indefinite" path="M340 157 H470 C560 157 620 150 740 150"/>
+  </circle>
+  <circle r="4.5" fill="#d1f5e0">
+    <animateMotion dur="1.2s" begin="0.3s" repeatCount="indefinite" path="M740 172 C620 172 560 181 470 181 H340"/>
+  </circle>
+  <text x="500" y="143" fill="#8a6b1f" font-size="11">SCK 时钟（主机产生）</text>
+  <text x="500" y="248" fill="#0b6e4f" font-size="11">MOSI 主出 · MISO 主入（全双工，同时收发）</text>
+
+  <!-- ===== TFT 彩屏 ===== -->
+  <g filter="url(#h9ds)">
+    <rect x="740" y="96" width="240" height="150" rx="10" fill="#14212b" stroke="#0b1620" stroke-width="3"/>
+    <rect x="754" y="110" width="212" height="122" rx="6" fill="#0e2a3d"/>
+    <!-- 彩色测试条 -->
+    <g>
+      <rect x="754" y="110" width="42.4" height="122" fill="#e74c3c"/>
+      <rect x="796.4" y="110" width="42.4" height="122" fill="#f1c40f"/>
+      <rect x="838.8" y="110" width="42.4" height="122" fill="#2ecc71"/>
+      <rect x="881.2" y="110" width="42.4" height="122" fill="#3498db"/>
+      <rect x="923.6" y="110" width="42.4" height="122" fill="#9b59b6"/>
+    </g>
+    <text x="860" y="266" fill="#2d3748" font-size="12.5" font-weight="bold" text-anchor="middle">TFT 160×128 · ST7735 · 65536 色</text>
+  </g>
+  <g fill="#2980b9">
+    <circle cx="740" cy="150" r="4.5"/><circle cx="740" cy="172" r="4.5"/>
+    <circle cx="740" cy="194" r="4.5"/><circle cx="740" cy="216" r="4.5"/>
+  </g>
+
+  <!-- ===== 右上：耗时对比 ===== -->
+  <g filter="url(#h9ds)">
+    <rect x="760" y="46" width="380" height="94" rx="12" fill="#ffffff" stroke="#cdd8e3" stroke-width="2"/>
+    <text x="778" y="70" fill="#2d3748" font-size="12.5" font-weight="bold">整屏一帧要多久？（160×128 = 40960 字节）</text>
+    <text x="778" y="94" fill="#6b7280" font-size="12">I2C 400kHz</text>
+    <rect x="866" y="84" width="240" height="13" rx="6" fill="#e67e22"/>
+    <text x="1114" y="94" fill="#b9591b" font-size="11.5" font-weight="bold">921 ms</text>
+    <text x="778" y="122" fill="#6b7280" font-size="12">SPI 18MHz</text>
+    <rect x="866" y="112" width="6" height="13" rx="3" fill="#27ae60"/>
+    <text x="882" y="122" fill="#0b6e4f" font-size="11.5" font-weight="bold">18 ms（快 50 倍）</text>
+  </g>
+
+  <!-- 左下徽章 -->
+  <rect x="88" y="330" width="216" height="38" rx="19" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="2.5"/>
+  <text x="196" y="355" fill="#0b6e4f" font-size="13" font-weight="bold" text-anchor="middle">SPI1：PA5/PA6/PA7 + CS</text>
+
+  <text x="60" y="404" fill="#6b7280" font-size="12">RGB565：红 5 位 + 绿 6 位 + 蓝 5 位 = 16bit/像素，2 字节——人眼对绿色最敏感，所以绿多给 1 位</text>
+  <text x="600" y="432" fill="#0b6e4f" font-size="15" font-weight="bold" text-anchor="middle">I2C 省线、SPI 快手：小数据多设备走 I2C，高刷新大画面走 SPI——选型直觉从这一课建立</text>
+</svg>

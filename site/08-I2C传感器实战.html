@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 课：I2C 传感器实战——温压与姿态 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段三 · 通信 · 第 8 / 15 课</span>
+  <span class="quick-jump">
+    <a href="07-I2C%E6%80%BB%E7%BA%BF%E5%85%A5%E9%97%A8.html" title="第 7 课：I2C 总线入门——两根线挂遍模块">‹ 上一课</a>
+    <a href="09-SPI%E9%AB%98%E9%80%9F%E9%80%9A%E4%BF%A1%E4%B8%8ETFT%E5%BD%A9%E5%B1%8F.html" title="第 9 课：SPI 高速通信——TFT 彩屏刷起来">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 8 课：I2C 传感器实战——温压与姿态</h1>
+<blockquote>
+<p><strong>阶段三 · 通信</strong> ｜ 难度：★★★★☆ ｜ 预计用时：70 分钟（接线 15 分钟 + 库与代码 40 分钟 + 校准实验 15 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>BMP280 ×1</strong>（温度+气压）、<strong>MPU6050 ×1</strong>（六轴姿态）、<strong>OLED ×1</strong>（沿用第 7 课）、4.7kΩ ×2、面包板与杜邦线
+<strong>软件依赖</strong>：库管理器安装 <strong>Adafruit BMP280</strong>、<strong>Adafruit MPU6050</strong>（SSD1306/GFX 沿用第 7 课）
+<strong>无硬件替代</strong>：Wokwi 加 <code>bmp280</code>、<code>mpu6050</code>、<code>oled-ssd1306</code> 三个元件，全部并联到 <code>PB6/PB7</code> → 粘贴本课代码点 Start；<strong>Wokwi 的传感器读数比真机干净得多</strong>（无温漂、噪声小），真机才能体会校准的必要性</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson08-hero.svg" alt="第 8 课效果预告：OLED + BMP280 + MPU6050 三台设备并联在同一条 I2C 总线上"></p>
+<blockquote>
+<p>你将做出：<strong>同一条 <code>PB6/PB7</code> 上同时跑三台设备</strong>——OLED 报出 <code>温度 25.3℃ / 气压 1013.2hPa / 海拔 12m</code>，MPU6050 的姿态角又稳又准地显示在屏上。两根线，零新增引脚。</p>
+</blockquote>
+<p>第 7 课你已经让一台设备上线；这一课把总线的真正价值兑现：<strong>并联</strong>。而且你会第一次处理真实传感器的两件脏活——<strong>数据抖动</strong>（第 4 课埋的雷，本课回收）和<strong>零偏</strong>（芯片个体差异，必须校准）。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 7 课埋的雷：<strong>地址冲突</strong>（两台设备撞地址怎么办）</li>
+<li>✅ 回收第 4 课埋的雷：<strong>读数抖动 → 滑动平均滤波</strong></li>
+<li>✅ 掌握<strong>气压 → 海拔</strong>换算公式与海平面基准的含义</li>
+<li>✅ 掌握<strong>零偏校准</strong>标准动作：静止采样求平均，之后逐次扣除</li>
+<li>✅ 建立&quot;<strong>一总线多设备</strong>&quot;的并联接线与分时通信直觉（为第 9 课 SPI 对比打底）</li>
+</ol>
+<hr>
+<h2>🔁 开课先回收：两颗埋了已久的雷</h2>
+<h3>雷 ①：地址冲突（第 7 课埋）</h3>
+<p>第 7 课说过：地址是芯片出厂烧死的。那么问题来了——<strong>两台设备地址一样，怎么共存？</strong></p>
+<ul>
+<li><strong>BMP280 地址是 <code>0x76</code> 或 <code>0x77</code></strong>（芯片上有个 SDO 引脚，焊到 GND 是 0x76、焊到 VCC 是 0x77）——<strong>同一型号的两块板，出厂默认地址可能一样</strong>。</li>
+<li>冲突的后果：主机点名 <code>0x76</code>，<strong>两台一起应答</strong>，同时拉低 SDA——数据直接搅成一团，读出来全是乱码。</li>
+</ul>
+<p><strong>解决方案三选一</strong>（由易到难）：</p>
+<ol>
+<li><strong>错开地址</strong>：买/焊地址可选的模块（BMP280 焊 SDO、SSD1306 焊 ADDR 脚）。</li>
+<li><strong>加 I2C 开关/扩展芯片</strong>：用 TCA9548A 这类&quot;总线交换机&quot;，一条总线分成 8 条子总线。</li>
+<li><strong>换总线</strong>：一块板有 I2C1 和 I2C2 两套（F103 的 I2C2 在 <code>PB10/PB11</code>），分道扬镳。</li>
+</ol>
+<blockquote>
+<p>本课的三台设备地址各不相同（<code>0x3C</code> / <code>0x76</code> / <code>0x68</code>），<strong>天然不冲突——但你要养成&quot;接线前先查地址&quot;的习惯</strong>。</p>
+</blockquote>
+<h3>雷 ②：读数抖动（第 4 课挑战 2 埋）</h3>
+<p>第 4 课你做过这个实验：旋钮拧到固定位置不动，读数仍在几个档位间轻微跳——那是<strong>噪声</strong>。传感器读数更是如此：PCB 上的电磁干扰、电源纹波、ADC 量化噪声全会混进来。<strong>不做滤波，你的姿态角会在屏幕上疯狂哆嗦。</strong></p>
+<p>解药就是第 4 课挑战 2 提示过的<strong>滑动平均</strong>：取最近 N 次读数求平均。N 越大越平滑，但<strong>对真实运动的响应也越迟钝</strong>——这是所有滤波器的宿命取舍。先在下面的组件里把手感调出来：</p>
+<p><!-- 组件：零偏校准与滑动平均 · 用于第 8 课 -->
+<div class="wgt wgt-calib" id="wg-calib">
+  <div class="wgt-head"><span>⚡ 交互实验：陀螺仪零偏校准 + 滑动平均滤波（MPU6050 · I2C 0x68）</span><span class="wgt-badge">先看原始数据有多脏，再一键洗干净</span></div>
+  <div class="wgt-body">
+    <div class="wg-calib-ctl">
+      <button type="button" id="wg-calib-cal">🎯 开始零偏校准（1秒采样）</button>
+      <label class="wg-calib-slider">
+        <span>滑动平均窗口</span>
+        <input type="range" id="wg-calib-win" min="1" max="64" step="1" value="1">
+        <b id="wg-calib-winv">1（不滤波）</b>
+      </label>
+      <label class="wg-calib-slider">
+        <span>噪声强度</span>
+        <input type="range" id="wg-calib-noise" min="10" max="100" step="5" value="60">
+        <b id="wg-calib-noisev">60%</b>
+      </label>
+      <button type="button" id="wg-calib-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-calib-grid">
+      <div class="wg-calib-cell"><span>零偏（bias，校准前）</span><b id="wg-calib-bias">未校准</b></div>
+      <div class="wg-calib-cell"><span>当前读数（原始）</span><b id="wg-calib-raw">+0.42 °/s</b></div>
+      <div class="wg-calib-cell"><span>校准 + 滤波后</span><b id="wg-calib-out">+0.42 °/s</b></div>
+      <div class="wg-calib-cell"><span>剩余抖动峰峰值</span><b id="wg-calib-pp">1.80 °/s</b></div>
+    </div>
+
+    <div class="wg-calib-scope">
+      <svg id="wg-calib-svg" viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原始噪声信号与滤波后信号对比">
+        <rect x="0" y="0" width="640" height="220" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="110" x2="620" y2="110"></line>
+          <line x1="40" y1="40" x2="620" y2="40"></line>
+          <line x1="40" y1="180" x2="620" y2="180"></line>
+        </g>
+        <text x="34" y="44" text-anchor="end" fill="#8fa3bd" font-size="11">+1</text>
+        <text x="34" y="114" text-anchor="end" fill="#8fa3bd" font-size="11">0</text>
+        <text x="34" y="184" text-anchor="end" fill="#8fa3bd" font-size="11">−1</text>
+        <text x="40" y="210" fill="#7f8ea3" font-size="11">静止放置时的陀螺仪读数（理想值 = 0 °/s）</text>
+        <line id="wg-calib-truth" x1="40" y1="110" x2="620" y2="110" stroke="#5f7484" stroke-width="2" stroke-dasharray="6 5"></line>
+        <path id="wg-calib-rawpath" fill="none" stroke="#e74c3c" stroke-width="1.6" stroke-opacity=".85"></path>
+        <path id="wg-calib-fpath" fill="none" stroke="#2ecc71" stroke-width="2.6"></path>
+        <text id="wg-calib-legend" x="612" y="30" text-anchor="end" fill="#8fa3bd" font-size="11.5">红 = 原始　绿 = 校准 + 滤波后</text>
+      </svg>
+    </div>
+
+    <div class="wg-calib-verdict" id="wg-calib-verdict">原始读数又脏又偏：既不围绕 0（零偏），又时刻乱跳（噪声）。放着不动的传感器就该输出 0——先校准，再滤波。</div>
+
+    <p class="wgt-hint">两步净化，缺一不可：<b>零偏校准</b>解决"系统性偏差"——把传感器静止时的平均读数记下来当 bias，之后每次都减掉它（一个减法，一行代码）；<b>滑动平均</b>解决"随机抖动"——取最近 N 次读数求平均，N 越大越平滑但响应越慢（第 4 课挑战 2 埋的滤波雷，本课正式回收）。红绿两条线的对比就是<b>校准前后 + 滤波前后</b>的活体证据：Wokwi 的 MPU6050 读数比真机干净得多，真机上你还会看到温漂——长时间运行后 bias 会自己变，那是第 12 课之后"动态校准"的入口。</p>
+  </div>
+</div>
+<style>
+.wgt-calib .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-calib-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-calib-slider { display: flex; align-items: center; gap: 7px; font-size: .82em; color: var(--muted); }
+.wg-calib-slider input { width: 120px; accent-color: var(--accent); }
+.wg-calib-slider b { min-width: 5.5em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-calib-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.wg-calib-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-calib-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-calib-cell b { font-size: 1.1em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-calib-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-calib-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-calib-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-calib-grid { grid-template-columns: 1fr 1fr; } .wg-calib-slider input { width: 90px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-calib');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var calBtn = document.getElementById('wg-calib-cal');
+  var resetBtn = document.getElementById('wg-calib-reset');
+  var winIn = document.getElementById('wg-calib-win');
+  var winOut = document.getElementById('wg-calib-winv');
+  var noiseIn = document.getElementById('wg-calib-noise');
+  var noiseOut = document.getElementById('wg-calib-noisev');
+  var biasEl = document.getElementById('wg-calib-bias');
+  var rawEl = document.getElementById('wg-calib-raw');
+  var outEl = document.getElementById('wg-calib-out');
+  var ppEl = document.getElementById('wg-calib-pp');
+  var rawPath = document.getElementById('wg-calib-rawpath');
+  var fPath = document.getElementById('wg-calib-fpath');
+  var verdictEl = document.getElementById('wg-calib-verdict');
+
+  var X0 = 40, X1 = 620, Y0 = 180, Y1 = 40;      // 绘图区（±1 °/s 满幅）
+  var N = 160;                                     // 样本点数
+  var TRUE_BIAS = 0.42;                            // 传感器真实零偏 °/s
+  var bias = 0;                                    // 已估计的零偏
+  var calibrated = false;
+  var buf = [];                                    // 最近 N 次滤波缓冲
+  var rawSeries = [];
+  var filtSeries = [];
+  var noiseScale = 0.6;
+  var timer = 0;
+
+  function noise() { return (Math.random() * 2 - 1) * noiseScale; }
+
+  function seed() {
+    rawSeries = [];
+    for (var i = 0; i < N; i++) rawSeries.push(TRUE_BIAS + noise() * 0.45);
+    buf = [];
+    recompute();
+  }
+
+  function windowSize() { return parseInt(winIn.value, 10); }
+
+  function recompute() {
+    var w = windowSize();
+    filtSeries = [];
+    buf = [];
+    var min = 99, max = -99;
+    for (var i = 0; i < rawSeries.length; i++) {
+      var corr = rawSeries[i] - bias;              // ① 零偏校准：减法
+      buf.push(corr);
+      while (buf.length > w) buf.shift();          // ② 滑动平均窗口
+      var sum = 0;
+      for (var j = 0; j < buf.length; j++) sum += buf[j];
+      var v = sum / buf.length;
+      filtSeries.push(v);
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    draw();
+
+    var last = filtSeries[filtSeries.length - 1];
+    var pp = max - min;
+    rawEl.textContent = (rawSeries[rawSeries.length - 1] >= 0 ? '+' : '') + rawSeries[rawSeries.length - 1].toFixed(2) + ' °/s';
+    outEl.textContent = (last >= 0 ? '+' : '') + last.toFixed(2) + ' °/s';
+    ppEl.textContent = pp.toFixed(2) + ' °/s';
+    biasEl.textContent = calibrated ? (bias >= 0 ? '+' : '') + bias.toFixed(3) + ' °/s' : '未校准';
+
+    var clean = calibrated && w >= 8;
+    verdictEl.className = 'wg-calib-verdict' + (clean ? ' good' : '');
+    if (!calibrated) {
+      verdictEl.textContent = '原始读数又脏又偏：既不围绕 0（零偏），又时刻乱跳（噪声）。放着不动的传感器就该输出 0——先校准，再滤波。';
+    } else if (w < 8) {
+      verdictEl.className = 'wg-calib-verdict good';
+      verdictEl.textContent = '零偏已扣除：曲线整体搬回 0 线附近，但还在毛刺——把窗口拉大（≥8），看绿线变丝滑。';
+    } else {
+      verdictEl.textContent = '校准 + 滤波双管齐下：绿线又平又居中（抖动峰峰值 ' + pp.toFixed(2) + ' °/s）。窗口越大越稳，但对真实运动的响应也越迟钝——这就是工程中的取舍。';
+    }
+  }
+
+  function y(v) {
+    var c = Math.max(-1, Math.min(1, v));
+    return (Y0 + Y1) / 2 - c * ((Y0 - Y1) / 2);
+  }
+  function toPath(arr) {
+    var d = '';
+    for (var i = 0; i < arr.length; i++) {
+      var x = X0 + (i / (arr.length - 1)) * (X1 - X0);
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y(arr[i]).toFixed(1);
+    }
+    return d;
+  }
+  function draw() {
+    rawPath.setAttribute('d', toPath(rawSeries));
+    fPath.setAttribute('d', toPath(filtSeries));
+  }
+
+  function tick() {
+    rawSeries.push(TRUE_BIAS + noise() * 0.45);
+    if (rawSeries.length > N) rawSeries.shift();
+    recompute();
+    timer = setTimeout(tick, 140);
+  }
+
+  calBtn.addEventListener('click', function () {
+    calBtn.textContent = '采样中…（保持静止）';
+    calBtn.disabled = true;
+    setTimeout(function () {
+      var sum = 0;
+      for (var i = 0; i < 40; i++) sum += rawSeries[rawSeries.length - 1 - i] || TRUE_BIAS;
+      bias = sum / 40;                              // 静止 40 次采样求平均 = 零偏
+      calibrated = true;
+      calBtn.textContent = '✔ 已校准（点击重校）';
+      calBtn.disabled = false;
+      recompute();
+    }, 700);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    bias = 0;
+    calibrated = false;
+    calBtn.textContent = '🎯 开始零偏校准（1秒采样）';
+    winIn.value = '1';
+    noiseIn.value = '60';
+    noiseScale = 0.6;
+    winOut.textContent = '1（不滤波）';
+    noiseOut.textContent = '60%';
+    seed();
+  });
+
+  winIn.addEventListener('input', function () {
+    var w = parseInt(winIn.value, 10);
+    winOut.textContent = w === 1 ? '1（不滤波）' : w + ' 次平均';
+    recompute();
+  });
+  noiseIn.addEventListener('input', function () {
+    noiseScale = parseInt(noiseIn.value, 10) / 100;
+    noiseOut.textContent = noiseIn.value + '%';
+    recompute();
+  });
+
+  seed();
+  timer = setTimeout(tick, 140);
+})();
+</script>
+</p>
+<hr>
+<h2>📡 新知识一：气压 → 海拔</h2>
+<p>BMP280 测的是<strong>气压</strong>（hPa）。海拔不是直接测的，是<strong>算</strong>出来的——大气压随高度上升而下降，标准大气模型给出：</p>
+<pre><code>h = 44330 × (1 − (P / 1013.25)^0.1903)      P = 当前气压(hPa)，1013.25 = 海平面标准气压
+</code></pre>
+<p>代入感受一下：</p>
+<table>
+<thead>
+<tr>
+<th>气压 P</th>
+<th>计算海拔</th>
+<th>场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1013.25 hPa</td>
+<td>0 m</td>
+<td>海平面</td>
+</tr>
+<tr>
+<td>1000 hPa</td>
+<td>≈ 110 m</td>
+<td>平原城市</td>
+</tr>
+<tr>
+<td>900 hPa</td>
+<td>≈ 990 m</td>
+<td>昆明（1900m 级别会到 ~830 hPa）</td>
+</tr>
+<tr>
+<td>800 hPa</td>
+<td>≈ 1900 m</td>
+<td>高原</td>
+</tr>
+</tbody></table>
+<p>三个要点：</p>
+<ol>
+<li><strong><code>1013.25</code> 是&quot;零点校准&quot;</strong>：换算前必须告诉芯片&quot;我现在所在平面的气压是多少&quot;。最准的做法是<strong>记下开机时的海平面气压当基准</strong>；偷懒就用标准值（误差几十米）。</li>
+<li><strong>气压对天气敏感</strong>：一天内天气变化能让读数漂 1–3 hPa（≈ 8–25 米）。<strong>用它测绝对海拔粗糙，测&quot;相对高度变化&quot;（上楼、爬山）反而很灵</strong>——差分一下，基准漂移被消掉。</li>
+<li><strong>温度必须一起读</strong>：BMP280 的气压值内部已用温度补偿（芯片自己做的），但你要显示温度时直接读即可。</li>
+</ol>
+<blockquote>
+<p>💡 <strong>这就是&quot;传感器&quot;和&quot;物理量&quot;的区别</strong>：芯片卖给你的是<strong>电信号</strong>，<strong>物理量是模型算出来的</strong>。后面第 15 课的 AI 专题里，这个思想会一再出现。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：零偏校准——让&quot;静止&quot;真的等于 0</h2>
+<p>同一型号的两颗 MPU6050，静止放在桌上，陀螺仪读数可能是 <code>+0.42°/s</code> 和 <code>−0.31°/s</code>——<strong>每颗芯片都有自己的&quot;出厂小脾气&quot;（零偏 / Bias）</strong>。不扣掉它，你的姿态角每秒就凭空漂 0.4 度，一分钟漂 25 度——<strong>积分会把小偏差放大成大错误</strong>。</p>
+<p>标准校准动作（本课代码在 <code>setup()</code> 里做）：</p>
+<pre><code class="language-cpp">// 静止状态下采 40 次求平均 = 零偏；之后每次读数都减掉它
+float bias = 0;
+for (int i = 0; i &lt; 40; i++) { bias += g.gyro.z; delay(10); }
+bias /= 40.0;
+// 之后：corrected = g.gyro.z - bias;
+</code></pre>
+<p>三个纪律：</p>
+<ol>
+<li><strong>校准时板子必须绝对静止</strong>（别手扶着校准——你手的微动会被记成零偏）。</li>
+<li><strong>校准是一次性的近似</strong>：芯片会温漂（发热后零偏变化），高精度场景要定期重校——本课组件里那个&quot;重置&quot;按钮就是干这个的。</li>
+<li><strong>加速度计不用这样校</strong>：它静止时读数天然接近 <code>(0, 0, 9.8)</code>（重力），偏差主要来自安装歪斜——用&quot;读数减去静止基准&quot;同样思路处理。</li>
+</ol>
+<hr>
+<h2>🔌 接线（三台设备并联）</h2>
+<p>断电操作！<strong>总线设备的接线是&quot;梯子&quot;结构：两根总线横着走，每个设备像横档一样挂上去</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>从（每个模块的引脚）</th>
+<th>到</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>三台设备的 <strong>GND</strong></td>
+<td>面包板 GND 轨</td>
+<td>共地（铁律）</td>
+</tr>
+<tr>
+<td>三台设备的 <strong>VCC</strong></td>
+<td><strong>3V3</strong> 轨</td>
+<td>三台一起从 3.3V 取电</td>
+</tr>
+<tr>
+<td>三台设备的 <strong>SCL</strong></td>
+<td><strong>PB6</strong> 所在竖列</td>
+<td>SCL 总线，<strong>并联</strong></td>
+</tr>
+<tr>
+<td>三台设备的 <strong>SDA</strong></td>
+<td><strong>PB7</strong> 所在竖列</td>
+<td>SDA 总线，<strong>并联</strong></td>
+</tr>
+<tr>
+<td><strong>4.7kΩ ×2</strong></td>
+<td>PB6/PB7 各一只 → <strong>3V3</strong></td>
+<td>上拉<strong>全总线只要一对</strong>，不是每设备一对</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>&quot;电源地各归各，两线全网并联，上拉一对就够&quot;</strong>。</p>
+<p>⚠️ <strong>两个高频错误</strong>：
+① 把上拉电阻<strong>每个模块都焊一对</strong>（三对 = 6.8kΩ 并联 ≈ 1.6kΩ，电流偏大但通常还能跑——错在概念）；
+② 模块<strong>叠插在面包板同一竖列上把 SCL/SDA 短路</strong>（插之前数清楚竖列）。</p>
+</blockquote>
+<p><strong>Wokwi 无硬件方案</strong>：<code>bmp280</code>、<code>mpu6050</code>、<code>oled-ssd1306</code> 全部接到同一对 <code>PB6/PB7</code> 上，仿真自带理想上拉，代码一致。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 8 课：OLED + BMP280 + MPU6050 三机并联
+// 依赖库：Adafruit SSD1306 / GFX / BMP280 / MPU6050
+// ============================================
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Adafruit_BMP280.h&gt;
+#include &lt;Adafruit_MPU6050.h&gt;
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET   -1
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &amp;Wire, OLED_RESET);
+Adafruit_BMP280 bmp;
+Adafruit_MPU6050 mpu;
+
+const unsigned long SAMPLE_MS = 200;    // 每 200ms 读一次传感器并刷屏
+unsigned long lastSample = 0;
+
+// —— 零偏与滤波（本课两件脏活）——
+float gyroBiasZ = 0;                    // 陀螺 Z 轴零偏 °/s
+float pitchBuf[8] = {0};                // 俯仰角滑动平均缓冲
+int pitchIdx = 0;                       // 环形缓冲下标
+float pitchSmooth = 0;                  // 滤波后的俯仰角
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(100000);
+
+  // —— 三台设备逐一上线，谁失败报谁（地址冲突/接线错在这里现形）——
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) Serial.println(&quot;OLED FAIL (0x3C?)&quot;);
+  if (!bmp.begin(0x76))                            Serial.println(&quot;BMP280 FAIL (0x76?)&quot;);
+  if (!mpu.begin())                                Serial.println(&quot;MPU6050 FAIL (0x68?)&quot;);
+
+  // BMP280 采样配置：温度 x2、气压 x16、16 倍滤波、500ms 待机
+  bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
+                  Adafruit_BMP280::SAMPLING_X2,
+                  Adafruit_BMP280::SAMPLING_X16,
+                  Adafruit_BMP280::FILTER_X16,
+                  Adafruit_BMP280::STANDBY_MS_500);
+  mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
+  mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+  mpu.setFilterBandwidth(MPU6050_BAND_21_HZ);
+
+  // —— 零偏校准：板子放平、绝对静止，采 40 次求平均 ——
+  delay(300);                       // setup 阶段允许短暂等待（让传感器上电稳定）
+  float sum = 0;
+  sensors_event_t a, g, t;
+  for (int i = 0; i &lt; 40; i++) {
+    mpu.getEvent(&amp;a, &amp;g, &amp;t);
+    sum += g.gyro.z;
+    delay(10);                      // 40 × 10ms = 0.4 秒采样窗
+  }
+  gyroBiasZ = sum / 40.0;
+  Serial.print(&quot;gyro biasZ = &quot;);
+  Serial.println(gyroBiasZ, 4);
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println(&quot;L8 3-in-1 I2C bus&quot;);
+  display.println(&quot;calibrating... done&quot;);
+  display.display();
+  delay(600);                       // 给人眼留 0.6 秒看校准结果
+}
+
+void loop() {
+  if (millis() - lastSample &lt; SAMPLE_MS) return;   // ① 没到点直接返回，零 delay
+  lastSample = millis();
+
+  // —— 读 BMP280：温度 + 气压 + 海拔 ——
+  float tempC = bmp.readTemperature();
+  float hPa   = bmp.readPressure() / 100.0;        // Pa → hPa
+  float altM  = bmp.readAltitude(1013.25);         // ② 以海平面标准气压为基准
+
+  // —— 读 MPU6050：扣零偏 + 求俯仰角 + 滑动平均 ——
+  sensors_event_t a, g, t;
+  mpu.getEvent(&amp;a, &amp;g, &amp;t);
+  float gyroZ = g.gyro.z - gyroBiasZ;              // ③ 零偏校准（减法）
+  // 俯仰角：重力向量在 X 轴的分量（弧度转角度）
+  float pitch = atan2(-a.acceleration.x,
+                      sqrt(a.acceleration.y * a.acceleration.y +
+                           a.acceleration.z * a.acceleration.z)) * 180.0 / PI;
+  pitchBuf[pitchIdx] = pitch;                      // ④ 滑动平均（第 4 课的雷，回收）
+  pitchIdx = (pitchIdx + 1) % 8;
+  float sum = 0;
+  for (int i = 0; i &lt; 8; i++) sum += pitchBuf[i];
+  pitchSmooth = sum / 8.0;
+
+  // —— 串口：两条曲线（绘图器可看俯仰角是否平滑）——
+  Serial.print(pitch); Serial.print(&#39;,&#39;);
+  Serial.println(pitchSmooth);
+
+  // —— OLED 三行刷新 ——
+  display.clearDisplay();
+  display.setCursor(0, 0);
+  display.print(&quot;T &quot;); display.print(tempC, 1); display.println(&quot; C&quot;);
+  display.print(&quot;P &quot;); display.print(hPa, 1);   display.println(&quot; hPa&quot;);
+  display.print(&quot;ALT &quot;); display.print(altM, 1); display.println(&quot; m&quot;);
+  display.print(&quot;GYROZ &quot;); display.print(gyroZ, 3); display.println(&quot; dps&quot;);
+  display.print(&quot;PITCH &quot;); display.print(pitchSmooth, 1); display.println(&quot; deg&quot;);
+  display.display();
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong>三连 <code>if (!xxx.begin()) Serial.println(&quot;FAIL&quot;)</code></strong>
+并联总线的排障铁律：<strong>逐台点名，谁不上线报谁</strong>。OLED 报 FAIL 查 <code>0x3C/0x3D</code>；BMP280 报 FAIL 查 <code>0x76/0x77</code>（把 SDO 焊到另一侧就是另一个地址）；MPU6050 报 FAIL 查 <code>0x68</code>。<strong>三行打印把&quot;总线坏了&quot;精确切分成&quot;哪台设备没上线&quot;。</strong></p>
+<p><strong>② <code>bmp.readAltitude(1013.25)</code></strong>
+库替你算了那个 44330 的公式。参数是<strong>基准气压</strong>：想让海拔&quot;从 0 开始&quot;，就在开机时读一次当前气压存进变量，之后传那个值——这叫<strong>相对高度归零</strong>（无人机&quot;返航高度&quot;就是这么做的）。</p>
+<p><strong>③ <code>g.gyro.z - gyroBiasZ</code></strong>
+校准的全部内容就是一个减法。注意它在 <code>setup()</code> 里只算一次、在 <code>loop()</code> 里反复使用——<strong>校准结果是常量，别放 loop 里重复计算</strong>。</p>
+<p><strong>④ 俯仰角 + 8 次滑动平均</strong>
+<code>atan2</code> 把重力向量的方向转成角度（比自己用三角函数拼稳得多）。滤波用<strong>环形缓冲</strong>：写满 8 个就回头覆盖最老的——<strong>固定内存、固定计算量</strong>，这是嵌入式滤波的标准写法（数组开多大 = 你在&quot;平滑度&quot;和&quot;响应速度&quot;之间下的注）。</p>
+<p><strong><code>Serial.print(pitch); Serial.print(&#39;,&#39;); Serial.println(pitchSmooth);</code></strong>
+两列数据丢给串口绘图器：<strong>红（原始）在抖、绿（滤波）在走</strong>——和你刚才在组件里看到的红绿线一模一样。<strong>组件里练手感，真机上看真波形。</strong></p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：三台设备并联在 <code>PB6/PB7</code>，<strong>上拉只有整条总线一对</strong>，三台 VCC/GND 各自到位</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 四个库全部安装，一次编译无报错</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 串口打印 <code>gyro biasZ = x.xxxx</code>（每块板数值不同，且<strong>两次上电略有差异</strong>——这就是零偏的个体差异）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> OLED 五行数据每 200ms 刷新：温度、气压、海拔、陀螺 Z、俯仰角</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> <strong>拔线实验</strong>：拔掉 BMP280 的 SDA——串口应只报 <code>BMP280 FAIL</code>，<strong>OLED 和 MPU6050 照常工作</strong>（总线设备互不影响，这是并联的直接证据）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>抖动实验</strong>：把板子平放，俯仰角在串口绘图器里的抖动幅度，滤波前后对比明显（回收第 4 课的雷）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①地址冲突是什么、怎么解 ②海拔是怎么&quot;算&quot;出来的 ③为什么要做零偏校准</li>
+</ul>
+<p><strong>全部打勾 → 你已能驾驭一条总线上的多设备系统。进入第 9 课，换一条更猛的总线。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>相对高度归零（必做）</strong>：开机时读一次气压存为 <code>baseHPa</code>，把 <code>readAltitude(1013.25)</code> 换成 <code>readAltitude(baseHPa)</code>——然后<strong>对着传感器吹一口气</strong>（气压微升），看海拔数字怎么变（应显示负值），理解&quot;基准&quot;的含义。</li>
+<li><strong>窗口实验（重点）</strong>：把滤波缓冲从 8 改成 32，再快速倾斜板子——观察<strong>平滑度与响应延迟</strong>的互换，把两组曲线截图/抄进笔记本。</li>
+<li><strong>地址冲突实战（重点，有两块 BMP280 必做）</strong>：两块 BMP280 同挂总线，先扫描看现象（<code>total</code> 还对吗？读数乱吗？），再想办法错开地址——把雷亲手引爆一次。</li>
+<li><strong>温度曲线（选做）</strong>：手握住 BMP280 几秒，看温度读数上升——顺手理解为什么高精度气压要&quot;温度补偿&quot;。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BMP280 FAIL</code> 但扫描能看到 0x77</td>
+<td>地址是 0x77（SDO 焊在 VCC 侧）</td>
+<td><code>bmp.begin(0x77)</code></td>
+</tr>
+<tr>
+<td><code>MPU6050 FAIL</code></td>
+<td>地址 0x68 被占用/接线松</td>
+<td>扫描确认 0x68，压实 SDA/SCL</td>
+</tr>
+<tr>
+<td>三台全 FAIL</td>
+<td>上拉没接 / 总线短路 / 没共地</td>
+<td>回到第 7 课检查单</td>
+</tr>
+<tr>
+<td>海拔数字乱飞</td>
+<td>读的是未补偿气压，或 <code>readPressure</code> 前没 <code>setSampling</code></td>
+<td>按本课配置设置采样参数</td>
+</tr>
+<tr>
+<td>俯仰角持续单向漂移</td>
+<td><strong>没做零偏校准</strong>，或校准时板子在动</td>
+<td>重跑校准，桌面静止</td>
+</tr>
+<tr>
+<td>俯仰角毛刺多</td>
+<td>滤波窗口太小 / 环境振动大</td>
+<td>加大缓冲到 16/32</td>
+</tr>
+<tr>
+<td>俯仰角&quot;懒洋洋&quot;跟不上动作</td>
+<td>窗口开太大（响应变慢）</td>
+<td>调回 8，权衡取舍</td>
+</tr>
+<tr>
+<td>读数随时间越来越偏（温漂）</td>
+<td>芯片发热，零偏变化</td>
+<td>高要求场景周期性重校（课后挑战的延伸）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>I2C 慢而省线，但<strong>刷一块 2.4 寸彩屏要几十 KB 像素数据</strong>——100kHz 的 I2C 会刷到你怀疑人生。<strong>第 9 课：SPI 高速通信与 TFT 彩屏</strong>：你会见到<strong>四根线全双工</strong>的另一种哲学（SCK/MISO/MOSI/CS），亲手把 <code>RGB565</code> 颜色塞进显存，用实测数据回答&quot;SPI 到底比 I2C 快多少&quot;——<strong>两条总线的选型直觉，就在这一课建立。</strong></p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="07-I2C%E6%80%BB%E7%BA%BF%E5%85%A5%E9%97%A8.html"><span class="dir">← 上一课</span><span class="ttl">第 7 课：I2C 总线入门——两根线挂遍模块</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="09-SPI%E9%AB%98%E9%80%9F%E9%80%9A%E4%BF%A1%E4%B8%8ETFT%E5%BD%A9%E5%B1%8F.html"><span class="dir">下一课 →</span><span class="ttl">第 9 课：SPI 高速通信——TFT 彩屏刷起来</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "08";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

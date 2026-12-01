@@ -1,0 +1,202 @@
+<!-- 组件：ADC 位数与量化台阶 · 用于第 4 课 -->
+<div class="wgt wgt-adcres" id="wg-adcres">
+  <div class="wgt-head"><span>⚡ 交互实验：同一个旋钮，10 位和 12 位差在哪（PA0 / ADC1_IN0）</span><span class="wgt-badge">拖动滑块，盯住两个读数的跳动粒度</span></div>
+  <div class="wgt-body">
+    <div class="wg-adcres-ctl">
+      <label class="wg-adcres-slider">
+        <span>电位器电压</span>
+        <input type="range" id="wg-adcres-in" min="0" max="330" step="1" value="146">
+        <b id="wg-adcres-volt">1.46 V</b>
+      </label>
+      <button type="button" id="wg-adcres-mode" class="active">当前：analogReadResolution(12)</button>
+      <button type="button" id="wg-adcres-sweep">▶ 自动扫一遍</button>
+    </div>
+
+    <div class="wg-adcres-grid">
+      <div class="wg-adcres-cell"><span>ADC 原始读数（你拿到的数）</span><b id="wg-adcres-r12">1829</b></div>
+      <div class="wg-adcres-cell"><span>换算回电压</span><b id="wg-adcres-vout">1.460 V</b></div>
+      <div class="wg-adcres-cell"><span>每档宽度（分辨率）</span><b id="wg-adcres-lsb">0.81 mV/档</b></div>
+      <div class="wg-adcres-cell"><span>map 后驱动 PA8</span><b id="wg-adcres-bright">111 / 255</b></div>
+    </div>
+
+    <div class="wg-adcres-scope">
+      <svg id="wg-adcres-svg" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ADC 量化台阶示意">
+        <rect x="0" y="0" width="640" height="250" fill="#12161f" rx="8"></rect>
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="50" y1="30" x2="620" y2="30"></line>
+          <line x1="50" y1="210" x2="620" y2="210"></line>
+          <line x1="50" y1="25" x2="50" y2="215"></line>
+        </g>
+        <text x="44" y="34" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="44" y="214" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <text x="620" y="240" text-anchor="end" fill="#7f8ea3" font-size="11">输入电压 0 → 3.3V（理想是一条直线）</text>
+        <!-- 理想直线 -->
+        <line x1="50" y1="210" x2="620" y2="30" stroke="#5f7484" stroke-width="2" stroke-dasharray="6 5"></line>
+        <!-- 量化阶梯 -->
+        <path id="wg-adcres-stair" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 当前位置 -->
+        <line id="wg-adcres-marker" x1="300" y1="25" x2="300" y2="215" stroke="#e74c3c" stroke-width="1.5" stroke-dasharray="4 4"></line>
+        <circle id="wg-adcres-dot1" cx="300" cy="120" r="5" fill="#8fa3bd"></circle>
+        <circle id="wg-adcres-dot2" cx="300" cy="120" r="6" fill="#2ecc71"></circle>
+        <text id="wg-adcres-err" x="310" y="46" fill="#f1c40f" font-size="12">量化误差 ≤ 0.41mV</text>
+      </svg>
+    </div>
+
+    <div class="wg-adcres-ledrow">
+      <div class="wg-adcres-led" id="wg-adcres-led" aria-hidden="true"></div>
+      <div class="wg-adcres-verdict" id="wg-adcres-verdict">12 位：4096 级，0.81mV 一档 —— 每动一点读数就跟着动</div>
+    </div>
+
+    <p class="wgt-hint">绿线是 <b>ADC 的量化台阶</b>：真实电压是连续的（灰色虚线），芯片只能把它<b>四舍五入到最近的一档</b>，档与档之间没有别的值。把开关切到 <b>10 位</b>，台阶瞬间变宽 4 倍——这就是 <code>analogRead()</code> 不加 <code>analogReadResolution(12)</code> 时你实际拿到的数（0–1023）。注意最右一格：<b>map 到 0–255 调光时两者的差别几乎看不出来</b>（1024 已远大于 256），所以点灯不敏感；但等到 <b>第 8 课</b>要做数字滤波、算海拔、算倾角时，被砍掉的这 2 位精度就会显形。</p>
+  </div>
+</div>
+<style>
+.wgt-adcres .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-adcres-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.wg-adcres-slider { display: flex; align-items: center; gap: 8px; font-size: .85em; color: var(--muted); }
+.wg-adcres-slider input { width: 190px; accent-color: var(--accent); }
+.wg-adcres-slider b { min-width: 4em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-adcres-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.wg-adcres-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-adcres-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-adcres-cell b { font-size: 1.15em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-adcres-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-adcres-ledrow { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
+.wg-adcres-led { width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; background: #c9d2dd; border: 3px solid #9aa7b6; transition: background .1s, box-shadow .1s; }
+.wg-adcres-verdict { font-size: .88em; color: #16a085; font-weight: 600; }
+.wg-adcres-verdict.coarse { color: #c0392b; }
+@media (max-width: 640px) { .wg-adcres-grid { grid-template-columns: 1fr 1fr; } .wg-adcres-slider input { width: 130px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-adcres');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var inEl = document.getElementById('wg-adcres-in');
+  var voltEl = document.getElementById('wg-adcres-volt');
+  var modeBtn = document.getElementById('wg-adcres-mode');
+  var sweepBtn = document.getElementById('wg-adcres-sweep');
+  var rEl = document.getElementById('wg-adcres-r12');
+  var voutEl = document.getElementById('wg-adcres-vout');
+  var lsbEl = document.getElementById('wg-adcres-lsb');
+  var brightEl = document.getElementById('wg-adcres-bright');
+  var stairEl = document.getElementById('wg-adcres-stair');
+  var markerEl = document.getElementById('wg-adcres-marker');
+  var dot1El = document.getElementById('wg-adcres-dot1');
+  var dot2El = document.getElementById('wg-adcres-dot2');
+  var errEl = document.getElementById('wg-adcres-err');
+  var ledEl = document.getElementById('wg-adcres-led');
+  var verdictEl = document.getElementById('wg-adcres-verdict');
+
+  var X0 = 50, X1 = 620, Y0 = 210, Y1 = 30;   // 绘图区
+  var VREF = 3.3;
+  var bigMode = true;                          // true = 12 位，false = 10 位
+  var sweeping = false;
+  var rafId = 0;
+
+  // 阶梯级数：12 位 4096 → 示意 48 级；10 位 1024 → 示意 12 级（保持真实 4:1 比例）
+  function levels() { return bigMode ? 48 : 12; }
+
+  function drawStair() {
+    var n = levels();
+    var w = (X1 - X0) / n;
+    var d = '';
+    for (var i = 0; i < n; i++) {
+      var x0 = X0 + i * w;
+      var y = Y0 - ((i + 0.5) / n) * (Y0 - Y1);
+      d += (i === 0 ? 'M' : 'L') + x0.toFixed(2) + ' ' + y.toFixed(2);
+      d += ' L' + (x0 + w).toFixed(2) + ' ' + y.toFixed(2);
+    }
+    stairEl.setAttribute('d', d);
+  }
+
+  function refresh() {
+    var v = parseInt(inEl.value, 10) / 100;            // 0.00–3.30 V
+    var raw12 = Math.round(v / VREF * 4095);
+    var raw10 = Math.round(v / VREF * 1023);
+    var raw = bigMode ? raw12 : raw10;
+    var top = bigMode ? 4095 : 1023;
+    var vout = raw * VREF / top;
+    var lsb = VREF / top * 1000;
+
+    voltEl.textContent = v.toFixed(2) + ' V';
+    rEl.textContent = String(raw);
+    voutEl.textContent = vout.toFixed(3) + ' V';
+    lsbEl.textContent = lsb.toFixed(2) + ' mV/档';
+    var bright = Math.round(raw / top * 255);
+    brightEl.textContent = bright + ' / 255';
+
+    // LED 亮度（按 map 结果）
+    var f = bright / 255;
+    var g = Math.round(255 - 120 * f);
+    var b = Math.round(255 - 210 * f);
+    ledEl.style.background = f < 0.02 ? '#c9d2dd' : 'rgb(255,' + g + ',' + b + ')';
+    ledEl.style.boxShadow = f < 0.02 ? 'none' : '0 0 ' + (4 + 16 * f) + 'px rgba(255,' + g + ',' + b + ',.85)';
+
+    // 图上标记
+    var mx = X0 + (v / VREF) * (X1 - X0);
+    var myIdeal = Y0 - (v / VREF) * (Y0 - Y1);
+    var n = levels();
+    var idx = Math.min(n - 1, Math.floor(v / VREF * n));
+    var myStep = Y0 - ((idx + 0.5) / n) * (Y0 - Y1);
+    markerEl.setAttribute('x1', mx.toFixed(2));
+    markerEl.setAttribute('x2', mx.toFixed(2));
+    dot1El.setAttribute('cx', mx.toFixed(2));
+    dot1El.setAttribute('cy', myIdeal.toFixed(2));
+    dot2El.setAttribute('cx', mx.toFixed(2));
+    dot2El.setAttribute('cy', myStep.toFixed(2));
+
+    var errMv = Math.abs(v - vout) * 1000;
+    errEl.textContent = '量化误差 ≤ ' + (lsb / 2).toFixed(2) + 'mV（当前 ' + errMv.toFixed(2) + 'mV）';
+    errEl.setAttribute('x', Math.min(mx + 10, 430).toFixed(0));
+
+    verdictEl.className = 'wg-adcres-verdict' + (bigMode ? '' : ' coarse');
+    verdictEl.textContent = bigMode
+      ? '12 位：4096 级，0.81mV 一档 —— 每动一点读数就跟着动'
+      : '10 位（默认！）：1024 级，3.22mV 一档 —— 同样动 4 格，读数才跳 1 下';
+  }
+
+  function sweep() {
+    if (sweeping) return;
+    sweeping = true;
+    sweepBtn.textContent = '■ 扫描中…';
+    var down = false;               // 先升到顶，再落回 0 就收工（一趟约 3.5 秒）
+    var last = 0;
+    function frame(ts) {
+      if (!last) last = ts;
+      var dt = ts - last;
+      last = ts;
+      var val = parseInt(inEl.value, 10);
+      var stepLen = Math.max(2, Math.round(dt / 6));
+      val += (down ? -stepLen : stepLen);
+      if (val >= 330) { val = 330; down = true; }
+      if (val <= 0 && down) {
+        inEl.value = '0';
+        refresh();
+        sweeping = false;
+        rafId = 0;
+        sweepBtn.textContent = '▶ 自动扫一遍';
+        return;
+      }
+      inEl.value = String(Math.max(0, Math.min(330, val)));
+      refresh();
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  inEl.addEventListener('input', refresh);
+  modeBtn.addEventListener('click', function () {
+    bigMode = !bigMode;
+    modeBtn.textContent = bigMode ? '当前：analogReadResolution(12)' : '当前：默认 10 位（不加那行）';
+    modeBtn.className = bigMode ? 'active' : '';
+    drawStair();
+    refresh();
+  });
+  sweepBtn.addEventListener('click', sweep);
+
+  drawStair();
+  refresh();
+})();
+</script>

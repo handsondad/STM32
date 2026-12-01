@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课：引脚大清算——F103 的脾气 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段二 · 输入与输出 · 第 6 / 15 课</span>
+  <span class="quick-jump">
+    <a href="05-%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E4%B8%8E%E5%85%B1%E5%9C%B0.html" title="第 5 课：串口通信与共地——让两个设备对话">‹ 上一课</a>
+    <a href="07-I2C%E6%80%BB%E7%BA%BF%E5%85%A5%E9%97%A8.html" title="第 7 课：I2C 总线入门——两根线挂遍模块">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 6 课：引脚大清算——F103 的脾气</h1>
+<blockquote>
+<p><strong>阶段二 · 输入与输出</strong> ｜ 难度：★★★☆☆ ｜ 预计用时：50 分钟（阅读 + 对照实验 30 分钟 + 写代码 20 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、面包板、按键 ×1、LED + 220Ω、杜邦线若干（全部沿用前几课器材，本课是<strong>清算课</strong>，不引入新模块）
+<strong>无硬件替代</strong>：Wokwi 新建 <strong>STM32 Blue Pill</strong> 项目，把本课的&quot;对照实验&quot;代码逐个粘贴运行——JTAG 占脚、PC13 弱驱动、PWM 引脚限制在仿真里<strong>部分可复现</strong>（Wokwi 的 GPIO/EXTI/TIM 已模拟），但 <strong>5V 耐受、驱动电流这类电气特性仿真验不了</strong>，必须真机</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson06-hero.svg" alt="第 6 课效果预告：六颗雷全部回收的引脚真相"></p>
+<blockquote>
+<p>你将做出：<strong>一张完整的引脚真相表 + 六个&quot;啊原来如此&quot;</strong>——前五课让你百思不得其怪的六个现象，这一课全部拆出病根。</p>
+</blockquote>
+<p>这是<strong>前六课的总清算</strong>。过去五课你接脚全靠&quot;这课刚好讲了这个脚&quot;，遇到怪现象只能记着&quot;反正它怪&quot;。这一课之后，<strong>Blue Pill 的 40 根针在你眼里将不再有任何一根是陌生的</strong>——每根针的复用功能、默认状态、危险边界，全部交代清楚。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ <strong>回收全部六颗雷</strong>：BOOT0、PC13 弱驱动、JTAG 占脚、PWM 引脚限制、ADC 5V 耐受、串口共地</li>
+<li>✅ 理解<strong>引脚复用（Alternate Function）</strong>：一根针为什么能当 PWM 又能当串口</li>
+<li>✅ 掌握<strong>默认状态</strong>的排查思路：读不到按键/点不亮灯，先查&quot;出厂被谁占了&quot;</li>
+<li>✅ 拿到完整 ADC 通道表与 PWM 定时器表，接任何传感器不再挑错脚</li>
+<li>✅ 建立&quot;查真相表 → 接线 → 写代码&quot;的标准动作</li>
+</ol>
+<hr>
+<h2>🔁 开课先清算：六颗雷，逐颗引爆</h2>
+<p>前五课你一共埋了六颗雷。现在逐颗回收：</p>
+<h3>雷 ①：BOOT0 拨到 1，程序不自启（第 1 课）</h3>
+<blockquote>
+<p><strong>现象</strong>：烧录都成功了，一松手板子就&quot;死&quot;，灯不亮、什么都不跑。
+<strong>病根</strong>：BOOT0 是<strong>启动模式选择脚</strong>，上电瞬间被读取：</p>
+<ul>
+<li><code>BOOT0 = 0</code> → 从<strong>内置 Flash</strong> 启动 → 跑你烧进去的程序（<strong>正常用法</strong>）</li>
+<li><code>BOOT0 = 1</code> → 从<strong>内置 ROM bootloader</strong> 启动 → 进串口 ISP 下载模式，<strong>你的程序被晾在一边</strong></li>
+</ul>
+<p><strong>回收动作</strong>：烧完程序，<strong>把 BOOT0 拨回 0 再复位</strong>。这是每次烧录后的固定收尾动作。</p>
+</blockquote>
+<h3>雷 ②：板载灯又暗又娇气（第 1 课）</h3>
+<blockquote>
+<p><strong>现象</strong>：<code>digitalWrite(PC13, HIGH)</code> 灯不亮，<code>LOW</code> 才亮；而且灯明显比外接 LED 暗。
+<strong>病根</strong>（两条叠加）：</p>
+<ol>
+<li><strong>低电平点亮</strong>：板载 LED 的阳极接在 3.3V 上，阴极接 PC13——PC13 输出 <code>LOW</code> 时才形成回路（<strong>灌电流</strong>接法）。</li>
+<li><strong>弱驱动</strong>：PC13 属于 <code>PC13/PC14/PC15</code> 这组&quot;弱脚&quot;，<strong>最大只许 ~3mA</strong>（常规脚推荐 ±8mA）。厂家这么设计是因为这三个脚还兼着低速晶振等用途。</li>
+</ol>
+<p><strong>回收动作</strong>：所以第 1 课的代码是 <code>digitalWrite(PC13, LOW)</code> 点亮。<strong>别拿 PC13 去带继电器、马达</strong>——想带负载，用 PA8 或三极管/MOS 管驱动（第 8 课执行器）。</p>
+</blockquote>
+<h3>雷 ③：PA15 / PB3 / PB4 读不到按键（第 2 课挑战 2）</h3>
+<blockquote>
+<p><strong>现象</strong>：按键接 <code>PA15</code>，代码怎么改 <code>digitalRead</code> 都读不到变化。
+<strong>病根</strong>：这三根针<strong>出厂默认被 JTAG 调试接口占用</strong>（<code>PA15=JTDI</code>、<code>PB3=JTDO/SWO</code>、<code>PB4=NJTRST</code>）。JTAG 是给仿真器用的，占用期间它们<strong>根本不听 GPIO 的指挥</strong>。</p>
+<p><strong>回收动作</strong>：要用它们当普通 IO，得先&quot;释放&quot;——STM32duino 里一行搞定：</p>
+<pre><code class="language-cpp">// 在 setup() 里：释放 JTAG，把 PA15/PB3/PB4 还给 GPIO
+// （完整写法见本课代码段 ③）
+</code></pre>
+<p>⚠️ <strong>但 PA13/PA14（SWD）别碰</strong>——那是你烧录的命根子，释放了就再也烧不进程序，只能靠串口 ISP 救。</p>
+</blockquote>
+<h3>雷 ④：analogWrite 换个脚就没波形（第 3 课埋）</h3>
+<blockquote>
+<p><strong>现象</strong>：<code>analogWrite(PA8, 128)</code> 有漂亮方波，换成 <code>analogWrite(PB12, 128)</code> 引脚上纹丝不动。
+<strong>病根</strong>：PWM 是<strong>定时器外设</strong>产生的，不是 GPIO 自己的能力。只有<strong>映射到定时器通道的引脚</strong>才有波形：<code>PA8 = TIM1_CH1</code>。PB12 没有定时器通道，芯片想给你波形也变不出来。</p>
+<p><strong>回收动作</strong>：接 PWM 负载前先查本课的<strong>定时器通道表</strong>（下文 §3.3）。</p>
+</blockquote>
+<h3>雷 ⑤：ADC 脚接 5V 会报废（第 4 课）</h3>
+<blockquote>
+<p><strong>现象</strong>：电位器上端接板上 <code>5V</code>，拧到底——读数乱跳甚至芯片发烫。
+<strong>病根</strong>：<code>PA0–PA7</code>、<code>PB0/PB1</code> 这些<strong>模拟输入脚不耐受 5V</strong>（FT 脚才耐受，但 ADC 通道多为普通脚）。5V 灌进去，内部保护二极管过流，轻则读数错乱重则击穿。</p>
+<p><strong>回收动作</strong>：全系列一律 3.3V 设计。本课附上<strong>完整 ADC 通道表</strong>（§3.2）。</p>
+</blockquote>
+<h3>雷 ⑥：串口没共地 → 满屏乱码（第 5 课）</h3>
+<blockquote>
+<p><strong>现象</strong>：TX/RX 交叉接得完美，一上电满屏 <code>¤¥±ÿ</code>。
+<strong>病根</strong>：UART 靠<strong>相对电压</strong>判 0/1，两块设备没有共同的 0V 基准，波形在两边眼里各算各的。
+<strong>回收动作</strong>：<strong>信号线交叉，地线永远直连</strong>——这条已在第 5 课刻进肌肉记忆，本课只需确认它进入你的固定检查单。</p>
+</blockquote>
+<blockquote>
+<p>🎯 <strong>六颗雷全回收 = 你的排障能力完成第一次跃迁</strong>：以前现象是&quot;魔法&quot;，现在现象是&quot;病根&quot;。下面进入本课的新知识——把这些认知组织成<strong>系统</strong>。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识一：引脚复用——一根针，多张面孔</h2>
+<p>STM32 只有 48 个引脚，却有上百个外设（定时器、串口、I2C、SPI、ADC……），根本排不下。所以芯片设计者玩了一招：<strong>同一根针，通过内部的&quot;复用选择器&quot;接给不同外设</strong>，这就是<strong>复用功能（Alternate Function，AF）</strong>。</p>
+<pre><code>                 ┌─→ 定时器通道（PWM）
+   PA9 ──选择器──┼─→ USART1_TX（串口发送）
+                 ├─→ 普通 GPIO
+                 └─→ ……
+                        ↑
+              由寄存器/核心决定此刻接谁
+</code></pre>
+<p>三个关键推论，构成本课的&quot;脾气&quot;总纲：</p>
+<ol>
+<li><strong>一根针同一时刻只能选一张面孔</strong>——<code>PA9</code> 当了串口 TX，就不能同时是 PWM 输出。</li>
+<li><strong>默认面孔不一定是你想要的</strong>——上电时多数针默认是 GPIO（或被 JTAG/SWD 占着），要用复用功能必须<strong>显式配置</strong>（STM32duino 的 <code>Serial.begin()</code>、<code>analogWrite()</code> 帮你做了）。</li>
+<li><strong>同名功能可能&quot;搬家&quot;（重映射）</strong>——某些外设的引脚可以配置到另一组针上（<code>PB6</code> 的 I2C1 也能重映射到 <code>PB8</code>）。本课表格里标了&quot;需重映射&quot;的，就是提醒你&quot;默认不在那，但能搬过去&quot;。</li>
+</ol>
+<hr>
+<h2>📡 新知识二：三张真相表</h2>
+<h3>3.1 PWM 定时器通道表（接马达/LED 调光前先查这张）</h3>
+<table>
+<thead>
+<tr>
+<th>定时器</th>
+<th>通道 → 可用引脚（本板引出的）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>TIM1</strong>（高级）</td>
+<td>CH1=<code>PA8</code>、CH1N=<code>PB13</code>、CH2=<code>PB14</code>、CH3=<code>PB15</code></td>
+<td><strong>PA8 是本系列默认 PWM 脚</strong>（第 3/4 课都在用）</td>
+</tr>
+<tr>
+<td><strong>TIM2</strong>（通用）</td>
+<td>CH1=<code>PA0</code>、CH2=<code>PA1</code>、CH3=<code>PA2</code>、CH4=<code>PA3</code></td>
+<td>⚠️ 与 ADC、串口 2 抢脚，用前想清楚</td>
+</tr>
+<tr>
+<td><strong>TIM3</strong>（通用）</td>
+<td>CH1=<code>PB4</code>、CH2=<code>PB3</code>、CH3=<code>PB10</code>、CH4=<code>PB11</code></td>
+<td>⚠️ PB3/PB4 被 JTAG 占，先释放</td>
+</tr>
+<tr>
+<td><strong>TIM4</strong>（通用）</td>
+<td>CH1=<code>PB6</code>、CH2=<code>PB7</code>、CH3=<code>PB8</code>、CH4=<code>PB9</code></td>
+<td>与 I2C1 抢脚</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>💡 <strong>记不住？记住两句话</strong>：① 默认用 <code>PA8</code>（TIM1_CH1）最省心；② 想换脚，先来这张表确认它有定时器通道，再看有没有被别的功能抢。</p>
+</blockquote>
+<h3>3.2 ADC 通道表（接传感器前先查这张）</h3>
+<p>F103 的 ADC1 共 10 个通道引到本板：</p>
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>引脚</th>
+<th>通道</th>
+<th>引脚</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IN0</td>
+<td><strong>PA0</strong>（第 4 课电位器）</td>
+<td>IN5</td>
+<td>PA5</td>
+</tr>
+<tr>
+<td>IN1</td>
+<td>PA1</td>
+<td>IN6</td>
+<td>PA6</td>
+</tr>
+<tr>
+<td>IN2</td>
+<td>PA2</td>
+<td>IN7</td>
+<td>PA7</td>
+</tr>
+<tr>
+<td>IN3</td>
+<td>PA3</td>
+<td>IN8</td>
+<td><strong>PB0</strong></td>
+</tr>
+<tr>
+<td>IN4</td>
+<td>PA4</td>
+<td>IN9</td>
+<td><strong>PB1</strong></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>⚠️ <strong>铁律复读</strong>：这 10 个脚<strong>全部不耐受 5V</strong>；<code>analogRead()</code> 前记得 <code>analogReadResolution(12)</code>（0–4095）。</p>
+</blockquote>
+<h3>3.3 通信接口默认脚（接模块前查这张）</h3>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>默认引脚</th>
+<th>课程用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>USART1</strong></td>
+<td>TX=<code>PA9</code>、RX=<code>PA10</code></td>
+<td>串口打印 + <strong>ISP 烧录口</strong>（第 5/10 课）</td>
+</tr>
+<tr>
+<td><strong>USART2</strong></td>
+<td>TX=<code>PA2</code>、RX=<code>PA3</code></td>
+<td>第 10 课蓝牙搬家目的地</td>
+</tr>
+<tr>
+<td><strong>USART3</strong></td>
+<td>TX=<code>PB10</code>、RX=<code>PB11</code></td>
+<td>第 11 课 ESP8266</td>
+</tr>
+<tr>
+<td><strong>I2C1</strong></td>
+<td>SCL=<code>PB6</code>、SDA=<code>PB7</code></td>
+<td>第 7 课起的默认总线（<strong>需外接 4.7kΩ 上拉</strong>）</td>
+</tr>
+<tr>
+<td><strong>SPI1</strong></td>
+<td>SCK=<code>PA5</code>、MISO=<code>PA6</code>、MOSI=<code>PA7</code></td>
+<td>第 9 课</td>
+</tr>
+<tr>
+<td><strong>USB</strong></td>
+<td>D−=<code>PA11</code>、D+=<code>PA12</code></td>
+<td>板载 micro-USB；<strong>ROM 不支持 DFU</strong>（第 1 课真相）</td>
+</tr>
+</tbody></table>
+<p><!-- 组件：40 针引脚真相表 · 用于第 6 课 -->
+<div class="wgt wgt-pinmap" id="wg-pinmap">
+  <div class="wgt-head"><span>⚡ 交互实验：Blue Pill 40 针真相表（点任意引脚看它的脾气）</span><span class="wgt-badge">前面五课埋的雷，全在这张表里</span></div>
+  <div class="wgt-body">
+    <div class="wg-pin-filters" id="wg-pin-filters">
+      <button type="button" class="active" data-f="all">全部</button>
+      <button type="button" data-f="pwm">PWM 定时器</button>
+      <button type="button" data-f="adc">ADC 模拟</button>
+      <button type="button" data-f="uart">串口</button>
+      <button type="button" data-f="bus">I2C / SPI</button>
+      <button type="button" data-f="danger">危险 / 特殊</button>
+    </div>
+
+    <div class="wg-pin-boards">
+      <div class="wg-pin-col" id="wg-pin-left"></div>
+      <div class="wg-pin-core" aria-hidden="true">
+        <div class="wg-pin-chip">STM32<br>F103C8T6</div>
+        <div class="wg-pin-legend">
+          <span><i class="d-pwm"></i>PWM</span>
+          <span><i class="d-adc"></i>ADC</span>
+          <span><i class="d-uart"></i>串口</span>
+          <span><i class="d-bus"></i>总线</span>
+          <span><i class="d-danger"></i>特殊</span>
+        </div>
+      </div>
+      <div class="wg-pin-col" id="wg-pin-right"></div>
+    </div>
+
+    <div class="wg-pin-detail" id="wg-pin-detail">点上面任意一个引脚：看它的复用功能、默认状态，以及它是第几课埋的雷。</div>
+
+    <p class="wgt-hint">这张表就是第 6 课要交付的<b>引脚真相</b>：同一颗引脚往往身兼数职（复用功能），而<b>默认状态</b>决定了你能不能直接用它——<code>PA15/PB3/PB4</code> 出厂被 JTAG 占着，<code>PA13/PA14</code> 是 SWD 烧录线（拔了就烧不进程序），<code>PC13</code> 只有 3mA 还是低电平点亮。<b>接任何模块前先来这张表点一遍</b>，能省掉一整晚的排查。表中 PWM 列出的是默认引出的定时器通道，标「需重映射」的要在代码里显式改。</p>
+  </div>
+</div>
+<style>
+.wgt-pinmap .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-pin-filters button { font-size: .82em; padding: .4em .8em; }
+.wg-pin-boards { display: grid; grid-template-columns: 1fr 150px 1fr; gap: 12px; align-items: center; }
+.wg-pin-col { display: flex; flex-direction: column; gap: 4px; }
+.wg-pin { display: flex; align-items: center; gap: 8px; padding: .28em .5em; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: .8em; cursor: pointer; transition: opacity .15s, border-color .15s; font-family: Consolas, monospace; width: 100%; text-align: left; color: #2d3748; }
+.wg-pin:hover { border-color: var(--accent); }
+.wg-pin.dim { opacity: .22; }
+.wg-pin.hit { border-color: var(--accent); background: var(--accent-soft); }
+.wg-pin i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; background: #cbd5e1; }
+.wg-pin i.d-pwm { background: #27ae60; }
+.wg-pin i.d-adc { background: #e67e22; }
+.wg-pin i.d-uart { background: #2980b9; }
+.wg-pin i.d-bus { background: #8e44ad; }
+.wg-pin i.d-danger { background: #e74c3c; }
+.wg-pin b { margin-left: auto; font-weight: 400; color: var(--muted); font-size: .92em; }
+.wg-pin-core { text-align: center; }
+.wg-pin-chip { background: #1c1c22; color: #c9ccd1; border-radius: 6px; padding: 1.1em .4em; font-size: .82em; line-height: 1.6; letter-spacing: .04em; }
+.wg-pin-legend { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: .74em; color: var(--muted); align-items: center; }
+.wg-pin-legend span { display: flex; align-items: center; gap: 5px; }
+.wg-pin-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.wg-pin-legend .d-pwm { background: #27ae60; }
+.wg-pin-legend .d-adc { background: #e67e22; }
+.wg-pin-legend .d-uart { background: #2980b9; }
+.wg-pin-legend .d-bus { background: #8e44ad; }
+.wg-pin-legend .d-danger { background: #e74c3c; }
+.wg-pin-detail { margin-top: 14px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .9em; font-size: .88em; line-height: 1.75; min-height: 4.6em; }
+.wg-pin-detail b { color: var(--accent); }
+@media (max-width: 640px) { .wg-pin-boards { grid-template-columns: 1fr; } .wg-pin-core { order: -1; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pinmap');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  // tags: pwm / adc / uart / bus / danger ｜ pwmR = 需重映射
+  var LEFT = [
+    ['PB12', ['gpio'], '普通 IO。第 2 课按键就接在它上面（INPUT_PULLUP，按下读 LOW）。'],
+    ['PB13', ['gpio'], '普通 IO，带 SPI2 复用。'],
+    ['PB14', ['gpio'], '普通 IO，带 SPI2 复用。'],
+    ['PB15', ['gpio', 'bus'], '普通 IO，也是 SPI2 的 MOSI（第 9 课 SPI 预告）。'],
+    ['PA8', ['pwm', 'uart'], 'TIM1_CH1，**第 2/3/4 课的外接 LED 就在这**：能 PWM、能开漏。USART1 的时钟也复用在此。'],
+    ['PA9', ['uart'], 'USART1_TX：串口打印 + 第 1 课串口烧录的发送脚（第 10 课接蓝牙时它会很忙）。'],
+    ['PA10', ['uart'], 'USART1_RX：串口接收 + 串口烧录的接收脚。'],
+    ['PA11', ['danger'], 'GPIO，但它是 **USB 的 D−**（板载 micro-USB 接这两脚）。用 USB 时不能当普通 IO。'],
+    ['PA12', ['danger'], 'GPIO，**USB 的 D+**。同上，用 USB 时被占用。'],
+    ['PA15', ['danger', 'pwm'], '默认被 **JTAG（JTDO）** 占用，普通 `digitalRead` 读不到（第 2 课挑战 2 埋的雷）。释放后可当 GPIO / TIM2_CH1（需重映射）。'],
+    ['PB3', ['danger', 'pwm'], '默认被 **JTAG（JTDO/SWO）** 占用。释放后可当 GPIO / TIM2_CH2（需重映射）。'],
+    ['PB4', ['danger', 'pwm'], '默认被 **JTAG（NJTRST）** 占用。释放后可当 GPIO / TIM3_CH1（需重映射）。'],
+    ['PB5', ['gpio', 'pwm'], '普通 IO，TIM3_CH2（需重映射）。'],
+    ['PB6', ['bus', 'pwm'], '**I2C1_SCL**（第 7 课起的默认时钟线，需外接 4.7kΩ 上拉）；TIM4_CH1 可 PWM。'],
+    ['PB7', ['bus', 'pwm'], '**I2C1_SDA**（第 7 课起的默认数据线）；TIM4_CH2 可 PWM。'],
+    ['PB8', ['pwm', 'bus'], 'TIM4_CH3 可 PWM；也是 I2C1 重映射后的 SCL。'],
+    ['PB9', ['pwm', 'bus'], 'TIM4_CH4 可 PWM；也是 I2C1 重映射后的 SDA。'],
+    ['5V', ['danger'], '**电源脚**：与 USB 5V 直连、无保护——**严禁 USB 与外部供电同时接入**（第 1 课铁律）。'],
+    ['GND', ['danger'], '地。**一切通讯的公共 0V 基准**（第 5 课你已经领教过没共地的下场）。'],
+    ['3.3V', ['danger'], '板载 LDO 输出，**只有约 300mA**：够传感器用，别拿它带马达/继电器。']
+  ];
+  var RIGHT = [
+    ['VBAT', ['danger'], '备用电池输入脚。普通用法直接接 3.3V 或悬空（视板子设计），别接 5V。'],
+    ['PC13', ['danger'], '板载 LED：**低电平点亮、驱动仅约 3mA**——第 1 课"灯为什么那么暗"的谜底（灌电流 + 弱驱动）。'],
+    ['PC14', ['danger'], 'LSE 32.768kHz 晶振脚，**尽量别当普通输出**（第 1 课现象，第 6 课回收）。'],
+    ['PC15', ['danger'], 'LSE 32.768kHz 晶振脚，同上。'],
+    ['PA0', ['adc', 'pwm'], '**ADC1_IN0**：第 4 课电位器接这。模拟脚**不耐受 5V**；TIM2_CH1 可 PWM。'],
+    ['PA1', ['adc', 'pwm'], 'ADC1_IN1；TIM2_CH2 可 PWM。模拟脚不耐受 5V。'],
+    ['PA2', ['adc', 'pwm', 'uart'], 'ADC1_IN2；TIM2_CH3；**USART2_TX**（第 10 课蓝牙搬家到这里）。'],
+    ['PA3', ['adc', 'pwm', 'uart'], 'ADC1_IN3；TIM2_CH4；**USART2_RX**（第 10 课蓝牙）。'],
+    ['PA4', ['adc', 'bus'], 'ADC1_IN4；也是 SPI1 的 NSS 片选。'],
+    ['PA5', ['adc', 'bus'], 'ADC1_IN5；**SPI1_SCK**（第 9 课）。'],
+    ['PA6', ['adc', 'bus', 'pwm'], 'ADC1_IN6；SPI1_MISO；TIM3_CH1 可 PWM。'],
+    ['PA7', ['adc', 'bus', 'pwm'], 'ADC1_IN7；SPI1_MOSI；TIM3_CH2 可 PWM。'],
+    ['PB0', ['adc', 'pwm'], 'ADC1_IN8；TIM3_CH3 可 PWM（TIM1_CH2N 也可）。'],
+    ['PB1', ['adc', 'pwm'], 'ADC1_IN9；TIM3_CH4 可 PWM（TIM1_CH3N 也可）。'],
+    ['PB10', ['uart', 'bus'], '**USART3_TX**（第 11 课 ESP8266 走这里）；同时是 I2C2_SCL——**二选一**。'],
+    ['PB11', ['uart', 'bus'], '**USART3_RX**（第 11 课）；同时是 I2C2_SDA——**二选一**。'],
+    ['NRST', ['danger'], '复位脚。外接复位按键/电平复位用，正常运行别乱拉低。'],
+    ['3.3V', ['danger'], '3.3V 输出（另一处引出）。'],
+    ['GND', ['danger'], '地。'],
+    ['GND', ['danger'], '地（共三处地，随便挑最近的用）。']
+  ];
+
+  var leftBox = document.getElementById('wg-pin-left');
+  var rightBox = document.getElementById('wg-pin-right');
+  var detailEl = document.getElementById('wg-pin-detail');
+  var filterBox = document.getElementById('wg-pin-filters');
+
+  function tagsOf(p) { return p[1]; }
+  function dotClass(p) {
+    var t = tagsOf(p);
+    if (t.indexOf('danger') >= 0) return 'd-danger';
+    if (t.indexOf('pwm') >= 0) return 'd-pwm';
+    if (t.indexOf('adc') >= 0) return 'd-adc';
+    if (t.indexOf('uart') >= 0) return 'd-uart';
+    if (t.indexOf('bus') >= 0) return 'd-bus';
+    return '';
+  }
+
+  function makeCol(box, list) {
+    list.forEach(function (p) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'wg-pin';
+      el.innerHTML = '<i class="' + dotClass(p) + '"></i>' + p[0] + '<b>' + shortTag(p) + '</b>';
+      el.addEventListener('click', function () {
+        var note = p[2].replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+        detailEl.innerHTML = '<b>' + p[0] + '</b> —— ' + note;
+        Array.prototype.forEach.call(document.querySelectorAll('.wg-pin'), function (n) { n.classList.remove('hit'); });
+        el.classList.add('hit');
+      });
+      box.appendChild(el);
+    });
+  }
+  function shortTag(p) {
+    var t = tagsOf(p);
+    if (t.indexOf('danger') >= 0) return '特殊';
+    if (t.indexOf('pwm') >= 0) return 'PWM';
+    if (t.indexOf('adc') >= 0) return 'ADC';
+    if (t.indexOf('uart') >= 0) return '串口';
+    if (t.indexOf('bus') >= 0) return '总线';
+    return 'IO';
+  }
+
+  makeCol(leftBox, LEFT);
+  makeCol(rightBox, RIGHT);
+
+  filterBox.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var f = btn.getAttribute('data-f');
+    Array.prototype.forEach.call(filterBox.querySelectorAll('button'), function (b) { b.className = ''; });
+    btn.className = 'active';
+    Array.prototype.forEach.call(document.querySelectorAll('.wg-pin'), function (n, i) {
+      var all = LEFT.concat(RIGHT);
+      var t = all[i][1];
+      var show = (f === 'all') || t.indexOf(f) >= 0;
+      n.classList.toggle('dim', !show);
+      n.classList.toggle('hit', false);
+    });
+    detailEl.innerHTML = (f === 'all')
+      ? '全部引脚已显示。点任意一个引脚看它的复用功能与默认状态。'
+      : '已高亮 <b>' + btn.textContent + '</b> 相关的引脚——这就是第 6 课要交付给你的分类真相表。';
+  });
+})();
+</script>
+</p>
+<hr>
+<h2>💡 对照实验代码（直接复制，逐段验证六颗雷）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 6 课：引脚清算对照实验（一段一现象）
+// ============================================
+const int LED_PIN = PA8;     // 外接 LED（第 3 课接线）
+const int BTN_PIN = PB12;    // 按键（第 2 课接线，INPUT_PULLUP）
+const int ONBOARD = PC13;    // 板载灯（低电平点亮）
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(ONBOARD, OUTPUT);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  Serial.begin(115200);
+
+  // —— 雷③ 回收：释放 JTAG，把 PA15/PB3/PB4 还给 GPIO ——
+  // 直接改 AFIO-&gt;MAPR 的 SWJ_CFG 位：010 = 关 JTAG、**保留 SWD**（PA13/PA14 仍可烧录）
+  AFIO-&gt;MAPR = (AFIO-&gt;MAPR &amp; ~AFIO_MAPR_SWJ_CFG) | AFIO_MAPR_SWJ_CFG_JTAGDISABLE;
+
+  Serial.println(&quot;== L6 引脚清算实验 ==&quot;);
+  Serial.println(&quot;① PA15 现在可当普通 IO 读按键了吗？&quot;);
+}
+
+void loop() {
+  // —— 雷② 回收：板载灯要写 LOW 才亮 ——
+  digitalWrite(ONBOARD, LOW);        // 亮！（写 HIGH 是灭）
+
+  // —— 雷③ 验收：读 PA15（释放 JTAG 后应能读到上拉的 HIGH）——
+  int v = analogRead(PA0);           // 顺带演示雷⑤：ADC 只能读 0–4095，且别接 5V
+  static unsigned long lastLog = 0;
+  if (millis() - lastLog &gt;= 500) {   // 沿用 millis 定时，无 delay
+    lastLog = millis();
+    Serial.print(&quot;PA15=&quot;);
+    Serial.print(digitalRead(PA15)); // 释放前恒为怪值/不变；释放后应稳定读到 1（悬空上拉）
+    Serial.print(&quot;  PA0=&quot;);
+    Serial.println(v);
+  }
+
+  // —— 雷④ 回收：只有定时器脚才有 PWM ——
+  analogWrite(LED_PIN, 128);         // PA8 = TIM1_CH1，有波形
+  // analogWrite(PB12, 128);         // 反例：PB12 无定时器通道，接示波器看不到波形
+}
+</code></pre>
+<blockquote>
+<p>📌 <strong>这一行在做什么（重要）</strong>：释放 JTAG 的底层操作是改 <code>AFIO→MAPR</code> 寄存器的 <code>SWJ_CFG</code> 位——本课用 CMSIS 标准宏直接写寄存器（所有 STM32F1 核心版本都认，不依赖封装函数名）。注意掩码：<strong>只改 <code>SWJ_CFG</code> 这三位，别把 <code>MAPR</code> 整个覆盖掉</strong>（那样会顺手清掉串口/定时器的重映射配置）。<code>JTAGDISABLE</code> 的含义是&quot;关 JTAG、<strong>保留 SWD</strong>&quot;——<code>PA13/PA14</code> 依然能烧录。<strong>Wokwi 里 JTAG 占脚现象不完全模拟</strong>，此实验以真机为准。</p>
+</blockquote>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 能不看笔记说出六颗雷各自的<strong>病根</strong>（BOOT0 / PC13 / JTAG / PWM 脚 / ADC 5V / 共地）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 对照实验代码编译上传无报错，串口每 500ms 打印 <code>PA15=</code> 与 <code>PA0=</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> <strong>雷②实测</strong>：确认 <code>digitalWrite(PC13, LOW)</code> 才亮、<code>HIGH</code> 灭</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> <strong>雷③实测</strong>（真机）：释放 JTAG 后 <code>digitalRead(PA15)</code> 能读到稳定电平；知道 <strong>PA13/PA14 绝不能释放</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> <strong>雷④实测</strong>：<code>analogWrite(PB12, 128)</code> 在示波器/万用表上无 PWM 效果，<code>PA8</code> 有</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> 能从三张表里<strong>现场查出</strong>：给 DHT11 数据脚、给 I2C 传感器、给蓝牙模块各该用哪几根针</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①什么是引脚复用 ②为什么有的脚&quot;出厂被占&quot; ③接模块前为什么要查表</li>
+</ul>
+<p><strong>全部打勾 → 40 根针的脾气你已全部摸清。进入第 7 课，第一次接&quot;真传感器&quot;。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>绘制自己的接线脑图（必做）</strong>：不看书写出&quot;按键 PB12、LED PA8、电位器 PA0、I2C PB6/PB7&quot;四组接线，再对照 OUTLINE 铁律表检查有无错。</li>
+<li><strong>释放 JTAG 实验（重点，真机）</strong>：按键改接 <code>PA15</code>，先不释放读一次、释放后再读一次，把两次结果记进笔记本——这就是&quot;默认状态&quot;威力的直接证据。</li>
+<li><strong>引脚冲突排查（选做）</strong>：如果想同时用 I2C 传感器（PB6/PB7）<strong>和</strong> TIM4 PWM（也是 PB6–PB9），会怎样？写出你的冲突分析（提示：同一根针不能两张面孔）。</li>
+<li><strong>预习埋雷</strong>：第 7 课要接 I2C，<code>PB6/PB7</code> 需要外接 4.7kΩ 上拉电阻——<strong>为什么总线需要上拉？</strong> 先猜一猜，下课揭晓。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>烧录成功但板子不跑程序</td>
+<td>BOOT0 还在 1</td>
+<td>拨回 0，按复位</td>
+</tr>
+<tr>
+<td><code>digitalRead(PA15)</code> 永远不变</td>
+<td>JTAG 未释放</td>
+<td><code>setup()</code> 里加释放代码（本课 ③ 段）</td>
+</tr>
+<tr>
+<td>释放 JTAG 后<strong>烧不进程序</strong></td>
+<td>误释放了 SWD（PA13/PA14）</td>
+<td>串口 ISP（BOOT0=1 + PA9/PA10）救回，恢复 SWD</td>
+</tr>
+<tr>
+<td><code>analogWrite</code> 换脚无效</td>
+<td>该脚无定时器通道</td>
+<td>查 §3.1 表，换到 PA8 等有通道的脚</td>
+</tr>
+<tr>
+<td>ADC 读数恒 0/4095 或芯片发烫</td>
+<td>模拟脚接了 5V</td>
+<td>立刻断电，改接 3V3 分压</td>
+</tr>
+<tr>
+<td>释放 JTAG 后串口/引脚行为变怪</td>
+<td>改 <code>MAPR</code> 时没加掩码，误清了重映射配置</td>
+<td>用本课的掩码写法：只改 <code>SWJ_CFG</code> 三位</td>
+</tr>
+<tr>
+<td>I2C 传感器读不到（第 7 课预演）</td>
+<td>PB6/PB7 缺上拉</td>
+<td>外接两只 4.7kΩ 到 3.3V</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>引脚已经全部认清，是时候接<strong>第一个真正的传感器</strong>了。<strong>第 7 课：I2C 总线与温湿度传感器</strong>——你会第一次用到<strong>两根线挂多个设备</strong>的总线思维，亲手接上 4.7kΩ 上拉电阻（课后挑战 4 的答案），并让 DHT11/BMP280 向你汇报真实世界的温度与气压。<strong>总线最经典的翻车现场——上拉缺失、地址搞错——我们下课当场引爆。</strong></p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="05-%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1%E4%B8%8E%E5%85%B1%E5%9C%B0.html"><span class="dir">← 上一课</span><span class="ttl">第 5 课：串口通信与共地——让两个设备对话</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="07-I2C%E6%80%BB%E7%BA%BF%E5%85%A5%E9%97%A8.html"><span class="dir">下一课 →</span><span class="ttl">第 7 课：I2C 总线入门——两根线挂遍模块</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "06";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

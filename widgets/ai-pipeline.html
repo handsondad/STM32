@@ -1,0 +1,159 @@
+<!-- 组件：TinyML 推理流水线 · 用于第 15 课 -->
+<div class="wgt wgt-ai" id="wg-ai">
+  <div class="wgt-head"><span>⚡ 交互实验：TinyML 五步流水线——AI 是怎么塞进 64KB Flash 的</span><span class="wgt-badge">点每一步看它做什么、用到哪一课</span></div>
+  <div class="wgt-body">
+    <div class="wg-ai-flow" id="wg-ai-flow"></div>
+
+    <div class="wg-ai-lower">
+      <div class="wg-ai-detail">
+        <div class="wg-ai-subhead" id="wg-ai-dtitle">点上面任意一步</div>
+        <div class="wg-ai-text" id="wg-ai-dtext">五步里没有一步是"全新的"——全是 15 课管道的重新组装。</div>
+        <div class="wg-ai-uses" id="wg-ai-duses"></div>
+      </div>
+      <div class="wg-ai-quant">
+        <div class="wg-ai-subhead">量化滑块：模型是怎么挤进 Flash 的</div>
+        <label class="wg-ai-field"><span>原始模型（float32）</span>
+          <input type="range" id="wg-ai-size" min="20" max="400" step="10" value="120">
+          <b id="wg-ai-sizev">120 KB</b>
+        </label>
+        <div class="wg-ai-bars">
+          <div class="wg-ai-bar"><span>float32 未量化</span><i id="wg-ai-b1" style="width:100%"></i><b id="wg-ai-v1">120 KB</b></div>
+          <div class="wg-ai-bar"><span>int8 量化后</span><i class="q" id="wg-ai-b2" style="width:25%"></i><b id="wg-ai-v2">30 KB</b></div>
+        </div>
+        <div class="wg-ai-math" id="wg-ai-math">体积 ÷4 · 推理速度 ×3 · 精度只掉 1~2% —— 没有量化，模型进不了 MCU</div>
+      </div>
+    </div>
+
+    <div class="wg-ai-verdict" id="wg-ai-verdict">训练在 PC/云上，推理在板子上——<b>板子只负责"把现成的模型跑一遍"</b>，就像手机只执行人脸识别，训练是数据中心做的。</div>
+
+    <p class="wgt-hint">五步流水线的每一步都挂着你学过的能力：<b>采集靠 ADC 与采样节奏（L4/L3），训练在 PC 上（板子不训练），转换与量化是"体积换精度"的工程妥协，部署靠非阻塞主循环把推理切成片</b>（L10 的三任务结构）。可行性边界也照旧：<b>关键词唤醒 ~20KB、异常振动 ~50KB 能跑；整句语音识别是 MB 级，必须走云端</b>。STM32F103 只有 20KB RAM / 64KB Flash——比 ESP32 更紧，所以模型要更小、量化更狠，这也是第 14 课 HAL 工程里要精打细算的同一个道理。</p>
+  </div>
+</div>
+<style>
+.wgt-ai .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-ai-flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.wg-ai-step { flex: 1 1 150px; min-width: 140px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .5em .6em; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .15s; }
+.wg-ai-step:hover { border-color: #bcd3e8; transform: translateY(-2px); }
+.wg-ai-step.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); }
+.wg-ai-step b { display: block; font-size: .82em; }
+.wg-ai-step span { display: block; font-size: .7em; color: var(--muted); margin-top: .2em; line-height: 1.4; }
+.wg-ai-step.on span { color: var(--accent); }
+.wg-ai-step i { font-style: normal; font-family: Consolas, monospace; font-size: .68em; color: #8a9099; }
+.wg-ai-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.wg-ai-subhead { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-ai-detail { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em; }
+.wg-ai-text { font-size: .85em; line-height: 1.6; color: #2d3748; }
+.wg-ai-uses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .5em; }
+.wg-ai-uses span { font-size: .7em; background: #e8f4ee; border: 1px solid #bfe3d2; color: #0b6e4f; border-radius: 999px; padding: .15em .6em; }
+.wg-ai-quant { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .8em; }
+.wg-ai-field { display: flex; align-items: center; gap: 8px; font-size: .78em; color: var(--muted); }
+.wg-ai-field input { flex: 1; }
+.wg-ai-field b { color: var(--accent); min-width: 56px; text-align: right; font-family: Consolas, monospace; }
+.wg-ai-bars { display: flex; flex-direction: column; gap: 6px; margin-top: .6em; }
+.wg-ai-bar { display: grid; grid-template-columns: 110px 1fr 60px; gap: 8px; align-items: center; font-size: .72em; color: #4a5568; }
+.wg-ai-bar i { display: block; height: 14px; border-radius: 4px; background: #cbd5e0; transition: width .25s; }
+.wg-ai-bar i.q { background: linear-gradient(90deg, #0f5a9e, #3f92d6); }
+.wg-ai-bar b { font-family: Consolas, monospace; color: #2d3748; text-align: right; }
+.wg-ai-math { margin-top: .6em; font-size: .74em; color: #0b6e4f; background: #e8f4ee; border: 1px solid #bfe3d2; border-radius: 6px; padding: .35em .55em; }
+.wg-ai-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 720px) { .wg-ai-lower { grid-template-columns: 1fr; } .wg-ai-bar { grid-template-columns: 90px 1fr 54px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-ai');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var flowEl = document.getElementById('wg-ai-flow');
+  var dTitle = document.getElementById('wg-ai-dtitle');
+  var dText = document.getElementById('wg-ai-dtext');
+  var dUses = document.getElementById('wg-ai-duses');
+  var sizeIn = document.getElementById('wg-ai-size');
+  var sizeV = document.getElementById('wg-ai-sizev');
+  var b1 = document.getElementById('wg-ai-b1');
+  var b2 = document.getElementById('wg-ai-b2');
+  var v1 = document.getElementById('wg-ai-v1');
+  var v2 = document.getElementById('wg-ai-v2');
+  var math = document.getElementById('wg-ai-math');
+  var verdict = document.getElementById('wg-ai-verdict');
+
+  var STEPS = [
+    {
+      n: '① 采集数据', s: '板子录样本，PC 攒数据集',
+      t: '用 ADC 按固定节奏采样，把 1000 个"叮"和 1000 个"咚"存成文件——采样率、窗口长度、归一化方式必须记下来，因为部署时要一模一样。',
+      u: ['L4 ADC 采样', 'L3 millis 采样节奏', 'L10 非阻塞收集']
+    },
+    {
+      n: '② 训练模型', s: '在 PC/云上，不在板子上',
+      t: 'TensorFlow/Keras 把数据学成一组权重参数。板子从头到尾不参与训练——它只负责"把现成的模型跑一遍"（推理 inference）。',
+      u: ['PC 上进行', '板子零参与', '手机人脸识别同理']
+    },
+    {
+      n: '③ 转换格式', s: 'h5 → tflite（Micro 版）',
+      t: '训练产物是 .h5，MCU 吃的是 TensorFlow Lite Micro 的 flatbuffer 格式——转换时选好输入输出张量，用 Micro 专用转换器而不是普通版。',
+      u: ['格式桥接', '一次性离线操作', 'PC 上完成']
+    },
+    {
+      n: '④ 量化压缩', s: 'float32 → int8，体积 ÷4',
+      t: '32 位浮点权重压成 8 位整数：体积除以 4、推理快三倍、精度只掉 1~2%。STM32F103 只有 64KB Flash / 20KB RAM——不量化，模型根本进不去。',
+      u: ['L14 Flash/RAM 硬顶', '精度换体积的妥协', 'MCU AI 的命门']
+    },
+    {
+      n: '⑤ 部署推理', s: '固件里跑，切片进主循环',
+      t: '模型变成 C 数组烧进 Flash，每次采够一个窗口就调一次推理。推理耗时几毫秒到几十毫秒——放进 millis 时间线里，别阻塞别的任务。',
+      u: ['L10 三任务结构', 'L13 工程结构', 'L14 HAL 内存观']
+    }
+  ];
+
+  var current = -1;
+
+  function renderFlow() {
+    flowEl.innerHTML = STEPS.map(function (st, i) {
+      return '<div class="wg-ai-step" data-i="' + i + '"><b>' + st.n + '</b><span>' + st.s + '</span></div>';
+    }).join('');
+  }
+
+  function select(i) {
+    current = i;
+    var lis = flowEl.children;
+    for (var k = 0; k < lis.length; k++) lis[k].className = 'wg-ai-step' + (k === i ? ' on' : '');
+    dTitle.textContent = STEPS[i].n + ' —— ' + STEPS[i].s;
+    dText.textContent = STEPS[i].t;
+    dUses.innerHTML = STEPS[i].u.map(function (u) { return '<span>' + u + '</span>'; }).join('');
+    verdict.className = 'wg-ai-verdict';
+    verdict.innerHTML = '<b>' + STEPS[i].n + '</b>：' + STEPS[i].s + '——<b>没有一步需要推翻你学过的东西，全是 15 课管道的重新组装。</b>';
+  }
+
+  function updateQuant() {
+    var kb = parseInt(sizeIn.value, 10);
+    var q = Math.max(1, Math.round(kb / 4));
+    var max = 400;
+    sizeV.textContent = kb + ' KB';
+    v1.textContent = kb + ' KB';
+    v2.textContent = q + ' KB';
+    b1.style.width = Math.round(kb / max * 100) + '%';
+    b2.style.width = Math.round(q / max * 100) + '%';
+    var fits = q <= 40;   /* 64KB Flash 里给代码与栈留余量，模型安全线约 40KB */
+    math.textContent = kb + ' KB ÷ 4 = ' + q + ' KB —— ' +
+      (fits ? '能塞进 STM32F103 的 64KB Flash（给代码留了余量）'
+            : '仍然超过 F103 的安全线 ~40KB——得换更小的模型或升级芯片');
+    math.style.background = fits ? '#e8f4ee' : '#fdeee9';
+    math.style.borderColor = fits ? '#bfe3d2' : '#f0b8ae';
+    math.style.color = fits ? '#0b6e4f' : '#c0392b';
+    verdict.className = 'wg-ai-verdict' + (fits ? '' : ' bad');
+    verdict.innerHTML = fits
+      ? '量化后 <b>' + q + ' KB</b>：64KB Flash 装得下，20KB RAM 也够跑——<b>这就是 int8 量化被称为 MCU AI 命门的原因。</b>'
+      : '量化后还有 <b>' + q + ' KB</b>：F103 的 64KB Flash 已经很挤——<b>要么模型再瘦身（剪枝/更小网络），要么换 RAM/Flash 更大的芯片</b>（第 14 课选型表的延伸）。';
+  }
+
+  flowEl.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.wg-ai-step') : null;
+    if (el && el.dataset.i !== undefined) select(parseInt(el.dataset.i, 10));
+  });
+  sizeIn.addEventListener('input', updateQuant);
+
+  renderFlow();
+  select(0);
+  updateQuant();
+})();
+</script>

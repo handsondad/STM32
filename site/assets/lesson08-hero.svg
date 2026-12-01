@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="h8bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf8"/>
+      <stop offset="1" stop-color="#e8f1ec"/>
+    </linearGradient>
+    <filter id="h8ds" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#0b3d5c" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="440" fill="url(#h8bg)"/>
+  <text x="60" y="50" fill="#0f5a9e" font-size="21" font-weight="bold">第 8 课 · I2C 传感器实战：温压与姿态（两根线挂三台设备）</text>
+
+  <!-- ===== 3.3V 供电轨 ===== -->
+  <path d="M330 92 H1040" fill="none" stroke="#e74c3c" stroke-width="3.5"/>
+  <text x="336" y="82" fill="#c0392b" font-size="12" font-weight="bold">3.3V</text>
+  <circle cx="330" cy="92" r="5" fill="#e74c3c"/>
+
+  <!-- ===== 两只上拉电阻 ===== -->
+  <g stroke="#b98a2f" stroke-width="2.5" fill="none">
+    <path d="M420 92 l-7 9 l14 9 l-14 9 l14 9 l-7 9"/>
+    <line x1="420" y1="137" x2="420" y2="163"/>
+    <path d="M560 92 l-7 9 l14 9 l-14 9 l14 9 l-7 9"/>
+    <line x1="560" y1="137" x2="560" y2="227"/>
+  </g>
+  <text x="432" y="122" fill="#8a6b1f" font-size="11.5" font-weight="bold">4.7kΩ</text>
+  <text x="572" y="122" fill="#8a6b1f" font-size="11.5" font-weight="bold">4.7kΩ</text>
+
+  <!-- ===== SCL / SDA 总线 ===== -->
+  <path d="M330 163 H1060" fill="none" stroke="#2980b9" stroke-width="4"/>
+  <text x="338" y="156" fill="#1f6391" font-size="12" font-weight="bold">SCL = PB6</text>
+  <path d="M330 227 H1060" fill="none" stroke="#27ae60" stroke-width="4"/>
+  <text x="338" y="220" fill="#0b6e4f" font-size="12" font-weight="bold">SDA = PB7</text>
+
+  <!-- 主机 -->
+  <g filter="url(#h8ds)">
+    <rect x="120" y="130" width="180" height="130" rx="10" fill="#12608f" stroke="#0b3d5c" stroke-width="3.5"/>
+    <rect x="132" y="140" width="156" height="12" rx="4" fill="#f5b041"/>
+    <rect x="132" y="238" width="156" height="12" rx="4" fill="#f5b041"/>
+    <rect x="140" y="168" width="52" height="56" rx="4" fill="#c9ccd1" stroke="#9aa0a6" stroke-width="2"/>
+    <rect x="146" y="174" width="40" height="40" rx="3" fill="#1c1c22"/>
+    <text x="238" y="192" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">Blue Pill</text>
+    <text x="238" y="212" fill="#9fc7e8" font-size="10.5" text-anchor="middle">I2C1 主机</text>
+  </g>
+  <path d="M300 163 H330" fill="none" stroke="#2980b9" stroke-width="4"/>
+  <path d="M300 227 H330" fill="none" stroke="#27ae60" stroke-width="4"/>
+
+  <!-- 分支节点 -->
+  <g fill="#2980b9">
+    <circle cx="660" cy="163" r="5"/><circle cx="840" cy="163" r="5"/><circle cx="1010" cy="163" r="5"/>
+  </g>
+  <g fill="#27ae60">
+    <circle cx="660" cy="227" r="5"/><circle cx="840" cy="227" r="5"/><circle cx="1010" cy="227" r="5"/>
+  </g>
+
+  <!-- ===== 三台设备 ===== -->
+  <!-- OLED -->
+  <path d="M660 163 V190 M660 227 V254" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <g filter="url(#h8ds)">
+    <rect x="596" y="254" width="128" height="92" rx="9" fill="#14212b" stroke="#2ecc71" stroke-width="3"/>
+    <text x="660" y="276" fill="#8fd6bd" font-size="12.5" font-weight="bold" text-anchor="middle">OLED 0x3C</text>
+    <rect x="610" y="284" width="100" height="36" rx="4" fill="#0b1620" stroke="#2ecc71" stroke-width="1.5"/>
+    <text x="660" y="307" fill="#2ecc71" font-size="12" text-anchor="middle" font-family="Consolas, monospace">1013 hPa</text>
+    <text x="660" y="338" fill="#5f7484" font-size="10.5" text-anchor="middle">显示端（沿用 L7）</text>
+  </g>
+
+  <!-- BMP280 -->
+  <path d="M840 163 V190 M840 227 V254" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <g filter="url(#h8ds)">
+    <rect x="776" y="254" width="128" height="92" rx="9" fill="#14212b" stroke="#e67e22" stroke-width="3"/>
+    <text x="840" y="276" fill="#f0b27a" font-size="12.5" font-weight="bold" text-anchor="middle">BMP280 0x76</text>
+    <text x="840" y="300" fill="#d6e3ea" font-size="12" text-anchor="middle">温度 25.3℃</text>
+    <text x="840" y="320" fill="#d6e3ea" font-size="12" text-anchor="middle">气压 1013.2 hPa</text>
+    <text x="840" y="340" fill="#5f7484" font-size="10.5" text-anchor="middle">→ 海拔 ≈ 0m（换算）</text>
+  </g>
+
+  <!-- MPU6050 -->
+  <path d="M1010 163 V190 M1010 227 V254" fill="none" stroke="#2980b9" stroke-width="3.5"/>
+  <g filter="url(#h8ds)">
+    <rect x="946" y="254" width="128" height="92" rx="9" fill="#14212b" stroke="#8e44ad" stroke-width="3"/>
+    <text x="1010" y="276" fill="#c39bd3" font-size="12.5" font-weight="bold" text-anchor="middle">MPU6050 0x68</text>
+    <text x="1010" y="300" fill="#d6e3ea" font-size="12" text-anchor="middle">陀螺 Z = +0.42°/s</text>
+    <text x="1010" y="320" fill="#d6e3ea" font-size="12" text-anchor="middle">加速度 X = 0.01g</text>
+    <text x="1010" y="340" fill="#5f7484" font-size="10.5" text-anchor="middle">→ 零偏校准 + 滤波</text>
+  </g>
+
+  <!-- ===== 右上：分时复用示意 ===== -->
+  <g filter="url(#h8ds)">
+    <rect x="760" y="58" width="380" height="66" rx="12" fill="#ffffff" stroke="#cdd8e3" stroke-width="2"/>
+    <text x="778" y="82" fill="#2d3748" font-size="12.5" font-weight="bold">同一条线，分时说话（谁的地址，谁应答）</text>
+    <g font-family="Consolas, monospace" font-size="11.5">
+      <rect x="778" y="92" width="74" height="22" rx="5" fill="#e8f4ee" stroke="#0b6e4f" stroke-width="1.5"/>
+      <text x="815" y="107" fill="#0b6e4f" text-anchor="middle">0x3C 读</text>
+      <rect x="860" y="92" width="74" height="22" rx="5" fill="#fdf3e3" stroke="#b98a2f" stroke-width="1.5"/>
+      <text x="897" y="107" fill="#8a6b1f" text-anchor="middle">0x76 读</text>
+      <rect x="942" y="92" width="74" height="22" rx="5" fill="#f0e8f8" stroke="#8e44ad" stroke-width="1.5"/>
+      <text x="979" y="107" fill="#6c3483" text-anchor="middle">0x68 读</text>
+      <text x="1030" y="107" fill="#6b7280">…循环</text>
+    </g>
+  </g>
+
+  <!-- 底部标语 -->
+  <text x="60" y="404" fill="#6b7280" font-size="12">海拔换算：h = 44330 × (1 − (P / 1013.25)^0.1903)　｜　零偏：静止 40 次求平均，之后每次读数减掉它</text>
+  <text x="600" y="432" fill="#0b6e4f" font-size="15" font-weight="bold" text-anchor="middle">三台设备 · 两根线 · 零新增引脚：总线的回报，从这一课开始兑现</text>
+</svg>

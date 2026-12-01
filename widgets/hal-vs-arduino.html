@@ -1,0 +1,197 @@
+<!-- 组件：Arduino vs STM32 HAL 对照 · 用于第 14 课 -->
+<div class="wgt wgt-hal" id="wg-hal">
+  <div class="wgt-head"><span>⚡ 交互实验：Arduino ↔ HAL 翻译机——同一颗灯，两套世界观</span><span class="wgt-badge">点左侧任意一行看它到底干了什么</span></div>
+  <div class="wgt-body">
+    <div class="wg-hal-ctl">
+      <button type="button" id="wg-hal-run" class="active">▶ 上电跑一遍</button>
+      <button type="button" id="wg-hal-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-hal-grid">
+      <div class="wg-hal-list">
+        <div class="wg-hal-cap">点一行，看翻译</div>
+        <ul id="wg-hal-items"></ul>
+      </div>
+      <div class="wg-hal-code">
+        <div class="wg-hal-pair">
+          <div class="wg-hal-box arduino">
+            <div class="wg-hal-name">Arduino（草稿本）</div>
+            <pre id="wg-hal-ar">点左侧任意一行…</pre>
+          </div>
+          <div class="wg-hal-box hal">
+            <div class="wg-hal-name">STM32 HAL（原厂 API）</div>
+            <pre id="wg-hal-hal">点左侧任意一行…</pre>
+          </div>
+        </div>
+        <div class="wg-hal-reg" id="wg-hal-reg">底牌：寄存器视角会显示在这里</div>
+      </div>
+    </div>
+
+    <div class="wg-hal-boot">
+      <div class="wg-hal-cap">上电启动链（CubeMX 生成的就是这一串）</div>
+      <div class="wg-hal-timeline" id="wg-hal-tl"></div>
+    </div>
+
+    <div class="wg-hal-verdict" id="wg-hal-verdict">Arduino 是"翻译"，HAL 是"原厂 API"，寄存器才是"硬件本身"——三层是叠在一起的，学哪一层都不白学。</div>
+
+    <p class="wgt-hint">五组对照里藏着本课的全部结论：<b>Arduino 帮你做决定（快），HAL 要求你做所有决定（准）</b>。<code>digitalWrite</code> 一句变成 <code>HAL_GPIO_WritePin</code> 再变成 <code>GPIOA-&gt;ODR</code> 的一位；<code>pinMode</code> 背后在 F1 上是 <b>CRL/CRH 寄存器每脚 4 位</b>的模式与速度位；<code>millis()</code> 的真身是 <b>SysTick 每 1 毫秒中断一次给 <code>uwTick</code> 加一</b>（<code>HAL_Init()</code> 里配的）；<code>HAL_Delay</code> 依然是<b>忙等</b>，不是魔法——所以第 3 课的"非阻塞"纪律在 HAL 里照样成立。中断那组是第 2 课的回收：<b>EXTI 回调里必须做 25ms 时间戳去抖</b>，否则抖动会原样打到 LED 上。<b>CubeMX 的价值</b>：把启动链、时钟树（8MHz 晶振 ×9 → 72MHz）、引脚复用这些"查手册才能填"的配置用图形界面填好，替你生成 <code>main.c</code> / <code>stm32f1xx_it.c</code> / <code>system_stm32f1xx.c</code>。</p>
+  </div>
+</div>
+<style>
+.wgt-hal .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-hal-ctl { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-hal-grid { display: grid; grid-template-columns: 250px 1fr; gap: 12px; }
+.wg-hal-cap { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-hal-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wg-hal-list li { font-size: .8em; padding: .45em .6em; border: 1px solid var(--border); border-radius: 8px; background: #f7f8fa; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.wg-hal-list li:hover { border-color: #bcd3e8; }
+.wg-hal-list li.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.wg-hal-list li b { color: inherit; }
+.wg-hal-list li code { font-size: .92em; color: var(--muted); }
+.wg-hal-list li.on code { color: var(--accent); }
+.wg-hal-code { display: flex; flex-direction: column; gap: 8px; }
+.wg-hal-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wg-hal-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.wg-hal-box.arduino { background: #f6f1e7; border-color: #e3d7c2; }
+.wg-hal-box.hal { background: #eef4fb; border-color: #bcd3e8; }
+.wg-hal-name { font-size: .72em; font-weight: 700; padding: .35em .6em; color: #4a5568; }
+.wg-hal-box.arduino .wg-hal-name { background: #efe3cf; }
+.wg-hal-box.hal .wg-hal-name { background: #dceaf8; color: var(--accent); }
+.wg-hal-box pre { margin: 0; padding: .5em .6em; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #2d3748; min-height: 84px; }
+.wg-hal-reg { background: #14212b; color: #ffe9a8; font-family: Consolas, monospace; font-size: .75em; line-height: 1.55; padding: .5em .65em; border-radius: 8px; min-height: 3.2em; }
+.wg-hal-boot { margin-top: 12px; }
+.wg-hal-timeline { display: flex; flex-wrap: wrap; gap: 6px; }
+.wg-hal-timeline span { font-family: Consolas, monospace; font-size: .72em; padding: .35em .55em; border-radius: 6px; background: #f0f2f5; border: 1px solid var(--border); color: #718096; transition: background .2s, color .2s, border-color .2s; }
+.wg-hal-timeline span.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.wg-hal-timeline span.done { background: #e8f4ee; border-color: #bfe3d2; color: #0b6e4f; }
+.wg-hal-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-hal-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-hal-grid, .wg-hal-pair { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-hal');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-hal-run');
+  var resetBtn = document.getElementById('wg-hal-reset');
+  var itemsEl = document.getElementById('wg-hal-items');
+  var arEl = document.getElementById('wg-hal-ar');
+  var halEl = document.getElementById('wg-hal-hal');
+  var regEl = document.getElementById('wg-hal-reg');
+  var tlEl = document.getElementById('wg-hal-tl');
+  var verdict = document.getElementById('wg-hal-verdict');
+
+  var ROWS = [
+    {
+      label: '点灯',
+      ar: 'digitalWrite(PA8, HIGH);',
+      hal: 'HAL_GPIO_WritePin(GPIOA,\n                  GPIO_PIN_8,\n                  GPIO_PIN_SET);',
+      reg: '底牌：GPIOA->ODR |= (1 << 8);  —— 改的是端口数据输出寄存器的第 8 位'
+    },
+    {
+      label: '配置引脚',
+      ar: 'pinMode(PA8, OUTPUT);',
+      hal: 'GPIO_InitTypeDef g = {0};\ng.Pin   = GPIO_PIN_8;\ng.Mode  = GPIO_MODE_OUTPUT_PP;\ng.Pull  = GPIO_NOPULL;\ng.Speed = GPIO_SPEED_FREQ_LOW;\nHAL_GPIO_Init(GPIOA, &g);',
+      reg: '底牌：F1 的模式/速度写在 GPIOA->CRL（低 8 脚）/ CRH（高 8 脚），每个脚占 4 位——不是一个开关，是 4 个比特'
+    },
+    {
+      label: '计时',
+      ar: 'unsigned long t = millis();',
+      hal: 'uint32_t t = HAL_GetTick();',
+      reg: '底牌：HAL_Init() 打开 SysTick，每 1ms 中断一次给 uwTick 加 1——millis() 只是读这个全局变量'
+    },
+    {
+      label: '延时',
+      ar: 'delay(500);',
+      hal: 'HAL_Delay(500);',
+      reg: '底牌：while (HAL_GetTick() - start < 500) {} —— 依然是忙等，不是魔法；第 3 课的非阻塞纪律照样适用'
+    },
+    {
+      label: '中断',
+      ar: 'attachInterrupt(PB12, cb, FALLING);',
+      hal: 'g.Pin  = GPIO_PIN_12;\ng.Mode = GPIO_MODE_IT_FALLING;\ng.Pull = GPIO_PULLUP;\nHAL_GPIO_Init(GPIOB, &g);\nHAL_NVIC_EnableIRQ(EXTI15_10_IRQn);\n/* 你实现回调 */\nvoid HAL_GPIO_EXTI_Callback(uint16_t pin) {\n  if (pin == GPIO_PIN_12) { /* 25ms 去抖后翻转 */ }\n}',
+      reg: '底牌：EXTI15_10_IRQHandler → HAL_EXTI → 你的回调——第 2 课的按键抖动会原样打进来，回调里必须做时间戳去抖'
+    }
+  ];
+
+  var BOOT = [
+    '复位向量',
+    'startup_stm32f103xb.S',
+    'SystemInit()（复位到 HSI 8MHz）',
+    'main()',
+    'HAL_Init()（SysTick 1kHz）',
+    'SystemClock_Config()（8MHz×9=72MHz）',
+    'MX_GPIO_Init()',
+    'while (1)'
+  ];
+
+  var timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() { timers.forEach(function (t) { clearTimeout(t); }); timers = []; }
+
+  function renderList() {
+    itemsEl.innerHTML = ROWS.map(function (r, i) {
+      return '<li data-i="' + i + '"><b>' + (i + 1) + '. ' + r.label + '</b><br><code>' + r.ar.split('\n')[0] + '</code></li>';
+    }).join('');
+  }
+
+  function renderTl() {
+    tlEl.innerHTML = BOOT.map(function (b) { return '<span>' + b + '</span>'; }).join('');
+  }
+
+  function select(i) {
+    var lis = itemsEl.children;
+    for (var k = 0; k < lis.length; k++) lis[k].className = k === i ? 'on' : '';
+    arEl.textContent = ROWS[i].ar;
+    halEl.textContent = ROWS[i].hal;
+    regEl.textContent = ROWS[i].reg;
+    verdict.className = 'wg-hal-verdict';
+    verdict.innerHTML = '<b>' + ROWS[i].label + '</b>：Arduino 一行，HAL 一段，寄存器一个位——<b>三层叠在一起，你一路学上来是在往上爬，这一课往下挖</b>。';
+  }
+
+  function reset() {
+    clearAll();
+    renderList();
+    renderTl();
+    arEl.textContent = '点左侧任意一行…';
+    halEl.textContent = '点左侧任意一行…';
+    regEl.textContent = '底牌：寄存器视角会显示在这里';
+    verdict.className = 'wg-hal-verdict';
+    verdict.textContent = 'Arduino 是"翻译"，HAL 是"原厂 API"，寄存器才是"硬件本身"——三层是叠在一起的，学哪一层都不白学。';
+  }
+
+  function boot() {
+    reset();
+    var spans = tlEl.children;
+    var t = 200;
+    BOOT.forEach(function (_, i) {
+      t += 380;
+      later(function () {
+        if (i > 0) spans[i - 1].className = 'done';
+        spans[i].className = 'on';
+      }, t);
+    });
+    t += 500;
+    later(function () {
+      spans[BOOT.length - 1].className = 'done';
+      verdict.className = 'wg-hal-verdict';
+      verdict.innerHTML = '启动链跑完：<b>从复位到 while(1)，CubeMX 生成的就是这 8 步</b>——注意分工：<code>SystemInit()</code> 只负责把时钟<b>复位回安全的 HSI 8MHz</b>，真正把主频拉到 72MHz 的是 CubeMX 生成的 <code>SystemClock_Config()</code>（8MHz×9），引脚则在 <code>MX_GPIO_Init()</code> 里被点名。<b>看懂这条链，你就看懂了 Arduino 的 setup() 到底替你干了什么。</b>';
+    }, t);
+  }
+
+  itemsEl.addEventListener('click', function (e) {
+    var li = e.target.closest ? e.target.closest('li') : null;
+    if (li && li.dataset.i !== undefined) select(parseInt(li.dataset.i, 10));
+  });
+  runBtn.addEventListener('click', function () {
+    boot();
+    later(function () { select(0); }, 3600);
+  });
+  resetBtn.addEventListener('click', reset);
+
+  renderList();
+  renderTl();
+})();
+</script>

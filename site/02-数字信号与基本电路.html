@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课：数字信号与基本电路——按键点灯 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段一 · 破冰与建立信心 · 第 2 / 15 课</span>
+  <span class="quick-jump">
+    <a href="01-%E8%AE%A4%E8%AF%86BluePill%E4%B8%8E%E7%82%B9%E4%BA%AE%E7%AC%AC%E4%B8%80%E7%9B%8F%E7%81%AF.html" title="第 1 课：认识你的新玩具 Blue Pill，点亮第一盏灯">‹ 上一课</a>
+    <a href="03-PWM%E4%B8%8E%E5%91%BC%E5%90%B8%E7%81%AF.html" title="第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 2 课：数字信号与基本电路——按键点灯</h1>
+<blockquote>
+<p><strong>阶段一 · 破冰与建立信心</strong> ｜ 难度：★★☆☆☆ ｜ 预计用时：45–60 分钟（接线 20 分钟 + 写代码 20 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、面包板 ×1、LED ×1、<strong>220Ω 电阻 ×1</strong>、轻触按键 ×1、杜邦线若干
+<strong>无硬件替代</strong>：Wokwi 选 <strong>STM32 Blue Pill</strong> 模板 → <code>+ Add Part</code> 加 <code>LED</code>、<code>Resistor</code>(220Ω)、<code>Pushbutton</code> → 按下表接 <code>PA8</code>/<code>PB12</code> → 粘贴本课代码点 Start；<strong>按键抖动的完整波形仿真看不到</strong>（真实触点的机械弹跳），真机验证法：把 <code>delay(300)</code> 改小后快速连按，看串口打印&quot;多跳了几次&quot;</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson02-hero.svg" alt="第 2 课效果预告：按下按键点亮外接 LED"></p>
+<blockquote>
+<p>你将做出：<strong>按一下按键，面包板上的红色 LED 亮起；再按一下，它熄灭。</strong> 一颗按键，完整走通&quot;输入 → 决策 → 输出&quot;的控制闭环——这是所有智能设备的最小骨架。</p>
+</blockquote>
+<p>上一课你让灯&quot;自己闪&quot;，这一课你让灯&quot;听你的话&quot;。从这里开始，芯片不再是单向播放的录音机，而是会回应外界的控制器；你也不再只写&quot;发号施令&quot;的代码，还要第一次写&quot;侧耳倾听&quot;的代码。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 分清<strong>数字输出</strong>与<strong>数字输入</strong>两种信号方向，理解&quot;电平只有 0 和 1&quot;</li>
+<li>✅ 看懂面包板的内部连通规则，搭出人生第一个外接电路</li>
+<li>✅ 破掉第 1 课的 <strong>130Ω 悬案</strong>：标准阻值到底是怎么定出来的</li>
+<li>✅ 理解<strong>上拉电阻</strong>与 <code>INPUT_PULLUP</code>，用按键控制外接 LED（<code>PA8</code>）</li>
+<li>✅ 目睹<strong>按键抖动</strong>现场——本系列最大的坑之一（第 10 课根治）</li>
+</ol>
+<hr>
+<h2>🔁 开课先破案：130Ω 悬案与标准答案</h2>
+<p>第 1 课的课后挑战第 4 题，你算出来了吗？先对答案：</p>
+<blockquote>
+<p><strong>题目回顾</strong>：红色 LED 导通时两端约 2V，想把电流控制在 10mA，电阻要分掉 3.3V − 2V = 1.3V，由 <code>R = V ÷ I = 1.3V ÷ 0.01A = 130Ω</code>。</p>
+</blockquote>
+<p>理论值 130Ω 完全正确。<strong>但你去商店买电阻，会发现根本没有 130Ω 这个规格</strong>——这就是理论与工程之间的第一道裂缝。</p>
+<p>电阻是标准化批量生产的，行业通用 <strong>E12 系列</strong>（误差 ±10%），阻值只有一串固定档位：</p>
+<pre><code>10  12  15  18  22  27  33  39  47  56  68  82  （×10ⁿ，循环往复）
+ …  120  150  220  330  470  680  1k  1k2  1k5  2k2 …
+</code></pre>
+<p><strong>标准答案</strong>：130Ω 不在档位里，取最接近的 <strong>120Ω 或 150Ω</strong> 都行（电流分别是 10.8mA 和 8.7mA，都在安全区）。而实际工程里，新手最常备、几乎万能的选择是 <strong>220Ω</strong>——电流约 5.9mA，LED 依然足够亮，却给芯片引脚留足了余量。</p>
+<blockquote>
+<p>💡 <strong>工程思维第一课</strong>：设计值算出来是&quot;理想&quot;，落地时永远要在标准件里<strong>就近取档</strong>。差这十几欧姆电路根本不在乎，它在乎的是压根没有这档货。</p>
+</blockquote>
+<pre><code>     取 220Ω 代入： I = (3.3V - 2V) / 220Ω = 1.3V / 220Ω ≈ 5.9mA   → 够亮又安全
+     若按目标 10mA 反推： R = 1.3V / 10mA = 130Ω                    ← 悬案的出处
+</code></pre>
+<p>顺便回收第 1 课埋的雷：<strong>忘串电阻 = 烧 LED</strong>。上一课板载灯由厂家替你把电阻焊好了，这一课的外接 LED，电阻得你自己串进回路——这是新手烧毁率第一的错误。</p>
+<hr>
+<h2>📡 新知识一：数字信号——输出是&quot;发号施令&quot;，输入是&quot;侧耳倾听&quot;</h2>
+<p>第 1 课的 <code>digitalWrite</code> 是<strong>输出</strong>：芯片主动把引脚置为 3.3V（HIGH）或 0V（LOW），去驱动灯。这一课的另一半世界是<strong>输入</strong>：芯片读取引脚上的电压，判断外面接的是高还是低。</p>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>Arduino 写法</th>
+<th>白话</th>
+<th>本课实例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>数字输出</strong></td>
+<td><code>pinMode(PA8, OUTPUT)</code> + <code>digitalWrite()</code></td>
+<td>&quot;我往外供电/断电&quot;</td>
+<td>LED 亮灭</td>
+</tr>
+<tr>
+<td><strong>数字输入</strong></td>
+<td><code>pinMode(PB12, INPUT_PULLUP)</code> + <code>digitalRead()</code></td>
+<td>&quot;我读外面是 1 还是 0&quot;</td>
+<td>按键状态</td>
+</tr>
+</tbody></table>
+<p>关键认知：<strong>数字输入只有两种读数——HIGH 和 LOW</strong>。它读的不是&quot;外面究竟几伏&quot;，而是&quot;电压站在 3.3V 这边，还是 0V 这边&quot;（判高判低的阈值大约是电源电压的一半，约 1.65V，第 6 课展开）。</p>
+<p>那问题来了：按键松开时，引脚悬在半空，读出来是什么？</p>
+<h3>上拉电阻：给悬空的引脚一个&quot;默认答案&quot;</h3>
+<p>按键只是一根能按下去的金属片，只有<strong>接通</strong>或<strong>断开</strong>两种状态。松开时引脚与任何地方都不相连——这叫<strong>浮空（floating）</strong>，电平飘忽不定，<code>digitalRead</code> 会读出随机的 0 和 1，程序直接发疯。</p>
+<p>解决办法：用一颗电阻把引脚<strong>默认&quot;拉&quot;到确定电平</strong>。拉到 3.3V 的叫<strong>上拉（pull-up）</strong>，拉到 0V 的叫<strong>下拉（pull-down）</strong>：</p>
+<pre><code>        3.3V                        3.3V
+         │                           │
+        [R] 上拉电阻 10kΩ           [R] 10kΩ
+         │                           │
+         ├──── 引脚                  ├──── 引脚
+         │                           │
+        [按键]                       [按键]
+         │                           │
+        GND                         GND
+
+   按键松开 → 引脚被电阻拽到 3.3V → 读到 HIGH
+   按键按下 → 引脚直通 GND → 读到 LOW      （按下 = LOW，反直觉但记住它）
+</code></pre>
+<p>好消息：<strong>STM32 每个普通 IO 内部都内置了这颗上拉电阻</strong>，一行代码 <code>INPUT_PULLUP</code> 就能启用，外面一颗电阻都不用接。这就是本课按键<strong>只需要两根线</strong>（一根接引脚、一根接 GND）的秘诀。</p>
+<blockquote>
+<p>⚠️ <strong>为什么按键另一端接 GND 而不是 3.3V？</strong> 配合上拉，&quot;按下&quot;会把电平<strong>拽低</strong>，读到 LOW。约定俗成：<strong>LOW = 被按下</strong>。</p>
+<p>这里先埋两颗雷（第 6 课一起拆）：
+① <strong>浮空引脚</strong>：如果你把 <code>INPUT_PULLUP</code> 写成光秃秃的 <code>INPUT</code>，松开时引脚就没有默认答案了——第 2 课挑战 3 你将亲手制造这个故障；
+② <strong>有的引脚读不到电平</strong>：<code>PA15 / PB3 / PB4</code> 这三个脚默认被 <strong>JTAG 调试接口</strong>占着，普通 <code>digitalRead</code> 读不出你接的东西——第 2 课挑战 2 现场目击。</p>
+</blockquote>
+<h3>电平与 5V 的老问题（第 6 课补全版）</h3>
+<p>Blue Pill 的 IO 逻辑电平是 <strong>3.3V</strong>，所有引脚&quot;说的都是 3.3V 的话&quot;。板上不少数字脚标着 <strong>FT</strong>（5V 耐受）——但<strong>别依赖它</strong>：模拟输入脚（<code>PA0–PA7</code>、<code>PB0/PB1</code>）在模拟模式下<strong>不耐受 5V</strong>，而且全系列教程一律按 3.3V 设计。完整的电平真相表，第 6 课给你。</p>
+<hr>
+<h2>🍞 新知识二：面包板——看不见的铜条</h2>
+<p>面包板不是&quot;插着好玩的板子&quot;，它的塑料壳下面藏着一排排铜条。规则只有一条：</p>
+<blockquote>
+<p><strong>同一竖列的 5 个孔（<code>a b c d e</code> 这一竖列，或沟槽右侧 <code>f g h i j</code> 这一竖列）内部用铜条纵向连通；中间沟槽把左右两半隔开、互不相通；板边的两条电源轨沿板的长边横向连通（常有中间断点，用万用表确认）。</strong></p>
+</blockquote>
+<pre><code>   电源轨（沿板的长边横向连通，常有断点）
+     ＋ ═══════════════════════════════════
+     － ═══════════════════════════════════
+
+     a   b   c   d   e    ｜    f   g   h   i   j
+     ○   ○   ○   ○   ○    ｜    ○   ○   ○   ○   ○   ← 同一竖列 5 孔
+     ○   ○   ○   ○   ○    ｜    ○   ○   ○   ○   ○      内部纵向铜条连通
+     ○   ○   ○   ○   ○    ｜    ○   ○   ○   ○   ○
+     ○   ○   ○   ○   ○    ｜    ○   ○   ○   ○   ○
+     ○   ○   ○   ○   ○    ｜    ○   ○   ○   ○   ○
+                 ↑ 中间沟槽：左右两半互不相通（DIP 芯片跨坐在这里）
+</code></pre>
+<p><strong>两个新手必犯错误：</strong></p>
+<ol>
+<li><strong>按键的两脚插进同一竖列的 5 孔</strong>——内部早就短接了，按不按都一样，灯永远没反应。按键的两脚必须落在<strong>不同的竖列</strong>（轻触按键 4 脚，同侧两脚内部已通，插的时候让两组脚<strong>跨在沟槽两侧</strong>最稳妥）。</li>
+<li><strong>LED 两脚插同一竖列</strong>——同理直接短路，灯不亮还容易让芯片引脚过流。</li>
+</ol>
+<p><!-- 组件：面包板内部连通（放电阻演示）· 用于第 2 课 -->
+<div class="wgt wgt-bread" id="wg-bread">
+  <div class="wgt-head"><span>🔌 交互演示：面包板里看不见的铜条</span><span class="wgt-badge">点按钮放一个电阻试试</span></div>
+  <div class="wgt-body">
+    <svg viewBox="0 0 660 470" style="width:100%;height:auto;display:block" id="wg-bread-svg">
+      <!-- 板身 -->
+      <rect x="24" y="8" width="612" height="454" rx="14" fill="#f2f0ec" stroke="#c8c2b6" stroke-width="3"/>
+      <text x="330" y="26" text-anchor="middle" fill="#8a8378" font-size="10.5">电源排：整排横向连通（红线 = 正极，蓝线 = 地）</text>
+
+      <!-- 上电源排铜条 -->
+      <line x1="100" y1="44" x2="576" y2="44" stroke="#d9534f" stroke-width="4" opacity=".55"/>
+      <line x1="100" y1="70" x2="576" y2="70" stroke="#3f7fbf" stroke-width="4" opacity=".55"/>
+      <text x="70" y="48" text-anchor="middle" fill="#d9534f" font-size="13" font-weight="bold">＋</text>
+      <text x="70" y="74" text-anchor="middle" fill="#3f7fbf" font-size="13" font-weight="bold">－</text>
+
+      <!-- 下电源排铜条 -->
+      <line x1="100" y1="432" x2="576" y2="432" stroke="#d9534f" stroke-width="4" opacity=".55"/>
+      <line x1="100" y1="452" x2="576" y2="452" stroke="#3f7fbf" stroke-width="4" opacity=".55"/>
+      <text x="70" y="436" text-anchor="middle" fill="#d9534f" font-size="13" font-weight="bold">＋</text>
+      <text x="70" y="456" text-anchor="middle" fill="#3f7fbf" font-size="13" font-weight="bold">－</text>
+
+      <!-- 中央沟槽 -->
+      <rect x="44" y="254" width="572" height="16" rx="8" fill="#ddd8cf" stroke="#c8c2b6" stroke-width="2"/>
+      <text x="330" y="266" text-anchor="middle" fill="#8a8378" font-size="10">沟槽：两侧互不相通（DIP 芯片跨坐在这里）</text>
+
+      <!-- 行标 -->
+      <g fill="#a9a294" font-size="11" font-weight="bold" text-anchor="end">
+        <text x="90" y="130">a</text><text x="90" y="158">b</text><text x="90" y="186">c</text>
+        <text x="90" y="214">d</text><text x="90" y="242">e</text>
+        <text x="90" y="300">f</text><text x="90" y="328">g</text><text x="90" y="356">h</text>
+        <text x="90" y="384">i</text><text x="90" y="412">j</text>
+      </g>
+
+      <!-- 高亮框：由 JS 控制 -->
+      <g id="wg-bread-hl" opacity="1">
+        <rect id="wg-bread-hla" x="350" y="118" width="32" height="136" rx="8" fill="rgba(11,110,79,.12)" stroke="#0b6e4f" stroke-width="2.5" stroke-dasharray="7 5"/>
+        <rect id="wg-bread-hlb" x="412" y="118" width="32" height="136" rx="8" fill="rgba(11,110,79,.12)" stroke="#0b6e4f" stroke-width="2.5" stroke-dasharray="7 5" opacity="0"/>
+        <text id="wg-bread-tag" x="366" y="110" text-anchor="middle" fill="#0b6e4f" font-size="12.5" font-weight="bold">同列连通</text>
+      </g>
+
+      <!-- 孔位由 JS 生成 -->
+      <g id="wg-bread-holes"></g>
+
+      <!-- 电阻两脚落点 -->
+      <circle id="wg-bread-leg1" cx="304" cy="154" r="9" fill="#d9534f" stroke="#8f2f2b" stroke-width="2" opacity="0"/>
+      <circle id="wg-bread-leg2" cx="304" cy="210" r="9" fill="#d9534f" stroke="#8f2f2b" stroke-width="2" opacity="0"/>
+
+      <!-- 电阻 -->
+      <g id="wg-bread-res" transform="translate(304,182) rotate(90)" opacity="0">
+        <line x1="-28" y1="0" x2="-20" y2="0" stroke="#8a8f98" stroke-width="3"/>
+        <rect x="-20" y="-9" width="40" height="18" rx="6" fill="#d9b38c" stroke="#8a6a45" stroke-width="1.5"/>
+        <line x1="-9" y1="-9" x2="-9" y2="9" stroke="#8a3b2e" stroke-width="3"/>
+        <line x1="0" y1="-9" x2="0" y2="9" stroke="#111" stroke-width="3"/>
+        <line x1="9" y1="-9" x2="9" y2="9" stroke="#c9a227" stroke-width="3"/>
+        <line x1="20" y1="0" x2="28" y2="0" stroke="#8a8f98" stroke-width="3"/>
+      </g>
+
+      <!-- 短路电流路径（同列时的红色警示箭头） -->
+      <path id="wg-bread-short" d="M 316 154 L 340 154 L 340 210 L 316 210" fill="none" stroke="#d9534f" stroke-width="3" stroke-dasharray="6 5" opacity="0"/>
+    </svg>
+
+    <div class="wg-bread-ctl">
+      <button id="wg-bread-btn">放一个电阻</button>
+      <div class="wg-bread-msg idle" id="wg-bread-msg">先看高亮的那一列：5 个孔在板子底下是同一根铜条，即「同列连通」。</div>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么会短接</b>：端子区每个纵向 5 孔组焊在同一片铜箔上，把电阻两脚插进同一列，等于用铜箔把电阻两端连起来——电流全走铜箔，<b>元件被短路、形同失效</b>。
+      两脚必须分属<b>不同列</b>（跨坐中央沟槽最稳妥）。上下两排电源线各自整排贯通，但<b>红排、蓝排之间不通</b>，接线前先想清楚电流往哪走。
+    </p>
+  </div>
+</div>
+<style>
+.wg-bread-ctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.wg-bread-msg { flex: 1; min-width: 260px; font-size: .85em; line-height: 1.6; border-radius: 8px; padding: .5em .75em; border: 1px solid transparent; }
+.wg-bread-msg.idle { background: var(--code-bg); color: var(--muted); border-color: var(--border); }
+.wg-bread-msg.bad { background: #fdecea; color: #c0392b; border-color: #f2c4c0; }
+.wg-bread-msg.ok { background: #e6f3ee; color: #0b6e4f; border-color: #bfe0d2; }
+.wgt-bread .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-bread');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const COLX = [118, 180, 242, 304, 366, 428, 490, 552];
+  const ROW_T = [126, 154, 182, 210, 238];
+  const ROW_B = [296, 324, 352, 380, 408];
+  const RAILS = [
+    { y: 44, f: '#d9534f' }, { y: 70, f: '#3f7fbf' },
+    { y: 432, f: '#d9534f' }, { y: 452, f: '#3f7fbf' }
+  ];
+  const ROWS_L = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+
+  const holes = document.getElementById('wg-bread-holes');
+  function hole(x, y) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y);
+    c.setAttribute('r', 8);
+    c.setAttribute('fill', '#ffffff');
+    c.setAttribute('stroke', '#a9a294');
+    c.setAttribute('stroke-width', 2);
+    holes.appendChild(c);
+  }
+  COLX.forEach(function (x) { ROW_T.concat(ROW_B).forEach(function (y) { hole(x, y); }); });
+  RAILS.forEach(function (r) { COLX.forEach(function (x) { hole(x, r.y); }); });
+
+  const hlA = document.getElementById('wg-bread-hla');
+  const hlB = document.getElementById('wg-bread-hlb');
+  const tag = document.getElementById('wg-bread-tag');
+  const res = document.getElementById('wg-bread-res');
+  const leg1 = document.getElementById('wg-bread-leg1');
+  const leg2 = document.getElementById('wg-bread-leg2');
+  const shortPath = document.getElementById('wg-bread-short');
+  const btn = document.getElementById('wg-bread-btn');
+  const msg = document.getElementById('wg-bread-msg');
+
+  const C3 = COLX[3], C1 = COLX[1], C4 = COLX[4], C5 = COLX[5];
+
+  function setBox(el, cx) { el.setAttribute('x', cx - 16); }
+
+  function setMsg(text, kind) {
+    msg.className = 'wg-bread-msg ' + kind;
+    msg.textContent = text;
+  }
+
+  function show(idleCol) {
+    setBox(hlA, idleCol);
+    hlA.setAttribute('opacity', '1');
+    hlB.setAttribute('opacity', '0');
+    tag.setAttribute('x', idleCol);
+    tag.textContent = '同列连通';
+    tag.setAttribute('fill', '#0b6e4f');
+  }
+
+  function reset() {
+    res.setAttribute('opacity', '0');
+    leg1.setAttribute('opacity', '0');
+    leg2.setAttribute('opacity', '0');
+    shortPath.setAttribute('opacity', '0');
+    show(C4);
+    setMsg('先看高亮的那一列：5 个孔在板子底下是同一根铜条，即「同列连通」。', 'idle');
+    btn.textContent = '放一个电阻';
+  }
+
+  function stepSameColumn() {
+    // 两脚插进同一列（b 行与 d 行，同一列）→ 被内部铜条短接
+    res.setAttribute('transform', 'translate(' + C3 + ',182) rotate(90)');
+    res.setAttribute('opacity', '1');
+    leg1.setAttribute('cx', C3); leg1.setAttribute('cy', 154);
+    leg2.setAttribute('cx', C3); leg2.setAttribute('cy', 210);
+    leg1.setAttribute('fill', '#d9534f'); leg1.setAttribute('stroke', '#8f2f2b');
+    leg2.setAttribute('fill', '#d9534f'); leg2.setAttribute('stroke', '#8f2f2b');
+    leg1.setAttribute('opacity', '1'); leg2.setAttribute('opacity', '1');
+    shortPath.setAttribute('opacity', '1');
+    show(C3);
+    tag.textContent = '同列连通 → 被短接';
+    tag.setAttribute('fill', '#c0392b');
+    hlA.setAttribute('stroke', '#d9534f');
+    hlA.setAttribute('fill', 'rgba(217,83,79,.12)');
+    setMsg('❌ 这样两脚被短接，元件失效 —— 同一列 5 个孔底下是同一根铜条，电流直接从铜条绕过去，根本轮不到电阻。', 'bad');
+    btn.textContent = '把两脚挪到不同列';
+  }
+
+  function stepDiffColumn() {
+    // 两脚移到不同列（b 行，col1 与 col5）→ 正确
+    res.setAttribute('transform', 'translate(' + ((C1 + C5) / 2) + ',154) rotate(0)');
+    res.setAttribute('opacity', '1');
+    leg1.setAttribute('cx', C1); leg1.setAttribute('cy', 154);
+    leg2.setAttribute('cx', C5); leg2.setAttribute('cy', 154);
+    leg1.setAttribute('fill', '#3fa67a'); leg1.setAttribute('stroke', '#0b6e4f');
+    leg2.setAttribute('fill', '#3fa67a'); leg2.setAttribute('stroke', '#0b6e4f');
+    leg1.setAttribute('opacity', '1'); leg2.setAttribute('opacity', '1');
+    shortPath.setAttribute('opacity', '0');
+    setBox(hlA, C1); setBox(hlB, C5);
+    hlA.setAttribute('opacity', '1'); hlB.setAttribute('opacity', '1');
+    hlA.setAttribute('stroke', '#0b6e4f'); hlA.setAttribute('fill', 'rgba(11,110,79,.12)');
+    hlB.setAttribute('stroke', '#0b6e4f'); hlB.setAttribute('fill', 'rgba(11,110,79,.12)');
+    tag.setAttribute('x', (C1 + C5) / 2);
+    tag.textContent = '两脚分属不同列 → 各自独立';
+    tag.setAttribute('fill', '#0b6e4f');
+    setMsg('✅ 正确：两脚分属不同列，电流只能穿过电阻本身——这就是第 2 课接线图里 LED 与电阻的插法。', 'ok');
+    btn.textContent = '取下电阻';
+  }
+
+  let state = 0; // 0 未放 · 1 同列 · 2 不同列
+  btn.onclick = function () {
+    if (state === 0) { state = 1; stepSameColumn(); }
+    else if (state === 1) { state = 2; stepDiffColumn(); }
+    else { state = 0; reset(); }
+  };
+  reset();
+})();
+</script>
+</p>
+<hr>
+<h2>🔌 动手接线（断电状态下进行！）</h2>
+<p>按下面的接线表连接（第 1 课三原则第 2 条：<strong>先断电接线，再通电</strong>）：</p>
+<table>
+<thead>
+<tr>
+<th>从</th>
+<th>到</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Blue Pill <strong>GND</strong></td>
+<td>面包板负极轨（任意）</td>
+<td>建立公共地</td>
+</tr>
+<tr>
+<td>Blue Pill <strong>PA8</strong></td>
+<td>电阻一端</td>
+<td>电阻串在回路里（<strong>忘串电阻 = 烧 LED</strong>，第 1 课的雷本课兑现）</td>
+</tr>
+<tr>
+<td>电阻另一端</td>
+<td>LED <strong>长脚（阳极 A）</strong></td>
+<td>LED 极性：长脚正、短脚负</td>
+</tr>
+<tr>
+<td>LED <strong>短脚（阴极 C）</strong></td>
+<td>面包板负极轨</td>
+<td>回到 GND，回路闭合</td>
+</tr>
+<tr>
+<td>Blue Pill <strong>PB12</strong></td>
+<td>按键脚 A（跨沟槽的一侧）</td>
+<td>输入引脚，内部上拉</td>
+</tr>
+<tr>
+<td>按键脚 B（另一侧）</td>
+<td>面包板负极轨</td>
+<td>按下时把引脚拽到 GND</td>
+</tr>
+</tbody></table>
+<p><img src="assets/lesson02-wiring.svg" alt="第 2 课接线图：PA8 经 220Ω 驱动 LED，PB12 读取按键"></p>
+<blockquote>
+<p>🧭 <strong>接线口诀</strong>：LED 跟着电阻走（串联回路），按键一头引脚一头地（配合上拉）。</p>
+<p>⚠️ <strong>注意这颗灯是&quot;高电平点亮&quot;</strong>：电流从 <code>PA8</code> 流出 → 电阻 → LED → GND。和第 1 课板载灯（<code>PC13</code> 低电平点亮、灌电流）正好相反——<strong>同一块板上两种极性并存</strong>，写代码前先想清楚。</p>
+</blockquote>
+<p><strong>Wokwi 无硬件方案</strong>：新建 <strong>STM32 Blue Pill</strong> 项目 → <code>+ Add Part</code> 添加 <code>LED</code>、<code>Resistor</code>（220Ω）、<code>Pushbutton</code> → 按上表接线（Wokwi 按钮两脚接 <code>PB12</code> 和 <code>GND</code>）→ 代码完全相同，点 Start 即可。Wokwi 已模拟 GPIO/EXTI，<code>INPUT_PULLUP</code> 的内部上拉在仿真里同样生效；若你的版本读不到松开电平，按下时看串口有打印即可继续（松开状态属真机验证项）。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 2 课：按键点灯 —— 输入 → 决策 → 输出
+// ============================================
+const int LED_PIN = PA8;    // 外接 LED（经 220Ω 电阻），高电平点亮
+const int BTN_PIN = PB12;   // 按键：内部上拉，按下读 LOW，另一脚接 GND
+
+bool ledOn = false;         // 记住灯的当前状态（灭 = false）
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);        // LED：输出方向
+  pinMode(BTN_PIN, INPUT_PULLUP);  // 按键：输入方向 + 启用内部上拉
+  Serial.begin(115200);
+  digitalWrite(LED_PIN, LOW);      // 上电默认熄灭，先给个确定状态
+}
+
+void loop() {
+  if (digitalRead(BTN_PIN) == LOW) {     // LOW = 按键被按下（上拉的约定）
+    ledOn = !ledOn;                       // 翻转状态：亮变灭、灭变亮
+    digitalWrite(LED_PIN, ledOn ? HIGH : LOW);
+    Serial.println(ledOn ? &quot;LED ON&quot; : &quot;LED OFF&quot;);
+
+    delay(300);                          // 防抖 + 等你松手（这行是雷！）
+    while (digitalRead(BTN_PIN) == LOW) { // 等待松开，防止按住不放狂跳
+    }
+  }
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong><code>const int LED_PIN = PA8;</code> / <code>const int BTN_PIN = PB12;</code></strong>
+两个引脚各起名字，而且用端口别名起——第 1 课立的铁律，本课立刻兑现。为什么 LED 固定在 <code>PA8</code> 而不随便挑？因为 <code>PA8</code> 是定时器 TIM1 的通道 1 引脚，<strong>第 3 课要在它身上做 PWM 呼吸灯</strong>，换脚就得拆线，教程统一接线就是这么省事。</p>
+<p><strong><code>pinMode(BTN_PIN, INPUT_PULLUP)</code></strong>
+三个词拆开：<code>INPUT</code> 声明方向是读入；<code>PULLUP</code> 启用内部上拉电阻，给引脚一个&quot;松开时默认读 HIGH&quot;的锚点。没有它，浮空引脚会读出随机数——那颗雷埋好了，第 6 课拆。</p>
+<p><strong><code>digitalRead(BTN_PIN) == LOW</code></strong>
+读引脚电平。因为上拉 + 按键接 GND 的组合，<strong>按下 = LOW</strong>。第一次写&quot;反直觉&quot;的判断条件，先背下来。</p>
+<p><strong><code>bool ledOn = false;</code> + <code>ledOn = !ledOn;</code></strong>
+<code>bool</code> 只有 <code>true</code> / <code>false</code> 两个值，灯的状态本质就是 1 bit 信息。<code>!</code> 是取反：true 变 false、false 变 true——一个字符就实现了&quot;切换&quot;，这就是 toggle 开关的全部秘密。<strong>状态存在变量里，而不是去猜硬件现在的样子</strong>，这是控制类程序的核心思维。</p>
+<p><strong><code>digitalWrite(LED_PIN, ledOn ? HIGH : LOW);</code></strong>
+<code>? :</code> 是三元运算符：<code>ledOn</code> 为 true 就给 HIGH，否则给 LOW。等价于两行 if-else，但更紧凑。</p>
+<p><strong><code>delay(300);</code> + <code>while (digitalRead(BTN_PIN) == LOW) { }</code></strong>
+按下后先等 300 毫秒（跳过按键触点抖动的混乱期），再原地等待直到你松手。<strong>这两行让程序&quot;停下来等&quot;——第 1 课你已经知道 <code>delay</code> 是原地罚站，本课它罚得更久</strong>。先能用，第 3 课我们把 <code>delay</code> 扔掉，第 10 课你会明白为什么必须扔。</p>
+<h3>🎭 埋雷现场：按键抖动（本课最重要的观察作业）</h3>
+<p>轻触按键的金属弹片在按下的瞬间不会&quot;啪&quot;地干脆接触，而是<strong>高频弹跳几毫秒才稳定</strong>——像皮球落地前的连续小弹跳。这会导致一次按下被读成<strong>多次</strong>：</p>
+<p><!-- 组件：按键抖动目击现场 · 用于第 2 课 -->
+<div class="wgt wgt-bounce" id="wg-bounce">
+  <div class="wgt-head"><span>⚡ 交互演示：按键抖动案发现场（PB12 + INPUT_PULLUP）</span><span class="wgt-badge">按下按钮，看示波器怎么骗你</span></div>
+  <div class="wgt-body">
+    <div class="wg-bounce-ctl">
+      <button type="button" id="wg-bounce-run">▶ 播放一次按下</button>
+      <button type="button" id="wg-bounce-mode" class="active">当前：未消抖</button>
+      <span class="wg-bounce-legend"><i class="wg-bounce-dot-hi"></i>松开 = 高 3.3V　<i class="wg-bounce-dot-lo"></i>按下 = 低 0V</span>
+    </div>
+
+    <div class="wg-bounce-scope">
+      <svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PB12 电平波形">
+        <rect x="0" y="0" width="640" height="190" fill="#12161f" rx="8"></rect>
+        <!-- 网格 -->
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="50" x2="620" y2="50"></line>
+          <line x1="40" y1="140" x2="620" y2="140"></line>
+          <line x1="40" y1="30" x2="40" y2="165"></line>
+        </g>
+        <text x="34" y="54" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="34" y="144" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <!-- 抖动区高亮 -->
+        <rect id="wg-bounce-zone1" x="228" y="30" width="72" height="135" fill="rgba(230,126,34,.14)"></rect>
+        <rect id="wg-bounce-zone2" x="468" y="30" width="72" height="135" fill="rgba(230,126,34,.14)"></rect>
+        <!-- 波形 -->
+        <path id="wg-bounce-path" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 播放头 -->
+        <line id="wg-bounce-head" x1="40" y1="25" x2="40" y2="170" stroke="#e74c3c" stroke-width="1.5" opacity="0"></line>
+        <!-- 轴标签 -->
+        <text x="40" y="182" fill="#7f8ea3" font-size="11">0ms</text>
+        <text x="250" y="182" fill="#f0a24b" font-size="11">按下</text>
+        <text x="486" y="182" fill="#f0a24b" font-size="11">松开</text>
+        <text x="620" y="182" fill="#7f8ea3" font-size="11" text-anchor="end">40ms</text>
+      </svg>
+    </div>
+
+    <div class="wg-bounce-result">
+      <div class="wg-bounce-card">
+        <div class="wg-bounce-k">程序"数到"的按下次数</div>
+        <div class="wg-bounce-num" id="wg-bounce-count">0</div>
+        <div class="wg-bounce-sub" id="wg-bounce-verdict">点上方按钮播放一次按下</div>
+      </div>
+      <div class="wg-bounce-card">
+        <div class="wg-bounce-k">真实发生的按下次数</div>
+        <div class="wg-bounce-num wg-bounce-real">1</div>
+        <div class="wg-bounce-sub">机械触点弹跳 3–5 次后才真正闭合</div>
+      </div>
+    </div>
+
+    <p class="wgt-hint">按下一次，物理上其实发生了 <b>3–5 次触点弹跳</b>（橙色区域），每次弹跳都产生一个边沿。左侧开关切到 <b>未消抖</b> 时，程序每见到一次下降沿就翻转一次灯——于是<b>按 1 下灯跳 4 下</b>；切到 <b>已消抖</b>（本课的 <code>delay(300)</code> + <code>while</code> 等待松开）能把计数压回 1，但代价是<b>等待期间程序原地罚站</b>。这个两难第 3 课开个头，<b>第 10 课</b>用 <code>millis()</code> 状态机彻底根治。</p>
+  </div>
+</div>
+<style>
+.wgt-bounce .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-bounce-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.wg-bounce-legend { font-size: .8em; color: var(--muted); margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.wg-bounce-dot-hi, .wg-bounce-dot-lo { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.wg-bounce-dot-hi { background: #2ecc71; }
+.wg-bounce-dot-lo { background: #1c2433; border: 1px solid #4a5568; }
+.wg-bounce-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-bounce-result { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; }
+.wg-bounce-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .9em; text-align: center; }
+.wg-bounce-k { font-size: .8em; color: var(--muted); }
+.wg-bounce-num { font-size: 2em; font-weight: 700; color: var(--accent); line-height: 1.3; }
+.wg-bounce-real { color: #16a085; }
+.wg-bounce-sub { font-size: .78em; color: var(--muted); min-height: 2.4em; }
+.wg-bounce-sub.bad { color: #c0392b; font-weight: 600; }
+.wg-bounce-sub.good { color: #16a085; font-weight: 600; }
+@media (max-width: 560px) { .wg-bounce-result { grid-template-columns: 1fr; } .wg-bounce-legend { margin-left: 0; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-bounce');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-bounce-run');
+  var modeBtn = document.getElementById('wg-bounce-mode');
+  var pathEl = document.getElementById('wg-bounce-path');
+  var headEl = document.getElementById('wg-bounce-head');
+  var countEl = document.getElementById('wg-bounce-count');
+  var verdictEl = document.getElementById('wg-bounce-verdict');
+
+  var T_MAX = 40, X0 = 40, X1 = 620, Y_HI = 50, Y_LO = 140;
+  var DURATION = 1800; // 播放时长 1.8 秒
+
+  // 时间轴（ms）：[时刻, 电平]，1 = 高（松开），0 = 低（按下）
+  var LEVELS = [
+    [0, 1],
+    [10.0, 0], [10.6, 1], [11.2, 0], [12.0, 1], [12.8, 0], [13.6, 1], [14.4, 0],
+    [28.0, 1], [28.6, 0], [29.2, 1], [29.9, 0], [30.6, 1], [31.3, 0], [32.1, 1]
+  ];
+  // 下降沿（高 -> 低）时刻：程序如果逐边沿翻转，就会数到这些
+  var FALLS = [10.0, 11.2, 12.8, 14.4, 28.6, 29.9, 31.3];
+
+  function xOf(t) { return X0 + (t / T_MAX) * (X1 - X0); }
+  function yOf(l) { return l ? Y_HI : Y_LO; }
+
+  function buildPath() {
+    var d = 'M ' + xOf(LEVELS[0][0]).toFixed(2) + ' ' + yOf(LEVELS[0][1]);
+    for (var i = 1; i < LEVELS.length; i++) {
+      d += ' L ' + xOf(LEVELS[i][0]).toFixed(2) + ' ' + yOf(LEVELS[i - 1][1]);
+      d += ' L ' + xOf(LEVELS[i][0]).toFixed(2) + ' ' + yOf(LEVELS[i][1]);
+    }
+    d += ' L ' + xOf(T_MAX).toFixed(2) + ' ' + yOf(LEVELS[LEVELS.length - 1][1]);
+    return d;
+  }
+  pathEl.setAttribute('d', buildPath());
+
+  var debounced = false;
+  var rafId = 0;
+  var counted = 0;
+  var lastEdgeIdx = -1;
+
+  function reset() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    counted = 0;
+    lastEdgeIdx = -1;
+    countEl.textContent = '0';
+    verdictEl.className = 'wg-bounce-sub';
+    verdictEl.textContent = debounced ? '已消抖：等待稳定后再判一次' : '未消抖：每个边沿都翻转一次灯';
+    headEl.setAttribute('opacity', '0');
+    headEl.setAttribute('x1', X0);
+    headEl.setAttribute('x2', X0);
+  }
+
+  function play() {
+    reset();
+    verdictEl.className = 'wg-bounce-sub';
+    verdictEl.textContent = '采样中…';
+    var start = 0;
+
+    function frame(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / DURATION, 1);
+      var t = p * T_MAX;
+      var x = xOf(t);
+      headEl.setAttribute('opacity', '1');
+      headEl.setAttribute('x1', x.toFixed(2));
+      headEl.setAttribute('x2', x.toFixed(2));
+
+      for (var i = 0; i < FALLS.length; i++) {
+        if (i > lastEdgeIdx && FALLS[i] <= t) {
+          if (!debounced) {
+            counted++;
+            lastEdgeIdx = i;
+          } else {
+            if (lastEdgeIdx < 0 || t - FALLS[lastEdgeIdx] > 30) {
+              counted++;
+              lastEdgeIdx = i;
+            }
+          }
+          countEl.textContent = String(counted);
+        }
+      }
+
+      if (p < 1) {
+        rafId = requestAnimationFrame(frame);
+      } else {
+        rafId = 0;
+        headEl.setAttribute('opacity', '0');
+        if (counted === 1) {
+          verdictEl.className = 'wg-bounce-sub good';
+          verdictEl.textContent = '✅ 按 1 次数 1 次，灯只翻转一次';
+        } else {
+          verdictEl.className = 'wg-bounce-sub bad';
+          verdictEl.textContent = '💥 按 1 次被读成 ' + counted + ' 次，灯会连跳';
+        }
+      }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  runBtn.addEventListener('click', play);
+  modeBtn.addEventListener('click', function () {
+    debounced = !debounced;
+    modeBtn.textContent = debounced ? '当前：已消抖' : '当前：未消抖';
+    modeBtn.className = debounced ? 'active' : '';
+    reset();
+    verdictEl.textContent = debounced
+      ? '已消抖：30ms 内的后续边沿全部忽略'
+      : '未消抖：每个边沿都翻转一次灯';
+  });
+
+  reset();
+})();
+</script>
+</p>
+<p>上面的代码靠 <code>delay(300)</code> 粗暴压住了抖动。<strong>记住这个&quot;靠停顿换稳定&quot;的笨办法</strong>——它是第 3 课（扔掉 delay）和第 10 课（用 <code>millis</code> 彻底根治）两颗伏笔的引线。你现在体会到的&quot;程序为了等按键不得不罚站&quot;，就是嵌入式工程师最头疼的问题之一。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对无误：<code>PA8 → 220Ω → LED → GND</code>、<code>PB12 → 按键 → GND</code>，<strong>通电前先断电接线</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 代码一次编译上传无报错</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 按一下按键 → LED 亮，串口打印 <code>LED ON</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 再按一下 → LED 灭，串口打印 <code>LED OFF</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 按住不放 → 灯不会疯狂乱跳（等松手逻辑生效）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> 快速轻点按键时，记录是否出现&quot;按一次灯跳两下&quot;（<strong>抖动证据</strong>，写进笔记本）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①数字信号为什么只有 0 和 1 ②按键为什么要上拉 ③电阻为什么要 220Ω 而不是 0Ω</li>
+</ul>
+<p><strong>全部打勾 → 你已掌握嵌入式最重要的控制范式：读输入 → 改状态 → 驱动输出。进入第 3 课。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>拆雷实验（重点）</strong>：把 <code>delay(300)</code> 改成 <code>delay(5)</code>，快速连按 20 次，数一数灯&quot;多跳了几次&quot;。把现象原样记进笔记本——这就是按键抖动的真面目，第 10 课我们用 <code>millis()</code> 优雅根治它。</li>
+<li><strong>JTAG 占脚目击（重点埋雷）</strong>：把按键从 <code>PB12</code> 挪到 <strong><code>PA15</code></strong>（或 <code>PB3</code> / <code>PB4</code>），只改 <code>BTN_PIN</code> 常量、接线照换，上传后按按键——<strong>现象很可能是什么都读不到</strong>，灯完全不听话。这不是你接错了：这三个脚默认被 JTAG 调试接口占着，还不是普通 IO。记录现象，第 6 课引脚清算时给你完整拆解（怎么把 JTAG 让出来）。</li>
+<li><strong>浮空实验（选做，第 6 课要对答案）</strong>：把 <code>INPUT_PULLUP</code> 改成光秃秃的 <code>INPUT</code>，接线不动上传。不按按键时串口打印什么？灯听不听话？<strong>随机乱跳就是浮空引脚</strong>——现象记下来，第 6 课揭晓完整电平真相。</li>
+<li><strong>电流验算（选做）</strong>：手边若有万用表，量 LED 亮起时 220Ω 两端的压差，除以 220，验证电流是不是 5.9mA 左右——把欧姆定律从纸上搬到导线上。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>灯常亮，按键完全没反应</td>
+<td>LED 或按键两脚插进了<strong>同一竖列</strong>的 5 孔（内部早已短接）</td>
+<td>断电，按接线图重插：LED 两脚分属电阻竖列与 GND 轨，按键两脚必须跨在沟槽两侧</td>
+</tr>
+<tr>
+<td>按了灯不亮，但串口有打印</td>
+<td>① LED 极性反了 ② 电阻虚插 ③ 代码引脚与接线不符</td>
+<td>长脚应朝电阻方向；重新压实电阻；核对 <code>LED_PIN = PA8</code></td>
+</tr>
+<tr>
+<td>不按按键，串口随机刷 <code>LED ON/OFF</code></td>
+<td>引脚浮空——<code>INPUT_PULLUP</code> 没生效或按键没接 GND</td>
+<td>确认代码是 <code>INPUT_PULLUP</code>；按键另一端必须接 GND，不能悬空（第 6 课揭原理）</td>
+</tr>
+<tr>
+<td>按键换到 <code>PA15</code>/<code>PB3</code>/<code>PB4</code> 后读不到</td>
+<td><strong>这三个脚默认是 JTAG</strong>，被调试接口占用</td>
+<td>换回普通脚（如 <code>PB12</code>）；把 JTAG 让出来的方法第 6 课讲（埋雷验证成功）</td>
+</tr>
+<tr>
+<td>按一次灯跳好几下</td>
+<td><strong>按键抖动</strong>（本课目击的物理现象）</td>
+<td><code>delay(300)</code> 应已压住；若你做过挑战 1 把它改小了，记下现象——第 10 课根治</td>
+</tr>
+<tr>
+<td>按住灯亮、松手立刻灭</td>
+<td>接成了&quot;点动&quot;：按键被串进 LED 回路了</td>
+<td>按键必须独立接 <code>PB12</code>，LED 回路只归 <code>PA8</code> 管</td>
+</tr>
+<tr>
+<td>灯在闪但比板载灯暗/亮很多</td>
+<td>正常：外接 LED 走普通 IO，电流比 <code>PC13</code> 的 3mA 大得多</td>
+<td>观察即可——第 1 课&quot;板载灯偏暗&quot;的伏笔在这有了对照组，第 6 课揭晓根因</td>
+</tr>
+<tr>
+<td><code>error: &#39;INPUT_PULLUP&#39; was not declared</code></td>
+<td>板卡选错，不是 STM32duino 核心</td>
+<td>工具 → 开发板确认选的是 F103C8（<code>Generic STM32F103C8</code> 或 <code>BluePill F103C8</code>）</td>
+</tr>
+<tr>
+<td>上传成功但完全没反应</td>
+<td>程序在跑，你看的却是没接线的板载灯</td>
+<td>本课主角是<strong>面包板上的外接 LED（PA8）</strong>，板载灯（PC13）不归本课代码管</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>灯能听按键的话了，但只有&quot;全亮&quot;和&quot;全灭&quot;两档——<strong>能不能让它半亮、让亮度连续变化？</strong> <strong>第 3 课：PWM 与呼吸灯</strong>：你会学到芯片&quot;用开关骗过眼睛&quot;的绝技（快速亮灭 = 看起来半亮），让 LED 呼吸般渐明渐暗；并第一次把本课用来防抖的 <code>delay</code> 扔掉——因为呼吸需要平滑过渡，而 <code>delay</code> 只会让它抽搐。接线<strong>零改动</strong>，还是 <code>PA8</code> 那颗灯。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="01-%E8%AE%A4%E8%AF%86BluePill%E4%B8%8E%E7%82%B9%E4%BA%AE%E7%AC%AC%E4%B8%80%E7%9B%8F%E7%81%AF.html"><span class="dir">← 上一课</span><span class="ttl">第 1 课：认识你的新玩具 Blue Pill，点亮第一盏灯</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="03-PWM%E4%B8%8E%E5%91%BC%E5%90%B8%E7%81%AF.html"><span class="dir">下一课 →</span><span class="ttl">第 3 课：PWM 与呼吸灯——扔掉 delay 的第一次</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "02";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

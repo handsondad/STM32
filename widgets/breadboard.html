@@ -1,0 +1,195 @@
+<!-- 组件：面包板内部连通（放电阻演示）· 用于第 2 课 -->
+<div class="wgt wgt-bread" id="wg-bread">
+  <div class="wgt-head"><span>🔌 交互演示：面包板里看不见的铜条</span><span class="wgt-badge">点按钮放一个电阻试试</span></div>
+  <div class="wgt-body">
+    <svg viewBox="0 0 660 470" style="width:100%;height:auto;display:block" id="wg-bread-svg">
+      <!-- 板身 -->
+      <rect x="24" y="8" width="612" height="454" rx="14" fill="#f2f0ec" stroke="#c8c2b6" stroke-width="3"/>
+      <text x="330" y="26" text-anchor="middle" fill="#8a8378" font-size="10.5">电源排：整排横向连通（红线 = 正极，蓝线 = 地）</text>
+
+      <!-- 上电源排铜条 -->
+      <line x1="100" y1="44" x2="576" y2="44" stroke="#d9534f" stroke-width="4" opacity=".55"/>
+      <line x1="100" y1="70" x2="576" y2="70" stroke="#3f7fbf" stroke-width="4" opacity=".55"/>
+      <text x="70" y="48" text-anchor="middle" fill="#d9534f" font-size="13" font-weight="bold">＋</text>
+      <text x="70" y="74" text-anchor="middle" fill="#3f7fbf" font-size="13" font-weight="bold">－</text>
+
+      <!-- 下电源排铜条 -->
+      <line x1="100" y1="432" x2="576" y2="432" stroke="#d9534f" stroke-width="4" opacity=".55"/>
+      <line x1="100" y1="452" x2="576" y2="452" stroke="#3f7fbf" stroke-width="4" opacity=".55"/>
+      <text x="70" y="436" text-anchor="middle" fill="#d9534f" font-size="13" font-weight="bold">＋</text>
+      <text x="70" y="456" text-anchor="middle" fill="#3f7fbf" font-size="13" font-weight="bold">－</text>
+
+      <!-- 中央沟槽 -->
+      <rect x="44" y="254" width="572" height="16" rx="8" fill="#ddd8cf" stroke="#c8c2b6" stroke-width="2"/>
+      <text x="330" y="266" text-anchor="middle" fill="#8a8378" font-size="10">沟槽：两侧互不相通（DIP 芯片跨坐在这里）</text>
+
+      <!-- 行标 -->
+      <g fill="#a9a294" font-size="11" font-weight="bold" text-anchor="end">
+        <text x="90" y="130">a</text><text x="90" y="158">b</text><text x="90" y="186">c</text>
+        <text x="90" y="214">d</text><text x="90" y="242">e</text>
+        <text x="90" y="300">f</text><text x="90" y="328">g</text><text x="90" y="356">h</text>
+        <text x="90" y="384">i</text><text x="90" y="412">j</text>
+      </g>
+
+      <!-- 高亮框：由 JS 控制 -->
+      <g id="wg-bread-hl" opacity="1">
+        <rect id="wg-bread-hla" x="350" y="118" width="32" height="136" rx="8" fill="rgba(11,110,79,.12)" stroke="#0b6e4f" stroke-width="2.5" stroke-dasharray="7 5"/>
+        <rect id="wg-bread-hlb" x="412" y="118" width="32" height="136" rx="8" fill="rgba(11,110,79,.12)" stroke="#0b6e4f" stroke-width="2.5" stroke-dasharray="7 5" opacity="0"/>
+        <text id="wg-bread-tag" x="366" y="110" text-anchor="middle" fill="#0b6e4f" font-size="12.5" font-weight="bold">同列连通</text>
+      </g>
+
+      <!-- 孔位由 JS 生成 -->
+      <g id="wg-bread-holes"></g>
+
+      <!-- 电阻两脚落点 -->
+      <circle id="wg-bread-leg1" cx="304" cy="154" r="9" fill="#d9534f" stroke="#8f2f2b" stroke-width="2" opacity="0"/>
+      <circle id="wg-bread-leg2" cx="304" cy="210" r="9" fill="#d9534f" stroke="#8f2f2b" stroke-width="2" opacity="0"/>
+
+      <!-- 电阻 -->
+      <g id="wg-bread-res" transform="translate(304,182) rotate(90)" opacity="0">
+        <line x1="-28" y1="0" x2="-20" y2="0" stroke="#8a8f98" stroke-width="3"/>
+        <rect x="-20" y="-9" width="40" height="18" rx="6" fill="#d9b38c" stroke="#8a6a45" stroke-width="1.5"/>
+        <line x1="-9" y1="-9" x2="-9" y2="9" stroke="#8a3b2e" stroke-width="3"/>
+        <line x1="0" y1="-9" x2="0" y2="9" stroke="#111" stroke-width="3"/>
+        <line x1="9" y1="-9" x2="9" y2="9" stroke="#c9a227" stroke-width="3"/>
+        <line x1="20" y1="0" x2="28" y2="0" stroke="#8a8f98" stroke-width="3"/>
+      </g>
+
+      <!-- 短路电流路径（同列时的红色警示箭头） -->
+      <path id="wg-bread-short" d="M 316 154 L 340 154 L 340 210 L 316 210" fill="none" stroke="#d9534f" stroke-width="3" stroke-dasharray="6 5" opacity="0"/>
+    </svg>
+
+    <div class="wg-bread-ctl">
+      <button id="wg-bread-btn">放一个电阻</button>
+      <div class="wg-bread-msg idle" id="wg-bread-msg">先看高亮的那一列：5 个孔在板子底下是同一根铜条，即「同列连通」。</div>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么会短接</b>：端子区每个纵向 5 孔组焊在同一片铜箔上，把电阻两脚插进同一列，等于用铜箔把电阻两端连起来——电流全走铜箔，<b>元件被短路、形同失效</b>。
+      两脚必须分属<b>不同列</b>（跨坐中央沟槽最稳妥）。上下两排电源线各自整排贯通，但<b>红排、蓝排之间不通</b>，接线前先想清楚电流往哪走。
+    </p>
+  </div>
+</div>
+<style>
+.wg-bread-ctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.wg-bread-msg { flex: 1; min-width: 260px; font-size: .85em; line-height: 1.6; border-radius: 8px; padding: .5em .75em; border: 1px solid transparent; }
+.wg-bread-msg.idle { background: var(--code-bg); color: var(--muted); border-color: var(--border); }
+.wg-bread-msg.bad { background: #fdecea; color: #c0392b; border-color: #f2c4c0; }
+.wg-bread-msg.ok { background: #e6f3ee; color: #0b6e4f; border-color: #bfe0d2; }
+.wgt-bread .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-bread');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const COLX = [118, 180, 242, 304, 366, 428, 490, 552];
+  const ROW_T = [126, 154, 182, 210, 238];
+  const ROW_B = [296, 324, 352, 380, 408];
+  const RAILS = [
+    { y: 44, f: '#d9534f' }, { y: 70, f: '#3f7fbf' },
+    { y: 432, f: '#d9534f' }, { y: 452, f: '#3f7fbf' }
+  ];
+  const ROWS_L = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+
+  const holes = document.getElementById('wg-bread-holes');
+  function hole(x, y) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y);
+    c.setAttribute('r', 8);
+    c.setAttribute('fill', '#ffffff');
+    c.setAttribute('stroke', '#a9a294');
+    c.setAttribute('stroke-width', 2);
+    holes.appendChild(c);
+  }
+  COLX.forEach(function (x) { ROW_T.concat(ROW_B).forEach(function (y) { hole(x, y); }); });
+  RAILS.forEach(function (r) { COLX.forEach(function (x) { hole(x, r.y); }); });
+
+  const hlA = document.getElementById('wg-bread-hla');
+  const hlB = document.getElementById('wg-bread-hlb');
+  const tag = document.getElementById('wg-bread-tag');
+  const res = document.getElementById('wg-bread-res');
+  const leg1 = document.getElementById('wg-bread-leg1');
+  const leg2 = document.getElementById('wg-bread-leg2');
+  const shortPath = document.getElementById('wg-bread-short');
+  const btn = document.getElementById('wg-bread-btn');
+  const msg = document.getElementById('wg-bread-msg');
+
+  const C3 = COLX[3], C1 = COLX[1], C4 = COLX[4], C5 = COLX[5];
+
+  function setBox(el, cx) { el.setAttribute('x', cx - 16); }
+
+  function setMsg(text, kind) {
+    msg.className = 'wg-bread-msg ' + kind;
+    msg.textContent = text;
+  }
+
+  function show(idleCol) {
+    setBox(hlA, idleCol);
+    hlA.setAttribute('opacity', '1');
+    hlB.setAttribute('opacity', '0');
+    tag.setAttribute('x', idleCol);
+    tag.textContent = '同列连通';
+    tag.setAttribute('fill', '#0b6e4f');
+  }
+
+  function reset() {
+    res.setAttribute('opacity', '0');
+    leg1.setAttribute('opacity', '0');
+    leg2.setAttribute('opacity', '0');
+    shortPath.setAttribute('opacity', '0');
+    show(C4);
+    setMsg('先看高亮的那一列：5 个孔在板子底下是同一根铜条，即「同列连通」。', 'idle');
+    btn.textContent = '放一个电阻';
+  }
+
+  function stepSameColumn() {
+    // 两脚插进同一列（b 行与 d 行，同一列）→ 被内部铜条短接
+    res.setAttribute('transform', 'translate(' + C3 + ',182) rotate(90)');
+    res.setAttribute('opacity', '1');
+    leg1.setAttribute('cx', C3); leg1.setAttribute('cy', 154);
+    leg2.setAttribute('cx', C3); leg2.setAttribute('cy', 210);
+    leg1.setAttribute('fill', '#d9534f'); leg1.setAttribute('stroke', '#8f2f2b');
+    leg2.setAttribute('fill', '#d9534f'); leg2.setAttribute('stroke', '#8f2f2b');
+    leg1.setAttribute('opacity', '1'); leg2.setAttribute('opacity', '1');
+    shortPath.setAttribute('opacity', '1');
+    show(C3);
+    tag.textContent = '同列连通 → 被短接';
+    tag.setAttribute('fill', '#c0392b');
+    hlA.setAttribute('stroke', '#d9534f');
+    hlA.setAttribute('fill', 'rgba(217,83,79,.12)');
+    setMsg('❌ 这样两脚被短接，元件失效 —— 同一列 5 个孔底下是同一根铜条，电流直接从铜条绕过去，根本轮不到电阻。', 'bad');
+    btn.textContent = '把两脚挪到不同列';
+  }
+
+  function stepDiffColumn() {
+    // 两脚移到不同列（b 行，col1 与 col5）→ 正确
+    res.setAttribute('transform', 'translate(' + ((C1 + C5) / 2) + ',154) rotate(0)');
+    res.setAttribute('opacity', '1');
+    leg1.setAttribute('cx', C1); leg1.setAttribute('cy', 154);
+    leg2.setAttribute('cx', C5); leg2.setAttribute('cy', 154);
+    leg1.setAttribute('fill', '#3fa67a'); leg1.setAttribute('stroke', '#0b6e4f');
+    leg2.setAttribute('fill', '#3fa67a'); leg2.setAttribute('stroke', '#0b6e4f');
+    leg1.setAttribute('opacity', '1'); leg2.setAttribute('opacity', '1');
+    shortPath.setAttribute('opacity', '0');
+    setBox(hlA, C1); setBox(hlB, C5);
+    hlA.setAttribute('opacity', '1'); hlB.setAttribute('opacity', '1');
+    hlA.setAttribute('stroke', '#0b6e4f'); hlA.setAttribute('fill', 'rgba(11,110,79,.12)');
+    hlB.setAttribute('stroke', '#0b6e4f'); hlB.setAttribute('fill', 'rgba(11,110,79,.12)');
+    tag.setAttribute('x', (C1 + C5) / 2);
+    tag.textContent = '两脚分属不同列 → 各自独立';
+    tag.setAttribute('fill', '#0b6e4f');
+    setMsg('✅ 正确：两脚分属不同列，电流只能穿过电阻本身——这就是第 2 课接线图里 LED 与电阻的插法。', 'ok');
+    btn.textContent = '取下电阻';
+  }
+
+  let state = 0; // 0 未放 · 1 同列 · 2 不同列
+  btn.onclick = function () {
+    if (state === 0) { state = 1; stepSameColumn(); }
+    else if (state === 1) { state = 2; stepDiffColumn(); }
+    else { state = 0; reset(); }
+  };
+  reset();
+})();
+</script>

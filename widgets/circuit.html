@@ -1,0 +1,133 @@
+<!-- 组件：回路开关动画 · 用于第 1 课 -->
+<div class="wgt wgt-circuit" id="wg-circuit">
+  <div class="wgt-head"><span>⚡ 交互演示：回路闭合，灯才会亮</span><span class="wgt-badge">点按钮切换闭合 / 断开 / 短路</span></div>
+  <div class="wgt-body">
+    <svg viewBox="0 0 640 322" style="width:100%;height:auto;display:block" id="wg-circuit-svg">
+      <!-- 底层导线 -->
+      <path d="M 78 110 L 78 70 L 130 70" fill="none" stroke="#8d97a3" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 200 70 L 560 70 L 560 210 L 78 210 L 78 194" fill="none" stroke="#8d97a3" stroke-width="4" stroke-linecap="round"/>
+      <!-- 短路导线（默认隐藏） -->
+      <path id="wg-circuit-shortwire" d="M 315 70 C 330 150 350 210 430 210" fill="none" stroke="#e74c3c" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 9" opacity="0"/>
+      <!-- 流动的电流（闭合时显示） -->
+      <g id="wg-circuit-flow" opacity="1">
+        <path d="M 78 110 L 78 70 L 130 70 L 200 70 L 560 70 L 560 210 L 78 210 L 78 194"
+              fill="none" stroke="#f0a500" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 16" class="wg-circuit-dash"/>
+      </g>
+      <!-- 电源 -->
+      <rect x="40" y="110" width="76" height="84" rx="9" fill="#0f5a9e"/>
+      <text x="78" y="146" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">3.3V</text>
+      <text x="78" y="168" text-anchor="middle" fill="#cfe1f3" font-size="11">电源</text>
+      <text x="78" y="184" text-anchor="middle" fill="#cfe1f3" font-size="10">（板载稳压器）</text>
+      <!-- 开关 -->
+      <circle cx="130" cy="70" r="6" fill="#4a5b66"/>
+      <circle cx="200" cy="70" r="6" fill="#4a5b66"/>
+      <line id="wg-circuit-arm" x1="130" y1="70" x2="200" y2="70" stroke="#f0a500" stroke-width="6" stroke-linecap="round"/>
+      <text x="165" y="44" text-anchor="middle" fill="#6b6b6b" font-size="12" font-weight="bold">开关</text>
+      <!-- PA8 引脚 -->
+      <rect x="236" y="52" width="64" height="36" rx="5" fill="#3f4c57"/>
+      <text x="268" y="75" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">PA8</text>
+      <!-- 电阻 -->
+      <rect x="330" y="46" width="96" height="48" fill="#ffffff"/>
+      <polyline points="336,70 348,54 364,86 380,54 396,86 410,54 424,70" fill="none" stroke="#5a6b78" stroke-width="4" stroke-linejoin="round"/>
+      <text x="378" y="114" text-anchor="middle" fill="#5a6b78" font-size="12" font-weight="bold">220Ω</text>
+      <!-- LED -->
+      <rect x="450" y="46" width="66" height="48" fill="#ffffff"/>
+      <circle id="wg-circuit-glow" cx="478" cy="70" r="34" fill="#ffd24d" opacity="0.5"/>
+      <polygon id="wg-circuit-tri" points="460,52 460,88 494,70" fill="#ffd24d" stroke="#c9a227" stroke-width="2"/>
+      <line id="wg-circuit-bar" x1="494" y1="52" x2="494" y2="88" stroke="#e6a700" stroke-width="5"/>
+      <text x="482" y="114" text-anchor="middle" fill="#5a6b78" font-size="12" font-weight="bold">LED</text>
+      <!-- GND -->
+      <line x1="460" y1="210" x2="460" y2="224" stroke="#8d97a3" stroke-width="4"/>
+      <line x1="440" y1="226" x2="480" y2="226" stroke="#8d97a3" stroke-width="5"/>
+      <line x1="447" y1="235" x2="473" y2="235" stroke="#8d97a3" stroke-width="5"/>
+      <line x1="454" y1="244" x2="466" y2="244" stroke="#8d97a3" stroke-width="5"/>
+      <text x="460" y="266" text-anchor="middle" fill="#6b6b6b" font-size="12" font-weight="bold">GND</text>
+      <!-- 火花 -->
+      <g id="wg-circuit-sparks" opacity="0">
+        <g transform="translate(315,70)"><polygon class="wg-circuit-flash" points="0,-20 6,-7 19,-7 9,2 13,18 0,9 -13,18 -9,2 -19,-7 -6,-7" fill="#ffcf33"/></g>
+        <g transform="translate(430,210)"><polygon class="wg-circuit-flash" points="0,-20 6,-7 19,-7 9,2 13,18 0,9 -13,18 -9,2 -19,-7 -6,-7" fill="#ff8a3d"/></g>
+      </g>
+      <!-- 读数 -->
+      <text id="wg-circuit-read1" x="320" y="286" text-anchor="middle" fill="#1a1a1a" font-size="15" font-weight="bold"></text>
+      <text id="wg-circuit-read2" x="320" y="306" text-anchor="middle" fill="#6b6b6b" font-size="12.5"></text>
+    </svg>
+    <div class="wg-circuit-btns">
+      <button id="wg-circuit-bclose" class="active">回路闭合</button>
+      <button id="wg-circuit-bopen">回路断开</button>
+      <button id="wg-circuit-bshort">演示短路</button>
+    </div>
+    <p class="wgt-hint" style="text-align:center">
+      <b>为什么断开开关灯就灭</b>：电流是一圈回路，任何一处断开，电子失去回到电源的路径，整条线立刻没有电流——<b>断路 = 电流归零</b>，与开关离 LED 有多远无关。
+      <b>短路为什么烧</b>：图中红线把 220Ω 和 LED 整个跳过去，回路电阻趋近 0，电流只受导线限制，PA8 引脚会被烧穿。
+      注意区分：只短接 LED 两端时，回路里还剩 220Ω 限流，电流仍约 6mA，只是灯不亮、不会烧——真正危险的是把限流电阻也绕过去。
+    </p>
+  </div>
+</div>
+<style>
+.wg-circuit-dash { animation: wg-circuit-move 0.9s linear infinite; }
+@keyframes wg-circuit-move { to { stroke-dashoffset: -26; } }
+.wg-circuit-flash { animation: wg-circuit-blink 0.35s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes wg-circuit-blink { 0% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.72); } 100% { opacity: 1; transform: scale(1); } }
+#wg-circuit-arm { transform-origin: 130px 70px; transition: transform .25s; }
+#wg-circuit.open #wg-circuit-arm { transform: rotate(-42deg); }
+.wg-circuit-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.wgt-circuit .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-circuit');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  const flow = document.getElementById('wg-circuit-flow');
+  const glow = document.getElementById('wg-circuit-glow');
+  const tri = document.getElementById('wg-circuit-tri');
+  const bar = document.getElementById('wg-circuit-bar');
+  const shortWire = document.getElementById('wg-circuit-shortwire');
+  const sparks = document.getElementById('wg-circuit-sparks');
+  const r1 = document.getElementById('wg-circuit-read1');
+  const r2 = document.getElementById('wg-circuit-read2');
+  const bClose = document.getElementById('wg-circuit-bclose');
+  const bOpen = document.getElementById('wg-circuit-bopen');
+  const bShort = document.getElementById('wg-circuit-bshort');
+
+  function set(mode) {
+    const closed = mode === 'close';
+    const shorting = mode === 'short';
+    root.classList.toggle('open', mode === 'open');
+
+    flow.setAttribute('opacity', closed ? '1' : '0');
+    shortWire.setAttribute('opacity', shorting ? '1' : '0');
+    sparks.setAttribute('opacity', shorting ? '1' : '0');
+
+    const lit = closed;
+    glow.setAttribute('opacity', lit ? '0.55' : '0');
+    tri.setAttribute('fill', lit ? '#ffd24d' : '#d9dee2');
+    tri.setAttribute('stroke', lit ? '#c9a227' : '#5a6b78');
+    bar.setAttribute('stroke', lit ? '#e6a700' : '#5a6b78');
+
+    if (shorting) {
+      r1.textContent = '⚡ 短路！回路电阻趋近 0，电流瞬间冲到数安培';
+      r2.textContent = 'PA8 被导线直连地——引脚与铜箔会被烧毁，LED 因为没有电流经过反而不亮';
+      r1.setAttribute('fill', '#c0392b');
+    } else if (closed) {
+      r1.textContent = '回路闭合 · I ≈ 6mA · 灯亮 🟢';
+      r2.textContent = '3.3V → 开关 → PA8 → 220Ω → LED → GND，走完一圈才有电流';
+      r1.setAttribute('fill', '#0b6e4f');
+    } else {
+      r1.textContent = '回路断开 · I = 0 · 灯灭 ⚫';
+      r2.textContent = '断路 = 电流归零：回路任何一处不连续，整条线都没有电流';
+      r1.setAttribute('fill', '#1a1a1a');
+    }
+
+    bClose.classList.toggle('active', closed);
+    bOpen.classList.toggle('active', mode === 'open');
+    bShort.classList.toggle('active', shorting);
+  }
+
+  bClose.onclick = () => set('close');
+  bOpen.onclick = () => set('open');
+  bShort.onclick = () => set('short');
+  set('close');
+})();
+</script>

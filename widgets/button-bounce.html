@@ -1,0 +1,187 @@
+<!-- 组件：按键抖动目击现场 · 用于第 2 课 -->
+<div class="wgt wgt-bounce" id="wg-bounce">
+  <div class="wgt-head"><span>⚡ 交互演示：按键抖动案发现场（PB12 + INPUT_PULLUP）</span><span class="wgt-badge">按下按钮，看示波器怎么骗你</span></div>
+  <div class="wgt-body">
+    <div class="wg-bounce-ctl">
+      <button type="button" id="wg-bounce-run">▶ 播放一次按下</button>
+      <button type="button" id="wg-bounce-mode" class="active">当前：未消抖</button>
+      <span class="wg-bounce-legend"><i class="wg-bounce-dot-hi"></i>松开 = 高 3.3V　<i class="wg-bounce-dot-lo"></i>按下 = 低 0V</span>
+    </div>
+
+    <div class="wg-bounce-scope">
+      <svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PB12 电平波形">
+        <rect x="0" y="0" width="640" height="190" fill="#12161f" rx="8"></rect>
+        <!-- 网格 -->
+        <g stroke="#2a3140" stroke-width="1">
+          <line x1="40" y1="50" x2="620" y2="50"></line>
+          <line x1="40" y1="140" x2="620" y2="140"></line>
+          <line x1="40" y1="30" x2="40" y2="165"></line>
+        </g>
+        <text x="34" y="54" text-anchor="end" fill="#8fa3bd" font-size="11">3.3V</text>
+        <text x="34" y="144" text-anchor="end" fill="#8fa3bd" font-size="11">0V</text>
+        <!-- 抖动区高亮 -->
+        <rect id="wg-bounce-zone1" x="228" y="30" width="72" height="135" fill="rgba(230,126,34,.14)"></rect>
+        <rect id="wg-bounce-zone2" x="468" y="30" width="72" height="135" fill="rgba(230,126,34,.14)"></rect>
+        <!-- 波形 -->
+        <path id="wg-bounce-path" fill="none" stroke="#2ecc71" stroke-width="2.5" stroke-linejoin="round"></path>
+        <!-- 播放头 -->
+        <line id="wg-bounce-head" x1="40" y1="25" x2="40" y2="170" stroke="#e74c3c" stroke-width="1.5" opacity="0"></line>
+        <!-- 轴标签 -->
+        <text x="40" y="182" fill="#7f8ea3" font-size="11">0ms</text>
+        <text x="250" y="182" fill="#f0a24b" font-size="11">按下</text>
+        <text x="486" y="182" fill="#f0a24b" font-size="11">松开</text>
+        <text x="620" y="182" fill="#7f8ea3" font-size="11" text-anchor="end">40ms</text>
+      </svg>
+    </div>
+
+    <div class="wg-bounce-result">
+      <div class="wg-bounce-card">
+        <div class="wg-bounce-k">程序"数到"的按下次数</div>
+        <div class="wg-bounce-num" id="wg-bounce-count">0</div>
+        <div class="wg-bounce-sub" id="wg-bounce-verdict">点上方按钮播放一次按下</div>
+      </div>
+      <div class="wg-bounce-card">
+        <div class="wg-bounce-k">真实发生的按下次数</div>
+        <div class="wg-bounce-num wg-bounce-real">1</div>
+        <div class="wg-bounce-sub">机械触点弹跳 3–5 次后才真正闭合</div>
+      </div>
+    </div>
+
+    <p class="wgt-hint">按下一次，物理上其实发生了 <b>3–5 次触点弹跳</b>（橙色区域），每次弹跳都产生一个边沿。左侧开关切到 <b>未消抖</b> 时，程序每见到一次下降沿就翻转一次灯——于是<b>按 1 下灯跳 4 下</b>；切到 <b>已消抖</b>（本课的 <code>delay(300)</code> + <code>while</code> 等待松开）能把计数压回 1，但代价是<b>等待期间程序原地罚站</b>。这个两难第 3 课开个头，<b>第 10 课</b>用 <code>millis()</code> 状态机彻底根治。</p>
+  </div>
+</div>
+<style>
+.wgt-bounce .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-bounce-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.wg-bounce-legend { font-size: .8em; color: var(--muted); margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.wg-bounce-dot-hi, .wg-bounce-dot-lo { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.wg-bounce-dot-hi { background: #2ecc71; }
+.wg-bounce-dot-lo { background: #1c2433; border: 1px solid #4a5568; }
+.wg-bounce-scope svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-bounce-result { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; }
+.wg-bounce-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .9em; text-align: center; }
+.wg-bounce-k { font-size: .8em; color: var(--muted); }
+.wg-bounce-num { font-size: 2em; font-weight: 700; color: var(--accent); line-height: 1.3; }
+.wg-bounce-real { color: #16a085; }
+.wg-bounce-sub { font-size: .78em; color: var(--muted); min-height: 2.4em; }
+.wg-bounce-sub.bad { color: #c0392b; font-weight: 600; }
+.wg-bounce-sub.good { color: #16a085; font-weight: 600; }
+@media (max-width: 560px) { .wg-bounce-result { grid-template-columns: 1fr; } .wg-bounce-legend { margin-left: 0; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-bounce');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-bounce-run');
+  var modeBtn = document.getElementById('wg-bounce-mode');
+  var pathEl = document.getElementById('wg-bounce-path');
+  var headEl = document.getElementById('wg-bounce-head');
+  var countEl = document.getElementById('wg-bounce-count');
+  var verdictEl = document.getElementById('wg-bounce-verdict');
+
+  var T_MAX = 40, X0 = 40, X1 = 620, Y_HI = 50, Y_LO = 140;
+  var DURATION = 1800; // 播放时长 1.8 秒
+
+  // 时间轴（ms）：[时刻, 电平]，1 = 高（松开），0 = 低（按下）
+  var LEVELS = [
+    [0, 1],
+    [10.0, 0], [10.6, 1], [11.2, 0], [12.0, 1], [12.8, 0], [13.6, 1], [14.4, 0],
+    [28.0, 1], [28.6, 0], [29.2, 1], [29.9, 0], [30.6, 1], [31.3, 0], [32.1, 1]
+  ];
+  // 下降沿（高 -> 低）时刻：程序如果逐边沿翻转，就会数到这些
+  var FALLS = [10.0, 11.2, 12.8, 14.4, 28.6, 29.9, 31.3];
+
+  function xOf(t) { return X0 + (t / T_MAX) * (X1 - X0); }
+  function yOf(l) { return l ? Y_HI : Y_LO; }
+
+  function buildPath() {
+    var d = 'M ' + xOf(LEVELS[0][0]).toFixed(2) + ' ' + yOf(LEVELS[0][1]);
+    for (var i = 1; i < LEVELS.length; i++) {
+      d += ' L ' + xOf(LEVELS[i][0]).toFixed(2) + ' ' + yOf(LEVELS[i - 1][1]);
+      d += ' L ' + xOf(LEVELS[i][0]).toFixed(2) + ' ' + yOf(LEVELS[i][1]);
+    }
+    d += ' L ' + xOf(T_MAX).toFixed(2) + ' ' + yOf(LEVELS[LEVELS.length - 1][1]);
+    return d;
+  }
+  pathEl.setAttribute('d', buildPath());
+
+  var debounced = false;
+  var rafId = 0;
+  var counted = 0;
+  var lastEdgeIdx = -1;
+
+  function reset() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    counted = 0;
+    lastEdgeIdx = -1;
+    countEl.textContent = '0';
+    verdictEl.className = 'wg-bounce-sub';
+    verdictEl.textContent = debounced ? '已消抖：等待稳定后再判一次' : '未消抖：每个边沿都翻转一次灯';
+    headEl.setAttribute('opacity', '0');
+    headEl.setAttribute('x1', X0);
+    headEl.setAttribute('x2', X0);
+  }
+
+  function play() {
+    reset();
+    verdictEl.className = 'wg-bounce-sub';
+    verdictEl.textContent = '采样中…';
+    var start = 0;
+
+    function frame(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / DURATION, 1);
+      var t = p * T_MAX;
+      var x = xOf(t);
+      headEl.setAttribute('opacity', '1');
+      headEl.setAttribute('x1', x.toFixed(2));
+      headEl.setAttribute('x2', x.toFixed(2));
+
+      for (var i = 0; i < FALLS.length; i++) {
+        if (i > lastEdgeIdx && FALLS[i] <= t) {
+          if (!debounced) {
+            counted++;
+            lastEdgeIdx = i;
+          } else {
+            if (lastEdgeIdx < 0 || t - FALLS[lastEdgeIdx] > 30) {
+              counted++;
+              lastEdgeIdx = i;
+            }
+          }
+          countEl.textContent = String(counted);
+        }
+      }
+
+      if (p < 1) {
+        rafId = requestAnimationFrame(frame);
+      } else {
+        rafId = 0;
+        headEl.setAttribute('opacity', '0');
+        if (counted === 1) {
+          verdictEl.className = 'wg-bounce-sub good';
+          verdictEl.textContent = '✅ 按 1 次数 1 次，灯只翻转一次';
+        } else {
+          verdictEl.className = 'wg-bounce-sub bad';
+          verdictEl.textContent = '💥 按 1 次被读成 ' + counted + ' 次，灯会连跳';
+        }
+      }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  runBtn.addEventListener('click', play);
+  modeBtn.addEventListener('click', function () {
+    debounced = !debounced;
+    modeBtn.textContent = debounced ? '当前：已消抖' : '当前：未消抖';
+    modeBtn.className = debounced ? 'active' : '';
+    reset();
+    verdictEl.textContent = debounced
+      ? '已消抖：30ms 内的后续边沿全部忽略'
+      : '未消抖：每个边沿都翻转一次灯';
+  });
+
+  reset();
+})();
+</script>

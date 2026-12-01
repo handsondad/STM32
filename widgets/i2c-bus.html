@@ -1,0 +1,203 @@
+<!-- 组件：I2C 总线试验台 · 用于第 7 课 -->
+<div class="wgt wgt-i2c" id="wg-i2c">
+  <div class="wgt-head"><span>⚡ 交互实验：I2C 两根线挂遍模块（PB6=SCL / PB7=SDA）</span><span class="wgt-badge">先拔掉上拉电阻，再扫一遍地址</span></div>
+  <div class="wgt-body">
+    <div class="wg-i2c-ctl">
+      <button type="button" id="wg-i2c-pull" class="good">✔ 4.7kΩ 上拉已接</button>
+      <button type="button" id="wg-i2c-scan">▶ 扫描总线（0x03–0x77）</button>
+      <button type="button" id="wg-i2c-hello">📤 给 0x3C 发 "Hello"</button>
+      <button type="button" id="wg-i2c-speed">速率：100kHz</button>
+    </div>
+
+    <div class="wg-i2c-main">
+      <!-- 总线示意图 -->
+      <div class="wg-i2c-bus">
+        <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="I2C 总线接线示意">
+          <rect x="0" y="0" width="420" height="250" fill="#12161f" rx="8"></rect>
+          <!-- 3.3V 轨 -->
+          <line x1="30" y1="34" x2="390" y2="34" stroke="#e74c3c" stroke-width="3"></line>
+          <text x="30" y="24" fill="#ff8787" font-size="12">3.3V</text>
+          <!-- 上拉电阻（可断开） -->
+          <g id="wg-i2c-r1">
+            <path d="M120 34 l-6 8 l12 8 l-12 8 l12 8 l-6 8" fill="none" stroke="#f1c40f" stroke-width="2.5"></path>
+            <line x1="120" y1="74" x2="120" y2="104" stroke="#f1c40f" stroke-width="2.5"></line>
+            <text x="132" y="60" fill="#f1c40f" font-size="11">4.7kΩ</text>
+          </g>
+          <g id="wg-i2c-r2">
+            <path d="M280 34 l-6 8 l12 8 l-12 8 l12 8 l-6 8" fill="none" stroke="#f1c40f" stroke-width="2.5"></path>
+            <line x1="280" y1="74" x2="280" y2="104" stroke="#f1c40f" stroke-width="2.5"></line>
+            <text x="292" y="60" fill="#f1c40f" font-size="11">4.7kΩ</text>
+          </g>
+          <!-- SCL 线 -->
+          <line x1="30" y1="110" x2="390" y2="110" stroke="#2980b9" stroke-width="3.5" id="wg-i2c-scl-line"></line>
+          <text x="34" y="103" fill="#8ec6f0" font-size="12">SCL（时钟）</text>
+          <!-- SDA 线 -->
+          <line x1="30" y1="170" x2="390" y2="170" stroke="#27ae60" stroke-width="3.5" id="wg-i2c-sda-line"></line>
+          <text x="34" y="163" fill="#9be7c4" font-size="12">SDA（数据）</text>
+          <!-- 主机 -->
+          <rect x="34" y="96" width="70" height="88" rx="6" fill="#12608f" stroke="#0b3d5c" stroke-width="2"></rect>
+          <text x="69" y="134" fill="#fff" font-size="11" text-anchor="middle">Blue Pill</text>
+          <text x="69" y="150" fill="#9fc7e8" font-size="9.5" text-anchor="middle">PB6/PB7</text>
+          <!-- 从机 1：OLED -->
+          <rect x="300" y="88" width="90" height="44" rx="6" fill="#1e2f3d" stroke="#2ecc71" stroke-width="2" id="wg-i2c-dev1"></rect>
+          <text x="345" y="106" fill="#8fd6bd" font-size="11" text-anchor="middle">OLED</text>
+          <text x="345" y="122" fill="#5f7484" font-size="10" text-anchor="middle">0x3C</text>
+          <!-- 从机 2：BMP280 -->
+          <rect x="300" y="148" width="90" height="44" rx="6" fill="#1e2f3d" stroke="#e67e22" stroke-width="2" id="wg-i2c-dev2"></rect>
+          <text x="345" y="166" fill="#f0b27a" font-size="11" text-anchor="middle">BMP280</text>
+          <text x="345" y="182" fill="#5f7484" font-size="10" text-anchor="middle">0x76</text>
+          <!-- 悬空告警 -->
+          <text x="210" y="228" fill="#e74c3c" font-size="12" text-anchor="middle" id="wg-i2c-warn" opacity="0">⚠ 没有上拉：SDA/SCL 悬空，总线随机漂移</text>
+        </svg>
+      </div>
+
+      <!-- 扫描终端 -->
+      <div class="wg-i2c-term">
+        <div class="wg-i2c-termhead">Serial Monitor · 115200</div>
+        <div id="wg-i2c-log"><div class="wg-i2c-idle">点「扫描总线」开始…</div></div>
+      </div>
+    </div>
+
+    <div class="wg-i2c-verdict" id="wg-i2c-verdict">两根线（SCL/SDA）+ 两只上拉电阻 = 整条总线。每个从机烧死一个 7 位地址，主机靠地址点名。</div>
+
+    <p class="wgt-hint">I2C 的精髓是<b>开漏输出 + 外部上拉</b>：芯片只能把线<b>拉低</b>（内部 MOS 管导通接地），想输出高电平全靠 4.7kΩ 电阻把线"拽"回 3.3V。所以<b>没接上拉 = 高电平不存在</b>，SDA/SCL 悬空乱漂——这就是第 6 课埋的雷（STM32 内部上拉太弱，只有几十 kΩ，长线上不可靠）。扫描就是主机在 0x03–0x77 里逐个发地址，谁应答（ACK 拉低 SDA）就报到。Wokwi 已模拟 I2C，可直接跑本组件对应的扫描代码。</p>
+  </div>
+</div>
+<style>
+.wgt-i2c .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-i2c-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-i2c-ctl button { font-size: .85em; padding: .45em .8em; }
+.wg-i2c-main { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+.wg-i2c-bus svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+.wg-i2c-term { background: #14212b; border-radius: 8px; padding: .5em .7em; font-family: Consolas, "Courier New", monospace; font-size: .78em; color: #8fd6bd; display: flex; flex-direction: column; min-height: 250px; }
+.wg-i2c-termhead { color: #9fb6c4; border-bottom: 1px solid #2a3140; padding-bottom: .4em; margin-bottom: .4em; }
+#wg-i2c-log { flex: 1; overflow: hidden; line-height: 1.65; }
+.wg-i2c-idle { color: #5f7484; }
+.wg-i2c-bad { color: #ff7675; }
+.wg-i2c-ok { color: #2ecc71; }
+.wg-i2c-dim { color: #5f7484; }
+#wg-i2c-r1, #wg-i2c-r2 { transition: opacity .2s; }
+#wg-i2c-r1.off, #wg-i2c-r2.off { opacity: .18; }
+#wg-i2c-scl-line, #wg-i2c-sda-line { transition: stroke .2s; }
+.wg-i2c-nopull #wg-i2c-scl-line, .wg-i2c-nopull #wg-i2c-sda-line { stroke: #7f8ea3; stroke-dasharray: 7 6; }
+.wg-i2c-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-i2c-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 640px) { .wg-i2c-main { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-i2c');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var pullBtn = document.getElementById('wg-i2c-pull');
+  var scanBtn = document.getElementById('wg-i2c-scan');
+  var helloBtn = document.getElementById('wg-i2c-hello');
+  var speedBtn = document.getElementById('wg-i2c-speed');
+  var logEl = document.getElementById('wg-i2c-log');
+  var verdictEl = document.getElementById('wg-i2c-verdict');
+  var warnEl = document.getElementById('wg-i2c-warn');
+  var r1 = document.getElementById('wg-i2c-r1');
+  var r2 = document.getElementById('wg-i2c-r2');
+  var dev1 = document.getElementById('wg-i2c-dev1');
+  var dev2 = document.getElementById('wg-i2c-dev2');
+
+  var hasPull = true;
+  var scanning = false;
+  var fast = false;
+
+  var DEVICES = { 0x3C: 'OLED 128x64', 0x76: 'BMP280', 0x68: 'MPU6050' };
+
+  function log(text, cls) {
+    var idle = logEl.querySelector('.wg-i2c-idle');
+    if (idle) idle.remove();
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    logEl.appendChild(d);
+    while (logEl.children.length > 11) logEl.removeChild(logEl.firstChild);
+  }
+
+  function hex(n) { return '0x' + (n < 16 ? '0' : '') + n.toString(16).toUpperCase(); }
+
+  function scan() {
+    if (scanning) return;
+    if (!hasPull) {
+      log('> Wire.scan() ...', 'wg-i2c-dim');
+      log('  SDA 随机漂移，无应答 / 假应答乱跳', 'wg-i2c-bad');
+      log('  found 0 devices（也可能报出根本不存在的地址）', 'wg-i2c-bad');
+      verdictEl.className = 'wg-i2c-verdict bad';
+      verdictEl.textContent = '没接上拉：总线悬空，扫描结果全是幻觉——先焊 4.7kΩ 到 3.3V。';
+      dev1.setAttribute('stroke', '#e74c3c');
+      dev2.setAttribute('stroke', '#e74c3c');
+      return;
+    }
+    scanning = true;
+    scanBtn.textContent = '扫描中…';
+    logEl.innerHTML = '';
+    log('> Wire.scan() ...', 'wg-i2c-dim');
+    dev1.setAttribute('stroke', '#2ecc71');
+    dev2.setAttribute('stroke', '#e67e22');
+    var addr = 0x03;
+    var found = [];
+    var stepMs = fast ? 14 : 34;
+    function tick() {
+      if (addr > 0x77) {
+        log('found ' + found.length + ' device(s): ' + found.map(function (a) { return hex(a) + '(' + DEVICES[a] + ')'; }).join('  '), 'wg-i2c-ok');
+        verdictEl.className = 'wg-i2c-verdict';
+        verdictEl.textContent = '扫描到 ' + found.length + ' 个设备：主机逐个点名，应答（ACK）的地址报到——这就是 I2C 的自发现机制。';
+        scanning = false;
+        scanBtn.textContent = '▶ 扫描总线（0x03–0x77）';
+        return;
+      }
+      if (DEVICES[addr]) {
+        log('  ' + hex(addr) + ' -> ACK   ' + DEVICES[addr], 'wg-i2c-ok');
+        found.push(addr);
+      }
+      addr++;
+      setTimeout(tick, stepMs);
+    }
+    tick();
+  }
+
+  function hello() {
+    if (!hasPull) {
+      log('> beginTransmission(0x3C)', 'wg-i2c-dim');
+      log('  错误：SDA 拉不高，无法产生起始/停止条件', 'wg-i2c-bad');
+      verdictEl.className = 'wg-i2c-verdict bad';
+      verdictEl.textContent = '连起始条件都发不出去：I2C 的"高电平"是上拉电阻给的，不是芯片给的。';
+      return;
+    }
+    log('> beginTransmission(0x3C)', 'wg-i2c-dim');
+    log('  [S] 0x3C+W  ACK  "Hello"  [P]', 'wg-i2c-ok');
+    log('  0x3C 应答：ACK（SDA 被从机拉低一格）', 'wg-i2c-ok');
+    verdictEl.className = 'wg-i2c-verdict';
+    verdictEl.textContent = '写入成功：起始位 → 地址+W → 从机 ACK → 数据 → 停止位，全在两根线上分时完成。';
+  }
+
+  pullBtn.addEventListener('click', function () {
+    hasPull = !hasPull;
+    pullBtn.textContent = hasPull ? '✔ 4.7kΩ 上拉已接' : '✖ 上拉电阻断开！';
+    pullBtn.className = hasPull ? 'good' : 'bad';
+    r1.classList.toggle('off', !hasPull);
+    r2.classList.toggle('off', !hasPull);
+    root.classList.toggle('wg-i2c-nopull', !hasPull);
+    warnEl.setAttribute('opacity', hasPull ? '0' : '1');
+    if (!hasPull) {
+      verdictEl.className = 'wg-i2c-verdict bad';
+      verdictEl.textContent = '上拉拔了：开漏只能拉低、拉不高，两条线悬空——先做这个破坏实验，再做扫描。';
+    } else {
+      verdictEl.className = 'wg-i2c-verdict';
+      verdictEl.textContent = '上拉接回：线空闲时被拽回 3.3V，芯片想输出 1 只需"松手"。';
+    }
+  });
+
+  scanBtn.addEventListener('click', scan);
+  helloBtn.addEventListener('click', hello);
+  speedBtn.addEventListener('click', function () {
+    fast = !fast;
+    speedBtn.textContent = fast ? '速率：400kHz' : '速率：100kHz';
+    speedBtn.className = fast ? 'active' : '';
+  });
+})();
+</script>

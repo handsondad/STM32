@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段五 · 进阶专家 · 第 14 / 15 课</span>
+  <span class="quick-jump">
+    <a href="13-PlatformIO%E5%B7%A5%E7%A8%8B%E5%8C%96.html" title="第 13 课：PlatformIO 工程化——从写草稿到做工程">‹ 上一课</a>
+    <a href="15-AI%E4%B8%93%E9%A2%98%E4%B8%8E%E6%AF%95%E4%B8%9A.html" title="第 15 课：AI 专题——毕业模块（可选）">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 14 课：STM32 HAL 与 CubeMX——揭开盖子看引擎</h1>
+<blockquote>
+<p><strong>阶段五 · 进阶专家</strong> ｜ 难度：★★★★★ ｜ 预计用时：60–75 分钟（本课理论密度最高）</p>
+<p><strong>本课材料</strong>：完成第 13 课的电脑（PlatformIO 已装，它原生支持 <code>stm32cube</code> 框架）、ST-Link（可选，真机验证用）
+<strong>无硬件替代</strong>：本课重点是&quot;看懂两种世界观&quot;——<strong>没有板子也能全程完成</strong>：<code>pio run</code> 出绿色 <code>SUCCESS</code> 即算过关（CubeMX 是离线桌面软件，无硬件也能点完；Wokwi 仿真不支持 HAL 工程，见文末诊断表）</p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson14-hero.svg" alt="第 14 课效果预告：Arduino 与 STM32 HAL 双框架对照"></p>
+<blockquote>
+<p><strong>同一颗 LED、同一个闪灯程序，用两种框架各写一遍</strong>——左边是你写了 13 课的 Arduino，右边是 ST 官方的 HAL。<strong>代码量差 3 倍，但你突然&quot;看见&quot;了 Arduino 帮你藏起来的一切。</strong></p>
+</blockquote>
+<p>第 1 课的原话到期了：</p>
+<pre><code>第 1 课：……工程化工具 PlatformIO 在第 13 课登场，
+        工业级 HAL 框架是第 14 课的主角。先别贪多。
+</code></pre>
+<p><strong>兑现时刻（第二个）。</strong> 这一课不追求&quot;学会 HAL&quot;（那是几十小时的事），而是<strong>掀开盖子看清楚</strong>：Arduino 到底替你做了什么、HAL 的世界观长什么样、<strong>什么项目该留在 Arduino、什么必须上 HAL/CubeMX</strong>——做出正确选型判断，你就具备了架构师的第一块能力。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 理解分层：<strong>STM32 HAL/CMSIS 是地基，Arduino 框架只是跑在上面的一层&quot;翻译&quot;</strong></li>
+<li>✅ 读懂 HAL 代码：<code>GPIO_InitTypeDef</code> 结构体 / <code>HAL_GetTick()</code> / <code>Error_Handler</code></li>
+<li>✅ 看懂 <strong>CubeMX 的三步走</strong>：引脚图 → 时钟树 → 生成 <code>main.c</code>，以及上电启动链的 8 个步骤</li>
+<li>✅ 亲手跑通一个 HAL 版闪灯，与 Arduino 版逐行对照</li>
+<li>✅ <strong>回收 L1 伏笔</strong>：建立&quot;Arduino 快速验证 / HAL 产品量产&quot;的选型准则</li>
+</ol>
+<hr>
+<h2>🔁 开课先接棒：你一直站在别人的肩膀上</h2>
+<p>先揭示一个多数人学完一整套教程都不知道的事实：</p>
+<pre><code>┌─────────────────────────────────────────────┐
+│  你写的代码（digitalWrite / delay / Wire…）   │  ← Arduino 框架层
+├─────────────────────────────────────────────┤
+│  STM32 HAL / CMSIS：GPIO、USART、I2C、RCC   │  ← ST 官方驱动层
+├─────────────────────────────────────────────┤
+│  硬件寄存器（CRL/CRH、ODR、APB2 的物理开关）  │  ← 芯片本身
+└─────────────────────────────────────────────┘
+</code></pre>
+<blockquote>
+<p><strong>Arduino 的 <code>digitalWrite(PA8, HIGH)</code>，在 STM32duino 核心里最终变成 <code>GPIOA-&gt;ODR |= (1 &lt;&lt; 8)</code></strong>——中间那一层就是 HAL（或 HAL 的封装）。你调用的每个 Arduino 函数，都在替你翻译。</p>
+<p><strong>所以&quot;学 Arduino&quot;和&quot;学 HAL&quot;不是二选一</strong>：你已经会用上层，这一课往下挖一层。<strong>这也解释了为什么 Arduino 能这么快</strong>——它把 HAL 几百页的文档藏进十几个函数。</p>
+</blockquote>
+<p><strong>为什么 ST 官方还要搞两层？</strong> Arduino 面向<strong>创客与快速验证</strong>（10 分钟出原型）；HAL 面向<strong>产品量产</strong>（要精确的时钟树、要中断优先级、要 DMA、要低功耗模式、要 10 年维护）。<strong>同一家芯片厂，两种交付物</strong>——你现在要懂它们各自的边界。</p>
+<hr>
+<h2>📡 新知识一：HAL 的代码长什么样</h2>
+<p>同一个闪灯，HAL 版（C 语言，PlatformIO 的 <code>framework = stm32cube</code>）：</p>
+<pre><code class="language-c">#include &quot;stm32f1xx_hal.h&quot;
+
+int main(void) {                         // ← HAL 的&quot;入口&quot;，不是 setup()
+    HAL_Init();                          // ① 先起 SysTick（1ms 心跳）
+    SystemClock_Config();                // ② 时钟树：8MHz ×9 = 72MHz
+    MX_GPIO_Init();                      // ③ 一次性配置引脚（结构体说话）
+
+    while (1) {                          // ④ 没有 loop()，自己写死循环
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_8);
+        HAL_Delay(500);                  // ⑤ 依然是忙等（第 3 课的教训仍在）
+    }
+}
+</code></pre>
+<p><strong>和 Arduino 版逐行对照，五个关键差异</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Arduino</th>
+<th>STM32 HAL</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>setup()/loop()</code> 自动被调用</td>
+<td><strong><code>main()</code> + <code>while(1)</code></strong></td>
+<td><strong>谁掌控流程</strong>：Arduino 接管，HAL 交给你</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>pinMode(PA8, OUTPUT)</code> 一句话</td>
+<td><strong><code>GPIO_InitTypeDef</code> 结构体 + <code>HAL_GPIO_Init()</code></strong></td>
+<td>HAL 把所有选项摆在台面上——<strong>没有隐式默认</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>出错通常忽略/打印</td>
+<td><strong><code>HAL_RCC_OscConfig()</code> 返回 <code>HAL_OK</code> 才继续</strong></td>
+<td>工业级：<strong>每个返回值都要负责</strong>（配错时钟就进 <code>Error_Handler</code> 停机）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>millis()</code> 读起来像魔法</td>
+<td><strong><code>HAL_GetTick()</code> 就是读 <code>uwTick</code> 全局变量</strong></td>
+<td>它由 <code>SysTick_Handler</code> 每 1ms 加一——<strong>你写的中断在给它续命</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>引脚号写 <code>PA8</code></td>
+<td><strong><code>GPIOA, GPIO_PIN_8</code>（端口 + 位掩码）</strong></td>
+<td>分开写，类型安全，也是寄存器结构的直译</td>
+</tr>
+</tbody></table>
+<p><strong>核心气质差异一句话</strong>：<strong>Arduino 帮你做决定（快），HAL 要求你做所有决定（准）</strong>。写 Arduino 是&quot;点菜&quot;，写 HAL 是&quot;进后厨&quot;。</p>
+<blockquote>
+<p>💡 <strong>别被吓到</strong>：<code>GPIO_InitTypeDef</code> 里你常用的字段就 4 个——<code>Pin</code>（哪个脚）、<code>Mode</code>（输入/输出/中断）、<code>Pull</code>（上拉下拉）、<code>Speed</code>（翻转速度）。第 1 课的引脚表、第 2 课的上下拉、第 3 课的速度位，<strong>全部在这一行行结构体里对号入座</strong>。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：CubeMX 三步走与上电启动链</h2>
+<p><strong>CubeMX 是 ST 官方的图形化配置器</strong>（含在 STM32CubeIDE 里，也可单独下载）——它解决的正是 HAL 最劝退的部分：<strong>几万个配置项，凭什么让我背？</strong></p>
+<p><strong>三步走</strong>：</p>
+<ol>
+<li><strong>引脚图</strong>：点开一颗 STM32 芯片的俯视图，把 <code>PC13</code> 点成 <code>GPIO_Output</code>、<code>PB12</code> 点成 <code>GPIO_EXTI12</code>——<strong>引脚复用、冲突检查它当场告诉你</strong>（第 6 课&quot;一根引脚四个功能&quot;的烦恼，它替你记）</li>
+<li><strong>时钟树</strong>：把 8MHz 晶振拖成 <code>HSE → PLL ×9 → SYSCLK 72MHz</code>，再分出 APB1 36MHz / APB2 72MHz——<strong>第 6 课的时钟树在这里变成一张可拖拽的图</strong></li>
+<li><strong>生成代码</strong>：一键产出 <code>main.c</code>、<code>stm32f1xx_it.c</code>（中断）、<code>system_stm32f1xx.c</code>（时钟）——<strong>全是规范的 HAL 代码，可读、可改、可进 Git</strong></li>
+</ol>
+<p><strong>CubeMX 生成的 <code>main()</code>，上电启动链是这 8 步</strong>（本课最值得背的图）：</p>
+<pre><code>① 复位向量 → ② startup_stm32f103xb.S（汇编启动文件）
+→ ③ SystemInit()（把 RCC 复位回安全的 HSI 8MHz，给个确定起点）
+→ ④ main() → ⑤ HAL_Init()（打开 SysTick，每 1ms 中断一次）
+→ ⑥ SystemClock_Config()（HSE 8MHz ×9 = 72MHz——真正拉高主频的是它）
+→ ⑦ MX_GPIO_Init()（点名每个引脚）
+→ ⑧ while (1)
+</code></pre>
+<blockquote>
+<p>🧭 <strong>分工别搞混（易错点）</strong>：<code>SystemInit()</code> 只负责<strong>回到安全的 8MHz</strong>；把主频拉到 72MHz 的是 CubeMX 按你的时钟树生成的 <code>SystemClock_Config()</code>。这也回答了第 6 课的遗留问题——<strong>&quot;上电后到底谁把晶振用起来的&quot;</strong>：是这条链，而不是魔法。</p>
+<p>💡 <strong>看懂这条链，你就看懂了 Arduino 的 <code>setup()</code> 到底替你干了什么</strong>：它替你做了 ⑤⑥⑦（<code>init()</code> 里配时钟与引脚），然后把 ⑧ 交给你。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识三：中断进 HAL——回调里必须去抖</h2>
+<p>第 2 课的按键抖动、第 7 课的 EXTI，到了 HAL 里换了身衣服，但<strong>道理一条没变</strong>：</p>
+<pre><code class="language-c">/* CubeMX 把 PB12 配成 EXTI 下降沿后，你要做的只有两件事： */
+void EXTI15_10_IRQHandler(void)          // 中断入口（PB12 属于 15_10 线组）
+{
+  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_12); // ① 转发给 HAL
+}
+
+void HAL_GPIO_EXTI_Callback(uint16_t Pin) // ② HAL 统一把回调抛给你
+{
+  if (Pin == GPIO_PIN_12) {
+    static uint32_t lastBtnMs = 0;
+    uint32_t now = HAL_GetTick();
+    if (now - lastBtnMs &gt;= 25) {          // ③ 25ms 时间戳去抖——第 2 课原样搬来
+      lastBtnMs = now;
+      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+  }
+}
+</code></pre>
+<p><strong>变化的只是语法，不变的是纪律</strong>：中断里<strong>不能 <code>HAL_Delay()</code></strong>（它是忙等，会卡死整条中断链），<strong>必须用时间戳</strong>（<code>HAL_GetTick()</code> 就是 HAL 版 <code>millis()</code>）。第 2、10 课的全部结论在 HAL 里逐字成立。</p>
+<blockquote>
+<p>📌 <strong>选型准则（本课毕业金句，背下来）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>选择</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>学习、验证想法、创客作品</td>
+<td><strong>Arduino</strong>（你已会）</td>
+<td>最快出原型，生态库多</td>
+</tr>
+<tr>
+<td>3~6 个月的产品、团队协作</td>
+<td><strong>Arduino + PlatformIO</strong>（L13）</td>
+<td>工程化够用</td>
+</tr>
+<tr>
+<td>量产、精确时钟/DMA/低功耗、要维护 5 年+</td>
+<td><strong>STM32 HAL + CubeMX</strong></td>
+<td>ST 官方一手支持、外设全开、可裁剪</td>
+</tr>
+<tr>
+<td>要用 Arduino 又要 HAL 能力</td>
+<td><strong>混合</strong>：PIO 的 arduino 框架里也能直接调 HAL（STM32duino 核心本身就是 HAL 封装）</td>
+<td>官方支持的&quot;逃生舱&quot;</td>
+</tr>
+</tbody></table>
+</blockquote>
+<hr>
+<h2>🛠️ 动手：在第 13 课的工程里跑 HAL 版闪灯</h2>
+<p>第 13 课的工程<strong>加一个环境就能切框架</strong>——这就是 L13 挑战 4 说的&quot;双环境&quot;：</p>
+<pre><code class="language-ini">[env:bluepill_hal]        ; ← 新增：同一工程，第二个世界观
+platform   = ststm32
+board      = bluepill_f103c8
+framework  = stm32cube     ; ← 关键：arduino → stm32cube
+monitor_speed = 115200
+</code></pre>
+<p><strong>然后把 Arduino 那份 <code>src/main.cpp</code> 挪开（或改名 <code>main.cpp.ino.bak</code>），新建 <code>src/main.c</code></strong>，粘入下面这份<strong>完整可直接编译</strong>的 HAL 代码（与第 12 课行为对应：1 秒心跳 + 按键去抖翻转，零占位符）：</p>
+<pre><code class="language-c">/* ============================================================
+ * 第 14 课 · STM32 HAL 版：心跳 LED + 按键中断去抖翻转
+ * 放进 PlatformIO 工程的 src/main.c（framework = stm32cube）
+ * 行为与 Arduino 版一一对应，可直接复制编译
+ * ============================================================ */
+#include &quot;stm32f1xx_hal.h&quot;
+
+/* ---- 常量唯一出处（第 1 课的&quot;常量集中管理&quot;） ---- */
+#define LED_PORT      GPIOC
+#define LED_PIN       GPIO_PIN_13     /* 板载 LED：低电平点亮 */
+#define BTN_PORT      GPIOB
+#define BTN_PIN       GPIO_PIN_12     /* 按键：内部上拉，按下 = 下降沿 */
+#define DEBOUNCE_MS   25U
+#define BLINK_MS      1000U
+
+static void SystemClock_Config(void);
+static void MX_GPIO_Init(void);
+void Error_Handler(void);
+
+static volatile uint32_t lastBtnMs = 0;   /* 去抖时间戳（ms） */
+
+/* SysTick：HAL 的心跳源——millis() 的真身就是它 */
+void SysTick_Handler(void)
+{
+  HAL_IncTick();
+}
+
+/* PB12 属于 EXTI15_10 线组，中断入口在这里 */
+void EXTI15_10_IRQHandler(void)
+{
+  HAL_GPIO_EXTI_IRQHandler(BTN_PIN);
+}
+
+/* HAL 把所有 EXTI 回调统一抛给你——时间戳去抖写在这（回收第 2 课） */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  if (GPIO_Pin == BTN_PIN) {
+    uint32_t now = HAL_GetTick();
+    if (now - lastBtnMs &gt;= DEBOUNCE_MS) {   /* 25ms 内的重复边沿丢掉 */
+      lastBtnMs = now;
+      HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+    }
+  }
+}
+
+int main(void)
+{
+  HAL_Init();                 /* ① SysTick 1kHz，uwTick 从 0 起 */
+  SystemClock_Config();       /* ② HSE 8MHz ×9 = 72MHz */
+  MX_GPIO_Init();             /* ③ 点名 PC13 / PB12 */
+
+  uint32_t lastBlink = HAL_GetTick();
+
+  while (1) {                 /* ④ 没有 loop()，这就是 loop */
+    if (HAL_GetTick() - lastBlink &gt;= BLINK_MS) {   /* 非阻塞心跳（回收 L3） */
+      lastBlink = HAL_GetTick();
+      HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
+    }
+  }
+}
+
+/* ---- 时钟树：8MHz 晶振 ×9 = 72MHz（CubeMX 生成的也是这一段） ---- */
+static void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef osc = {0};
+  RCC_ClkInitTypeDef clk = {0};
+
+  osc.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  osc.HSEState       = RCC_HSE_ON;
+  osc.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
+  osc.PLLState       = RCC_PLL_ON;
+  osc.PLLSource      = RCC_PLLSOURCE_HSE;
+  osc.PLLMUL         = RCC_PLL_MUL9;
+  if (HAL_RCC_OscConfig(&amp;osc) != HAL_OK) Error_Handler();
+
+  clk.ClockType      = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK |
+                       RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  clk.SYSCLKSource   = RCC_SYSCLKSOURCE_PLLCLK;
+  clk.AHBCLKDivider  = RCC_SYSCLK_DIV1;
+  clk.APB1CLKDivider = RCC_HCLK_DIV2;      /* APB1 最高 36MHz（第 6 课铁律） */
+  clk.APB2CLKDivider = RCC_HCLK_DIV1;
+  if (HAL_RCC_ClockConfig(&amp;clk, FLASH_LATENCY_2) != HAL_OK) Error_Handler();
+}
+
+/* ---- 引脚初始化：CubeMX 的 MX_GPIO_Init 生成的就是这种代码 ---- */
+static void MX_GPIO_Init(void)
+{
+  GPIO_InitTypeDef g = {0};
+
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+
+  /* PC13 板载 LED：先写高电平（熄灭），再切推挽输出 */
+  HAL_GPIO_WritePin(LED_PORT, LED_PIN, GPIO_PIN_SET);
+  g.Pin  = LED_PIN;
+  g.Mode = GPIO_MODE_OUTPUT_PP;
+  g.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(LED_PORT, &amp;g);
+
+  /* PB12 按键：内部上拉 + 下降沿中断（第 2 课的 EXTI） */
+  g.Pin  = BTN_PIN;
+  g.Mode = GPIO_MODE_IT_FALLING;
+  g.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(BTN_PORT, &amp;g);
+
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+}
+
+/* 配置失败就停机：工业级的&quot;不带病运行&quot; */
+void Error_Handler(void)
+{
+  __disable_irq();
+  while (1) { }
+}
+</code></pre>
+<p><strong>构建</strong>：</p>
+<pre><code class="language-bash">pio run -e bluepill_hal          # 编译 HAL 环境（首次会下载 STM32Cube 源码包）
+pio run -e bluepill_hal -t upload   # 有 ST-Link 就烧录看效果
+</code></pre>
+<p><strong>灯按 1 秒闪、按下按键立刻翻转且不抖——你已经用两种框架驱动过同一颗芯片了。</strong> 注意两个工程的差异：<code>main.c</code>（C 语言）对 <code>main.cpp</code>（C++），<code>while(1)</code> 对 <code>loop()</code>，结构体对一句话——<strong>语法全变了，硬件全没变</strong>。</p>
+<blockquote>
+<p>💡 <strong>对照实验（本课的仪式感）</strong>：把 <code>framework</code> 切回 <code>arduino</code> 却留着 <code>main.c</code> 的 HAL 代码，编译会报一堆错——<strong>两种世界观语法不兼容，但寄存器是同一批</strong>。理解这一点，你就能看懂招聘要求里&quot;熟悉 Arduino/STM32 HAL 任意其一&quot;的真正含义：<strong>框架是工具，底层能力是通用的</strong>。</p>
+</blockquote>
+<p><!-- 组件：Arduino vs STM32 HAL 对照 · 用于第 14 课 -->
+<div class="wgt wgt-hal" id="wg-hal">
+  <div class="wgt-head"><span>⚡ 交互实验：Arduino ↔ HAL 翻译机——同一颗灯，两套世界观</span><span class="wgt-badge">点左侧任意一行看它到底干了什么</span></div>
+  <div class="wgt-body">
+    <div class="wg-hal-ctl">
+      <button type="button" id="wg-hal-run" class="active">▶ 上电跑一遍</button>
+      <button type="button" id="wg-hal-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-hal-grid">
+      <div class="wg-hal-list">
+        <div class="wg-hal-cap">点一行，看翻译</div>
+        <ul id="wg-hal-items"></ul>
+      </div>
+      <div class="wg-hal-code">
+        <div class="wg-hal-pair">
+          <div class="wg-hal-box arduino">
+            <div class="wg-hal-name">Arduino（草稿本）</div>
+            <pre id="wg-hal-ar">点左侧任意一行…</pre>
+          </div>
+          <div class="wg-hal-box hal">
+            <div class="wg-hal-name">STM32 HAL（原厂 API）</div>
+            <pre id="wg-hal-hal">点左侧任意一行…</pre>
+          </div>
+        </div>
+        <div class="wg-hal-reg" id="wg-hal-reg">底牌：寄存器视角会显示在这里</div>
+      </div>
+    </div>
+
+    <div class="wg-hal-boot">
+      <div class="wg-hal-cap">上电启动链（CubeMX 生成的就是这一串）</div>
+      <div class="wg-hal-timeline" id="wg-hal-tl"></div>
+    </div>
+
+    <div class="wg-hal-verdict" id="wg-hal-verdict">Arduino 是"翻译"，HAL 是"原厂 API"，寄存器才是"硬件本身"——三层是叠在一起的，学哪一层都不白学。</div>
+
+    <p class="wgt-hint">五组对照里藏着本课的全部结论：<b>Arduino 帮你做决定（快），HAL 要求你做所有决定（准）</b>。<code>digitalWrite</code> 一句变成 <code>HAL_GPIO_WritePin</code> 再变成 <code>GPIOA-&gt;ODR</code> 的一位；<code>pinMode</code> 背后在 F1 上是 <b>CRL/CRH 寄存器每脚 4 位</b>的模式与速度位；<code>millis()</code> 的真身是 <b>SysTick 每 1 毫秒中断一次给 <code>uwTick</code> 加一</b>（<code>HAL_Init()</code> 里配的）；<code>HAL_Delay</code> 依然是<b>忙等</b>，不是魔法——所以第 3 课的"非阻塞"纪律在 HAL 里照样成立。中断那组是第 2 课的回收：<b>EXTI 回调里必须做 25ms 时间戳去抖</b>，否则抖动会原样打到 LED 上。<b>CubeMX 的价值</b>：把启动链、时钟树（8MHz 晶振 ×9 → 72MHz）、引脚复用这些"查手册才能填"的配置用图形界面填好，替你生成 <code>main.c</code> / <code>stm32f1xx_it.c</code> / <code>system_stm32f1xx.c</code>。</p>
+  </div>
+</div>
+<style>
+.wgt-hal .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-hal-ctl { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-hal-grid { display: grid; grid-template-columns: 250px 1fr; gap: 12px; }
+.wg-hal-cap { font-size: .74em; color: var(--muted); margin-bottom: .35em; }
+.wg-hal-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wg-hal-list li { font-size: .8em; padding: .45em .6em; border: 1px solid var(--border); border-radius: 8px; background: #f7f8fa; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.wg-hal-list li:hover { border-color: #bcd3e8; }
+.wg-hal-list li.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.wg-hal-list li b { color: inherit; }
+.wg-hal-list li code { font-size: .92em; color: var(--muted); }
+.wg-hal-list li.on code { color: var(--accent); }
+.wg-hal-code { display: flex; flex-direction: column; gap: 8px; }
+.wg-hal-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wg-hal-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.wg-hal-box.arduino { background: #f6f1e7; border-color: #e3d7c2; }
+.wg-hal-box.hal { background: #eef4fb; border-color: #bcd3e8; }
+.wg-hal-name { font-size: .72em; font-weight: 700; padding: .35em .6em; color: #4a5568; }
+.wg-hal-box.arduino .wg-hal-name { background: #efe3cf; }
+.wg-hal-box.hal .wg-hal-name { background: #dceaf8; color: var(--accent); }
+.wg-hal-box pre { margin: 0; padding: .5em .6em; font-family: Consolas, "Courier New", monospace; font-size: .74em; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #2d3748; min-height: 84px; }
+.wg-hal-reg { background: #14212b; color: #ffe9a8; font-family: Consolas, monospace; font-size: .75em; line-height: 1.55; padding: .5em .65em; border-radius: 8px; min-height: 3.2em; }
+.wg-hal-boot { margin-top: 12px; }
+.wg-hal-timeline { display: flex; flex-wrap: wrap; gap: 6px; }
+.wg-hal-timeline span { font-family: Consolas, monospace; font-size: .72em; padding: .35em .55em; border-radius: 6px; background: #f0f2f5; border: 1px solid var(--border); color: #718096; transition: background .2s, color .2s, border-color .2s; }
+.wg-hal-timeline span.on { background: #eef4fb; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.wg-hal-timeline span.done { background: #e8f4ee; border-color: #bfe3d2; color: #0b6e4f; }
+.wg-hal-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .87em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-hal-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-hal-grid, .wg-hal-pair { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-hal');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-hal-run');
+  var resetBtn = document.getElementById('wg-hal-reset');
+  var itemsEl = document.getElementById('wg-hal-items');
+  var arEl = document.getElementById('wg-hal-ar');
+  var halEl = document.getElementById('wg-hal-hal');
+  var regEl = document.getElementById('wg-hal-reg');
+  var tlEl = document.getElementById('wg-hal-tl');
+  var verdict = document.getElementById('wg-hal-verdict');
+
+  var ROWS = [
+    {
+      label: '点灯',
+      ar: 'digitalWrite(PA8, HIGH);',
+      hal: 'HAL_GPIO_WritePin(GPIOA,\n                  GPIO_PIN_8,\n                  GPIO_PIN_SET);',
+      reg: '底牌：GPIOA->ODR |= (1 << 8);  —— 改的是端口数据输出寄存器的第 8 位'
+    },
+    {
+      label: '配置引脚',
+      ar: 'pinMode(PA8, OUTPUT);',
+      hal: 'GPIO_InitTypeDef g = {0};\ng.Pin   = GPIO_PIN_8;\ng.Mode  = GPIO_MODE_OUTPUT_PP;\ng.Pull  = GPIO_NOPULL;\ng.Speed = GPIO_SPEED_FREQ_LOW;\nHAL_GPIO_Init(GPIOA, &g);',
+      reg: '底牌：F1 的模式/速度写在 GPIOA->CRL（低 8 脚）/ CRH（高 8 脚），每个脚占 4 位——不是一个开关，是 4 个比特'
+    },
+    {
+      label: '计时',
+      ar: 'unsigned long t = millis();',
+      hal: 'uint32_t t = HAL_GetTick();',
+      reg: '底牌：HAL_Init() 打开 SysTick，每 1ms 中断一次给 uwTick 加 1——millis() 只是读这个全局变量'
+    },
+    {
+      label: '延时',
+      ar: 'delay(500);',
+      hal: 'HAL_Delay(500);',
+      reg: '底牌：while (HAL_GetTick() - start < 500) {} —— 依然是忙等，不是魔法；第 3 课的非阻塞纪律照样适用'
+    },
+    {
+      label: '中断',
+      ar: 'attachInterrupt(PB12, cb, FALLING);',
+      hal: 'g.Pin  = GPIO_PIN_12;\ng.Mode = GPIO_MODE_IT_FALLING;\ng.Pull = GPIO_PULLUP;\nHAL_GPIO_Init(GPIOB, &g);\nHAL_NVIC_EnableIRQ(EXTI15_10_IRQn);\n/* 你实现回调 */\nvoid HAL_GPIO_EXTI_Callback(uint16_t pin) {\n  if (pin == GPIO_PIN_12) { /* 25ms 去抖后翻转 */ }\n}',
+      reg: '底牌：EXTI15_10_IRQHandler → HAL_EXTI → 你的回调——第 2 课的按键抖动会原样打进来，回调里必须做时间戳去抖'
+    }
+  ];
+
+  var BOOT = [
+    '复位向量',
+    'startup_stm32f103xb.S',
+    'SystemInit()（复位到 HSI 8MHz）',
+    'main()',
+    'HAL_Init()（SysTick 1kHz）',
+    'SystemClock_Config()（8MHz×9=72MHz）',
+    'MX_GPIO_Init()',
+    'while (1)'
+  ];
+
+  var timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearAll() { timers.forEach(function (t) { clearTimeout(t); }); timers = []; }
+
+  function renderList() {
+    itemsEl.innerHTML = ROWS.map(function (r, i) {
+      return '<li data-i="' + i + '"><b>' + (i + 1) + '. ' + r.label + '</b><br><code>' + r.ar.split('\n')[0] + '</code></li>';
+    }).join('');
+  }
+
+  function renderTl() {
+    tlEl.innerHTML = BOOT.map(function (b) { return '<span>' + b + '</span>'; }).join('');
+  }
+
+  function select(i) {
+    var lis = itemsEl.children;
+    for (var k = 0; k < lis.length; k++) lis[k].className = k === i ? 'on' : '';
+    arEl.textContent = ROWS[i].ar;
+    halEl.textContent = ROWS[i].hal;
+    regEl.textContent = ROWS[i].reg;
+    verdict.className = 'wg-hal-verdict';
+    verdict.innerHTML = '<b>' + ROWS[i].label + '</b>：Arduino 一行，HAL 一段，寄存器一个位——<b>三层叠在一起，你一路学上来是在往上爬，这一课往下挖</b>。';
+  }
+
+  function reset() {
+    clearAll();
+    renderList();
+    renderTl();
+    arEl.textContent = '点左侧任意一行…';
+    halEl.textContent = '点左侧任意一行…';
+    regEl.textContent = '底牌：寄存器视角会显示在这里';
+    verdict.className = 'wg-hal-verdict';
+    verdict.textContent = 'Arduino 是"翻译"，HAL 是"原厂 API"，寄存器才是"硬件本身"——三层是叠在一起的，学哪一层都不白学。';
+  }
+
+  function boot() {
+    reset();
+    var spans = tlEl.children;
+    var t = 200;
+    BOOT.forEach(function (_, i) {
+      t += 380;
+      later(function () {
+        if (i > 0) spans[i - 1].className = 'done';
+        spans[i].className = 'on';
+      }, t);
+    });
+    t += 500;
+    later(function () {
+      spans[BOOT.length - 1].className = 'done';
+      verdict.className = 'wg-hal-verdict';
+      verdict.innerHTML = '启动链跑完：<b>从复位到 while(1)，CubeMX 生成的就是这 8 步</b>——注意分工：<code>SystemInit()</code> 只负责把时钟<b>复位回安全的 HSI 8MHz</b>，真正把主频拉到 72MHz 的是 CubeMX 生成的 <code>SystemClock_Config()</code>（8MHz×9），引脚则在 <code>MX_GPIO_Init()</code> 里被点名。<b>看懂这条链，你就看懂了 Arduino 的 setup() 到底替你干了什么。</b>';
+    }, t);
+  }
+
+  itemsEl.addEventListener('click', function (e) {
+    var li = e.target.closest ? e.target.closest('li') : null;
+    if (li && li.dataset.i !== undefined) select(parseInt(li.dataset.i, 10));
+  });
+  runBtn.addEventListener('click', function () {
+    boot();
+    later(function () { select(0); }, 3600);
+  });
+  resetBtn.addEventListener('click', reset);
+
+  renderList();
+  renderTl();
+})();
+</script>
+</p>
+<p>上图是两种框架&quot;闪灯&quot;的逐行对照与三层结构——<strong>点左侧任意一行看翻译</strong>（<code>digitalWrite</code> → <code>HAL_GPIO_WritePin</code> → <code>GPIOA-&gt;ODR</code> 的一位），点「上电跑一遍」看 8 步启动链依次点亮。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 能画出三层结构：Arduino 框架 → STM32 HAL/CMSIS → 寄存器，并说出 Arduino 的每个函数最终落到哪个寄存器</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 能读懂 HAL 闪灯代码的五处关键差异（<code>main</code> 入口 / 结构体配置 / 返回值检查 / <code>HAL_GetTick</code> 真身 / 端口+位掩码）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 在第 13 课工程新增 <code>[env:bluepill_hal]</code>，<code>pio run -e bluepill_hal</code> 出绿色 <code>SUCCESS</code>（无板只做到编译也算过）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 完整 <code>main.c</code> 行为与 Arduino 版一致：1 秒心跳 + 按键 25ms 时间戳去抖翻转，能指出 <code>SysTick_Handler</code> / <code>EXTI15_10_IRQHandler</code> / <code>HAL_GPIO_EXTI_Callback</code> 各自的职责</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> 能按顺序背出上电启动链 8 步，并解释 <code>SystemInit</code> 与 <code>SystemClock_Config</code> 的分工（谁回 8MHz、谁拉 72MHz）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> 背下<strong>选型准则表</strong>：什么项目留 Arduino、什么上 HAL/CubeMX</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 回收 L1 伏笔确认：第 1 课&quot;PlatformIO 第 13 课登场、HAL 第 14 课是主角&quot;——两句承诺均已兑现 ✅；能向外行解释一句话：<strong>&quot;Arduino 是 HAL 上的一层翻译，学 HAL 是往下挖一层，不是推倒重来&quot;</strong></li>
+</ul>
+<p><strong>全部打勾 → 你打通了从创客到工程师的最后一层认知。最后一课，看看 AI 如何改变嵌入式的开发方式。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>CubeMX 实操（必做）</strong>：装 STM32CubeIDE（内含 CubeMX），新建 <code>STM32F103C8</code> 工程，点出 <code>PC13</code> 输出 + <code>PB12</code> EXTI 下降沿、把时钟树拖到 72MHz、生成代码——<strong>逐行对比它生成的 <code>main.c</code> 和本课这份</strong>（结构应当一模一样，注释风格可能不同）。<strong>差异不超过 30% 就算你真看懂了。</strong></li>
+<li><strong>双环境对照（必做）</strong>：同一工程里 <code>[env:bluepill]</code>（arduino）与 <code>[env:bluepill_hal]</code>（stm32cube）交替构建——体会&quot;<strong>一份硬件，两套世界观</strong>&quot;，记录两边各自的报错类型。</li>
+<li><strong>回调里直接摸寄存器（进阶）</strong>：把 <code>HAL_GPIO_EXTI_Callback()</code> 里的 <code>HAL_GPIO_TogglePin(LED_PORT, LED_PIN)</code> 换成 <code>LED_PORT-&gt;ODR ^= LED_PIN;</code>，编译烧录——<strong>确认行为一致</strong>，亲身体会&quot;HAL 只是寄存器的可读包装&quot;。</li>
+<li><strong>中断里不许延时</strong>（排错演练）：故意在 <code>HAL_GPIO_EXTI_Callback()</code> 里加一句 <code>HAL_Delay(1000)</code>，观察按键失灵与全局卡死——<strong>用事故记住 &quot;中断里只有时间戳&quot; 这条纪律</strong>。</li>
+<li><strong>选型答辩（重点）</strong>：给这三个项目写选型判断并说明理由：①周末自动浇花玩具 ②卖 5000 台的温控器 ③公司产品原型 demo——<strong>用新知识三的准则表作答</strong>，这就是架构师的日常。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&#39;stm32f1xx_hal.h&#39; file not found</code></td>
+<td>当前环境不是 <code>stm32cube</code> 框架</td>
+<td>确认 <code>framework = stm32cube</code>，用 <code>pio run -e bluepill_hal</code> 指定环境</td>
+</tr>
+<tr>
+<td><code>undefined reference to HAL_Init</code> / 一堆 <code>HAL_</code> 符号缺失</td>
+<td>同上：arduino 环境编译了 HAL 代码</td>
+<td>切到 <code>bluepill_hal</code> 环境；或把 HAL 代码放 <code>main.c</code>、Arduino 代码放 <code>main.cpp</code> 分环境构建</td>
+</tr>
+<tr>
+<td><code>Error_Handler</code> 重复定义</td>
+<td>自己写了一份，CubeMX 生成的工程里也有一份</td>
+<td>二选一；本课工程用本课这份即可</td>
+</tr>
+<tr>
+<td>灯的行为反了（亮当灭、灭当亮）</td>
+<td><strong>PC13 低电平点亮</strong>（第 1 课铁律）</td>
+<td>极性反了恰好证明你配的是推挽输出；要正常极性就反转 <code>GPIO_PIN_SET/RESET</code></td>
+</tr>
+<tr>
+<td>按一下灯狂闪</td>
+<td>回调里没做时间戳去抖</td>
+<td>照抄 <code>HAL_GPIO_EXTI_Callback</code> 的 25ms 判断</td>
+</tr>
+<tr>
+<td><code>HAL_Delay()</code> 卡死不动</td>
+<td>在中断里调用，或 <code>HAL_Init()</code> 还没执行</td>
+<td><code>HAL_Init()</code> 必须最先调；<strong>中断里永远用 <code>HAL_GetTick()</code> 时间戳</strong></td>
+</tr>
+<tr>
+<td>编译过但灯不闪</td>
+<td>PC13 弱驱动（≤3mA）接了大负载，或时钟没配成</td>
+<td>板载 LED 只能带自身；外接负载走 PA8 + 220Ω（第 3 课）</td>
+</tr>
+<tr>
+<td>时钟配好但串口乱码</td>
+<td>波特率按 72MHz 算，实际时钟没到</td>
+<td>确认 <code>HAL_RCC_OscConfig()</code> 返回 <code>HAL_OK</code>（HSE 晶振 8MHz 起振正常）</td>
+</tr>
+<tr>
+<td>首次构建下载 STM32Cube 源码包</td>
+<td><code>stm32cube</code> 框架包首次下载（正常）</td>
+<td>等待；之后离线可构建</td>
+</tr>
+<tr>
+<td>CubeMX 生成的代码和本课不同</td>
+<td>CubeMX / HAL 版本差异</td>
+<td>以结构为准：入口、时钟、引脚三段的写法基本一致</td>
+</tr>
+<tr>
+<td>Wokwi 里想跑 HAL 工程</td>
+<td><strong>Wokwi 的 STM32 仿真按 Arduino 写法编译，不支持 <code>stm32cube</code> 框架</strong></td>
+<td><strong>仿真中无法验证</strong>——真机替代：ST-Link 烧录；或只以 <code>pio run</code> 出 <code>SUCCESS</code> 为验收</td>
+</tr>
+<tr>
+<td>想读 PC13 的电平读不准</td>
+<td>F1 的 PC13–15 弱驱动且读回受限（第 1 课讲过）</td>
+<td>用变量维护状态，别读引脚本身</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>两层地基都看过了——最后一课，把目光投向正在改变一切的变量：<strong>AI</strong>。<strong>第 15 课（毕业模块）：AI 专题</strong>——从&quot;用 AI 写代码&quot;（本教程你已经在用的对话式开发），到&quot;让 AI 跑在板子上&quot;（边缘 AI / TinyML：语音唤醒、手势识别、异常检测的概念与路线图）。你会得到一份<strong>毕业后的进阶地图</strong>：学什么、做什么项目、往哪个方向深入——<strong>14 课点的灯，最后一课把火交到你手里</strong>。</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="13-PlatformIO%E5%B7%A5%E7%A8%8B%E5%8C%96.html"><span class="dir">← 上一课</span><span class="ttl">第 13 课：PlatformIO 工程化——从写草稿到做工程</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="15-AI%E4%B8%93%E9%A2%98%E4%B8%8E%E6%AF%95%E4%B8%9A.html"><span class="dir">下一课 →</span><span class="ttl">第 15 课：AI 专题——毕业模块（可选）</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "14";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

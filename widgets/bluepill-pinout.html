@@ -1,0 +1,286 @@
+<!-- 组件：Blue Pill 40 针交互引脚图 · 用于第 1 课 -->
+<div class="wgt wgt-bpp" id="wg-bpp">
+  <div class="wgt-head"><span>🎛️ 交互引脚图：STM32F103C8T6 Blue Pill（40 针）</span><span class="wgt-badge">点任意引脚弹出说明卡</span></div>
+  <div class="wgt-body">
+    <div class="wg-bpp-status">
+      <div class="wg-bpp-status-top">
+        <span class="wg-bpp-sel-lab">当前选中引脚</span>
+        <b class="wg-bpp-sel-name" id="wg-bpp-selname">PC13</b>
+        <span class="wg-bpp-sel-tag" id="wg-bpp-seltag">🟠 弱驱动特殊脚</span>
+      </div>
+      <div class="wg-bpp-sel-desc" id="wg-bpp-seldesc"></div>
+    </div>
+    <div class="wg-bpp-legend">
+      <span><i style="background:#3fa67a"></i>🟢 普通 IO（可自由用）</span>
+      <span><i style="background:#2f7fd6"></i>🔵 定时器 PWM（<code>analogWrite</code> 才有波形）</span>
+      <span><i style="background:#e07b1f"></i>🟠 ADC 模拟输入（12 位 · 模拟模式不耐 5V）</span>
+      <span><i style="background:#e07b1f"></i>🟠 弱驱动特殊脚（PC13–PC15）</span>
+      <span><i style="background:#d19a00"></i>🟡 USART1 兼 ISP 烧录口（PA9/PA10）</span>
+      <span><i style="background:#d64541"></i>🔴 占用 / 禁用（SWD · JTAG · BOOT1 · USB）</span>
+      <span><i style="background:#8a8f98"></i>⚪ 电源 / 复位（非 GPIO）</span>
+    </div>
+    <svg viewBox="0 0 640 760" style="width:100%;max-width:640px;height:auto;display:block;margin:8px auto 0" id="wg-bpp-svg">
+      <!-- 板子本体 -->
+      <rect x="100" y="54" width="440" height="700" rx="14" fill="#1b4a3a" stroke="#0f2e24" stroke-width="3"/>
+      <!-- micro-USB -->
+      <text x="320" y="20" text-anchor="middle" fill="#6b6b6b" font-size="11">micro-USB：5V · D− = PA11 · D+ = PA12</text>
+      <rect x="262" y="26" width="116" height="52" rx="6" fill="#b8bcc2" stroke="#8a9099" stroke-width="2"/>
+      <text x="320" y="57" text-anchor="middle" fill="#4a5057" font-size="11" font-weight="bold">micro-USB</text>
+      <!-- 跳帽与按键 -->
+      <g id="wg-bpp-jumpers"></g>
+      <!-- 芯片 -->
+      <rect x="230" y="252" width="180" height="132" rx="8" fill="#2b2f36" stroke="#111417" stroke-width="2"/>
+      <text x="320" y="304" text-anchor="middle" fill="#e8eaed" font-size="14" font-weight="bold">STM32F103C8T6</text>
+      <text x="320" y="326" text-anchor="middle" fill="#9aa0a6" font-size="11">Cortex-M3 · 72MHz</text>
+      <text x="320" y="346" text-anchor="middle" fill="#9aa0a6" font-size="11">LQFP48 · 64KB Flash</text>
+      <!-- 晶振 -->
+      <rect x="210" y="420" width="86" height="34" rx="5" fill="#c9ccd1" stroke="#8a9099"/>
+      <text x="253" y="441" text-anchor="middle" fill="#4a5057" font-size="11" font-weight="bold">8MHz</text>
+      <rect x="336" y="420" width="98" height="34" rx="5" fill="#c9ccd1" stroke="#8a9099"/>
+      <text x="385" y="437" text-anchor="middle" fill="#4a5057" font-size="10" font-weight="bold">32.768kHz</text>
+      <text x="385" y="449" text-anchor="middle" fill="#4a5057" font-size="9">LSE</text>
+      <text x="253" y="468" text-anchor="middle" fill="#8fbfae" font-size="9.5">HSE 主时钟</text>
+      <!-- 排针说明 -->
+      <text x="148" y="80" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">左排（自上而下）</text>
+      <text x="492" y="80" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">右排（自上而下）</text>
+      <!-- SWD 4 针排针 -->
+      <text x="320" y="694" text-anchor="middle" fill="#8fbfae" font-size="11" font-weight="bold">SWD 4 针排针（ST-LINK 烧录口）</text>
+      <g id="wg-bpp-swd"></g>
+      <!-- 引脚由 JS 动态生成 -->
+      <g id="wg-bpp-pins"></g>
+    </svg>
+    <p class="wgt-hint" style="text-align:center">
+      板子 <b>23 × 53mm</b>，两排针距 <b>2.54mm</b>（正好插进标准面包板）。
+      记法：左排 <b>PB12 → PB9 一路到尾 + 电源</b>，右排 <b>PC13 → PB11 + 电源</b>；右排 PA0–PA7、PB0/PB1 是 ADC 区，左排 PA8 是本课主角 PWM 脚。
+      <b>红色脚别急着用</b>：PA15/PB3/PB4 出厂是 JTAG——这正是第 1 课埋、第 6 课回收的伏笔；PA13/PA14 在独立的 SWD 排针上，占了就失去烧录调试能力。
+    </p>
+  </div>
+</div>
+<style>
+.wg-bpp-status { background: var(--accent-soft); border: 1px solid var(--border); border-radius: 10px; padding: .65em .85em; }
+.wg-bpp-status-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wg-bpp-sel-lab { font-size: .78em; color: var(--muted); letter-spacing: .04em; }
+.wg-bpp-sel-name { font-size: 1.15em; color: var(--fg); font-family: Consolas, "Courier New", monospace; }
+.wg-bpp-sel-tag { font-size: .8em; padding: .15em .6em; border-radius: 999px; color: #fff; background: #e07b1f; font-weight: 700; }
+.wg-bpp-sel-desc { font-size: .86em; line-height: 1.6; color: var(--fg); margin-top: .4em; }
+.wg-bpp-legend { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: .78em; color: var(--muted); margin-top: 10px; }
+.wg-bpp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.wg-bpp-legend code { font-size: .95em; }
+.wg-bpp-pin { cursor: pointer; }
+.wg-bpp-pin .wg-bpp-pad { transition: stroke .12s; }
+.wg-bpp-pin:hover .wg-bpp-pad { stroke: #ffb84d; stroke-width: 3; }
+.wgt-bpp .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+</style>
+<script>
+(function () {
+  const root = document.getElementById('wg-bpp');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const CAT = {
+    io:   { c: '#3fa67a', e: '🟢', n: '普通 IO' },
+    pwm:  { c: '#2f7fd6', e: '🔵', n: '定时器 PWM' },
+    adc:  { c: '#e07b1f', e: '🟠', n: 'ADC 模拟输入' },
+    weak: { c: '#e07b1f', e: '🟠', n: '弱驱动特殊脚' },
+    isp:  { c: '#d19a00', e: '🟡', n: 'USART1 烧录口' },
+    ban:  { c: '#d64541', e: '🔴', n: '占用 / 禁用' },
+    pwr:  { c: '#8a8f98', e: '⚪', n: '电源 / 复位' }
+  };
+
+  // 左排（micro-USB 在上，正面朝上，自上而下 20 针）
+  const LEFT = [
+    { n: 'PB12', t: 'io',   d: '普通 IO，<b>安全，适合按键/传感器</b>——本教程第 2 课的按键就接这里（<code>INPUT_PULLUP</code>，按下读 LOW）。复用：SPI2_NSS。' },
+    { n: 'PB13', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_SCK、TIM1_CH1N。' },
+    { n: 'PB14', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_MISO、TIM1_CH2N。' },
+    { n: 'PB15', t: 'io',   d: '普通 IO，可自由用。复用：SPI2_MOSI、TIM1_CH3N。' },
+    { n: 'PA8',  t: 'pwm',  d: '<b>TIM1_CH1，本教程主线 PWM 脚</b>：外接 LED 串 220Ω 就接它。<b><code>analogWrite()</code> 只在有定时器通道的引脚上产生波形</b>，换到 PB5/PB12 这类脚就什么都没有（第 6 课揭晓完整清单）。' },
+    { n: 'PA9',  t: 'isp',  d: '<b>USART1 TX，同时是串口 ISP 烧录口</b>（BOOT0=1 时下载程序走这里）。它和串口监视器共用，接外设会干扰烧录与日志。复用：TIM1_CH2。' },
+    { n: 'PA10', t: 'isp',  d: '<b>USART1 RX，同为串口 ISP 烧录口</b>。复用：TIM1_CH3。想接 5V 串口模块时，USART1 是最省事的选择（多数脚数字输入耐 5V）。' },
+    { n: 'PA11', t: 'ban',  d: '<b>USB D−</b>（接板载 micro-USB）。用 USB 时不能当 GPIO。复用：TIM1_CH4。USB 真相：F103 有 USB 外设，但 ROM bootloader 只支持串口下载、不支持 USB DFU，<b>插 USB 只有供电，不会凭空出现虚拟串口</b>。' },
+    { n: 'PA12', t: 'ban',  d: '<b>USB D+</b>（板上还挂 1.5kΩ 上拉）。用 USB 时不能当 GPIO；克隆板常把这颗上拉装成 10kΩ，导致电脑认不出 USB 设备。' },
+    { n: 'PA15', t: 'ban',  d: '<b>默认 JTAG（JTDI）</b>，复位后调试口占着它，<b>未释放前不是普通 IO</b>——第 1 课埋、第 6 课回收的伏笔。释放后可作 SPI1_NSS 等复用。' },
+    { n: 'PB3',  t: 'ban',  d: '<b>默认 JTAG（JTDO）</b>，未释放前不是普通 IO。释放后可作 SPI1_SCK / TIM2_CH2 重映射。' },
+    { n: 'PB4',  t: 'ban',  d: '<b>默认 JTAG（NJTRST）</b>，未释放前不是普通 IO。释放后可作 SPI1_MISO / TIM3_CH1 重映射。' },
+    { n: 'PB5',  t: 'io',   d: '普通 IO，可自由用。注意：它是 Port B 里少数<b>不耐受 5V</b> 的数字脚，别直接接 5V 信号。' },
+    { n: 'PB6',  t: 'pwm',  d: 'TIM4_CH1 可 PWM；同时是 <b>I2C1 SCL 默认脚</b>（第 7 课，必须外接 4.7kΩ 上拉到 3.3V）。' },
+    { n: 'PB7',  t: 'pwm',  d: 'TIM4_CH2 可 PWM；同时是 <b>I2C1 SDA 默认脚</b>（第 7 课）。' },
+    { n: 'PB8',  t: 'pwm',  d: 'TIM4_CH3 可 PWM；I2C1 重映射 SCL（<code>Wire.setSCL(PB8)</code>）。' },
+    { n: 'PB9',  t: 'pwm',  d: 'TIM4_CH4 可 PWM；I2C1 重映射 SDA（<code>Wire.setSDA(PB9)</code>）。' },
+    { n: '5V',   t: 'pwr',  d: '<b>5V 电源</b>：插 USB 时由它给板子供电，也可以从这里外部供电（经板载稳压器降到 3.3V）。不是 IO。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>：所有回路的公共参考点，按键、LED、模块都必须和它连通（共地）。' },
+    { n: '3.3V', t: 'pwr',  d: '<b>3.3V 输出</b>（板载稳压器）：给传感器等小负载供电，别拿它带马达/舵机。' }
+  ];
+
+  // 右排（同方向，自上而下 20 针）
+  const RIGHT = [
+    { n: 'VBAT', t: 'pwr',  d: '<b>RTC 备份域供电</b>：接纽扣电池可断电走时；普通项目接 3.3V 或悬空即可。不是 IO。' },
+    { n: 'PC13', t: 'weak', d: '<b>板载用户 LED：低电平点亮</b>（灌电流接法，<code>digitalWrite(PC13, LOW)</code> 才亮）。<b>驱动仅约 3mA</b>，别带继电器/马达，也不耐受 5V。' },
+    { n: 'PC14', t: 'weak', d: '<b>32.768kHz LSE 晶振脚（OSC32_IN）</b>。弱驱动约 3mA、不耐受 5V，尽量别当普通输出用。' },
+    { n: 'PC15', t: 'weak', d: '<b>LSE 晶振脚（OSC32_OUT）</b>。同 PC14：弱驱动、不耐受 5V。' },
+    { n: 'PA0',  t: 'adc',  d: '<b>ADC1_IN0（12 位通道 0）</b>，第 4 课电位器接这里。<code>analogRead()</code> 为兼容 Arduino <b>默认只返回 10 位 0–1023</b>，要 0–4095 需先 <code>analogReadResolution(12)</code>。<b>模拟模式不耐受 5V</b>。' },
+    { n: 'PA1',  t: 'adc',  d: 'ADC1_IN1。复用：TIM2_CH1（可 PWM）、USART2_CTS。模拟输入不耐受 5V。' },
+    { n: 'PA2',  t: 'adc',  d: 'ADC1_IN2。复用：<b>USART2 TX</b>、TIM2_CH2。第 10 课蓝牙 HC-05 走 USART2（PA2/PA3）。' },
+    { n: 'PA3',  t: 'adc',  d: 'ADC1_IN3。复用：<b>USART2 RX</b>、TIM2_CH3。' },
+    { n: 'PA4',  t: 'adc',  d: 'ADC1_IN4。复用：SPI1_NSS（第 9 课屏幕片选可自选这里）。模拟输入不耐受 5V。' },
+    { n: 'PA5',  t: 'adc',  d: 'ADC1_IN5。复用：<b>SPI1 SCK</b>（第 9 课）。当模拟输入用时不耐受 5V。' },
+    { n: 'PA6',  t: 'adc',  d: 'ADC1_IN6。复用：SPI1_MISO、TIM3_CH1。' },
+    { n: 'PA7',  t: 'adc',  d: 'ADC1_IN7。复用：<b>SPI1 MOSI</b>、TIM3_CH2。' },
+    { n: 'PB0',  t: 'adc',  d: '<b>ADC1_IN8（通道 8）</b>。复用：TIM3_CH3。模拟输入不耐受 5V。' },
+    { n: 'PB1',  t: 'adc',  d: '<b>ADC1_IN9（通道 9）</b>。复用：TIM3_CH4。模拟输入不耐受 5V。' },
+    { n: 'PB10', t: 'io',   d: '普通 IO。复用<b>二选一</b>：I2C2_SCL 或 USART3_TX（第 11 课 ESP8266 走 USART3），两者不能同时用。' },
+    { n: 'PB11', t: 'io',   d: '普通 IO。复用<b>二选一</b>：I2C2_SDA 或 USART3_RX。' },
+    { n: 'NRST', t: 'pwr',  d: '<b>复位脚</b>（接板载复位按键）：拉低即复位整颗芯片。不是 GPIO。' },
+    { n: '3.3V', t: 'pwr',  d: '<b>3.3V 的第二个引出点</b>，与左排那个内部相连，方便两边接线。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>（与其余 GND 全部相通）。' },
+    { n: 'GND',  t: 'pwr',  d: '<b>地</b>（三个 GND 引脚其实是同一个点）。' }
+  ];
+
+  const SWD = [
+    { n: '3.3V',    t: 'pwr', d: '给 ST-LINK 供电参考（也可反过来给板子供电，别两路同时供）。' },
+    { n: 'SWDIO',   t: 'ban', d: '<b>PA13 = SWDIO</b>（SWD 数据线，<b>在这根独立 4 针排针上，不在两排主排针里</b>）。当普通 IO 用会失去烧录与调试能力，<b>禁止当 GPIO</b>。' },
+    { n: 'SWCLK',   t: 'ban', d: '<b>PA14 = SWCLK</b>（SWD 时钟线）。同 PA13：被调试口占用，<b>禁止当 GPIO</b>。' },
+    { n: 'GND',     t: 'pwr', d: 'ST-LINK 必须与板子共地，否则烧录时序错乱。' }
+  ];
+
+  const gPins = document.getElementById('wg-bpp-pins');
+  const gSwd = document.getElementById('wg-bpp-swd');
+  const gJumper = document.getElementById('wg-bpp-jumpers');
+  const selName = document.getElementById('wg-bpp-selname');
+  const selTag = document.getElementById('wg-bpp-seltag');
+  const selDesc = document.getElementById('wg-bpp-seldesc');
+
+  let currentPad = null;
+
+  function addPin(p, geo) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'wg-bpp-pin');
+    if (geo.stub) {
+      const s = document.createElementNS(NS, 'rect');
+      s.setAttribute('x', geo.stub.x); s.setAttribute('y', geo.stub.y);
+      s.setAttribute('width', geo.stub.w); s.setAttribute('height', geo.stub.h);
+      s.setAttribute('rx', 2);
+      s.setAttribute('fill', '#c9ccd1');
+      g.appendChild(s);
+    }
+    const pad = document.createElementNS(NS, 'rect');
+    pad.setAttribute('class', 'wg-bpp-pad');
+    pad.setAttribute('x', geo.x); pad.setAttribute('y', geo.y);
+    pad.setAttribute('width', geo.w); pad.setAttribute('height', geo.h);
+    pad.setAttribute('rx', geo.r === undefined ? 5 : geo.r);
+    pad.setAttribute('fill', CAT[p.t].c);
+    pad.setAttribute('stroke', '#10231c');
+    pad.setAttribute('stroke-width', '1.5');
+    if (geo.dash) pad.setAttribute('stroke-dasharray', '6 4');
+    g.appendChild(pad);
+
+    const tx = document.createElementNS(NS, 'text');
+    tx.setAttribute('x', geo.x + geo.w / 2);
+    tx.setAttribute('y', geo.y + geo.h / 2 + 4.5);
+    tx.setAttribute('text-anchor', 'middle');
+    tx.setAttribute('fill', '#ffffff');
+    tx.setAttribute('font-size', geo.fs || '12');
+    tx.setAttribute('font-weight', 'bold');
+    tx.textContent = p.n;
+    g.appendChild(tx);
+
+    const show = function () {
+      if (currentPad) currentPad.setAttribute('stroke', '#10231c');
+      if (currentPad) currentPad.setAttribute('stroke-width', '1.5');
+      currentPad = pad;
+      pad.setAttribute('stroke', '#ffb84d');
+      pad.setAttribute('stroke-width', '3');
+      selName.textContent = p.n;
+      selTag.textContent = CAT[p.t].e + ' ' + CAT[p.t].n;
+      selTag.style.background = CAT[p.t].c;
+      selDesc.innerHTML = p.d;
+    };
+    g.addEventListener('click', show);
+    (geo.host || gPins).appendChild(g);
+    return show;
+  }
+
+  // 两排 20 + 20
+  let showDefault = null;
+  LEFT.forEach(function (p, i) {
+    const y = 84 + i * 30;
+    addPin(p, { x: 106, y: y, w: 84, h: 24, stub: { x: 72, y: y + 7, w: 32, h: 10 } });
+  });
+  RIGHT.forEach(function (p, i) {
+    const y = 84 + i * 30;
+    addPin(p, { x: 450, y: y, w: 84, h: 24, stub: { x: 534, y: y + 7, w: 32, h: 10 } });
+  });
+
+  // SWD 4 针（底端）
+  SWD.forEach(function (p, i) {
+    const x = 172 + i * 74;
+    addPin(p, { x: x, y: 706, w: 70, h: 26, fs: '11', dash: true, host: gSwd,
+                stub: { x: x + 30, y: 732, w: 10, h: 14 } });
+  });
+
+  // 跳帽：BOOT0 / BOOT1（PB2），以及复位键旁的用户 LED 说明
+  const boot0 = { n: 'BOOT0', t: 'pwr', d: '<b>BOOT0 跳线（非 GPIO）</b>：= 0 从 Flash 正常运行程序；= 1 进 ISP 串口下载。<b>烧完程序必须拨回 0 再复位</b>，否则板子看起来像坏了一样不跑程序。' };
+  const boot1 = { n: 'BOOT1', t: 'ban', d: '<b>BOOT1 = PB2，启动配置脚</b>（在跳帽上，不在两排主排针里）。正常运行要拨到 0；<b>别把它当普通 IO</b>，乱接电平会选错启动源。' };
+  const s0 = addPin(boot0, { x: 206, y: 96, w: 96, h: 28, fs: '12', dash: true, host: gJumper, r: 4 });
+  const s1 = addPin(boot1, { x: 206, y: 134, w: 96, h: 28, fs: '12', dash: true, host: gJumper, r: 4 });
+
+  // 跳帽文字与标注（静态）
+  const note = document.createElementNS(NS, 'text');
+  note.setAttribute('x', 312); note.setAttribute('y', 153);
+  note.setAttribute('text-anchor', 'start');
+  note.setAttribute('fill', '#8fbfae'); note.setAttribute('font-size', '9.5');
+  note.textContent = 'PB2 · 正常 = 0';
+  gJumper.appendChild(note);
+
+  const t0 = document.createElementNS(NS, 'text');
+  t0.setAttribute('x', 312); t0.setAttribute('y', 115);
+  t0.setAttribute('text-anchor', 'start');
+  t0.setAttribute('fill', '#8fbfae'); t0.setAttribute('font-size', '9.5');
+  t0.textContent = '正常 = 0';
+  gJumper.appendChild(t0);
+
+  // 复位键
+  const rst = document.createElementNS(NS, 'rect');
+  rst.setAttribute('x', 356); rst.setAttribute('y', 96);
+  rst.setAttribute('width', 74); rst.setAttribute('height', 44);
+  rst.setAttribute('rx', 6);
+  rst.setAttribute('fill', '#d9dee2'); rst.setAttribute('stroke', '#8a9099');
+  gJumper.appendChild(rst);
+  const rstT = document.createElementNS(NS, 'text');
+  rstT.setAttribute('x', 393); rstT.setAttribute('y', 122);
+  rstT.setAttribute('text-anchor', 'middle');
+  rstT.setAttribute('fill', '#4a5057'); rstT.setAttribute('font-size', '11'); rstT.setAttribute('font-weight', 'bold');
+  rstT.textContent = 'NRST';
+  gJumper.appendChild(rstT);
+
+  // 指示灯与用户 LED 标注
+  const pwr = document.createElementNS(NS, 'circle');
+  pwr.setAttribute('cx', 366); pwr.setAttribute('cy', 178);
+  pwr.setAttribute('r', 7); pwr.setAttribute('fill', '#e74c3c');
+  gJumper.appendChild(pwr);
+  const pwrT = document.createElementNS(NS, 'text');
+  pwrT.setAttribute('x', 380); pwrT.setAttribute('y', 182);
+  pwrT.setAttribute('fill', '#8fbfae'); pwrT.setAttribute('font-size', '10');
+  pwrT.textContent = '电源灯';
+  gJumper.appendChild(pwrT);
+
+  const userLed = document.createElementNS(NS, 'circle');
+  userLed.setAttribute('cx', 240); userLed.setAttribute('cy', 200);
+  userLed.setAttribute('r', 8); userLed.setAttribute('fill', '#ffd24d'); userLed.setAttribute('stroke', '#e6a700');
+  gJumper.appendChild(userLed);
+  const userT = document.createElementNS(NS, 'text');
+  userT.setAttribute('x', 256); userT.setAttribute('y', 204);
+  userT.setAttribute('fill', '#8fbfae'); userT.setAttribute('font-size', '10');
+  userT.textContent = '用户 LED（PC13 旁，低电平亮）';
+  gJumper.appendChild(userT);
+
+  // 默认展示主角：PC13（右排第 2 针）
+  showDefault = RIGHT[1];
+  if (currentPad === null) {
+    selName.textContent = showDefault.n;
+    selTag.textContent = CAT[showDefault.t].e + ' ' + CAT[showDefault.t].n;
+    selTag.style.background = CAT[showDefault.t].c;
+    selDesc.innerHTML = showDefault.d;
+  }
+})();
+</script>

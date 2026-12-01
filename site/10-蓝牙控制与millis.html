@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 10 课：蓝牙控制与 millis——delay 的罪状 · STM32 从零到专家</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="32x32">
+<style>
+:root {
+  --bg: #faf9f7; --fg: #2b2b2b; --muted: #6b6b6b;
+  --accent: #0f5a9e; --accent-soft: #e7f0fa;
+  --border: #e5e2dc; --code-bg: #f4f2ee; --quote-bg: #fffdf5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 16.5px; line-height: 1.85;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 28px 96px; }
+h1 { font-size: 1.9em; line-height: 1.35; border-bottom: 3px solid var(--accent); padding-bottom: .4em; margin-top: .6em; }
+h2 { font-size: 1.4em; margin-top: 2.2em; padding: .35em .7em; background: var(--accent-soft);
+     border-left: 5px solid var(--accent); border-radius: 0 6px 6px 0; }
+h3 { font-size: 1.15em; margin-top: 1.8em; }
+h4 { font-size: 1.05em; }
+a { color: var(--accent); }
+blockquote {
+  margin: 1.2em 0; padding: .8em 1.1em; background: var(--quote-bg);
+  border-left: 4px solid #e0b84b; border-radius: 0 6px 6px 0; color: #4a4a4a;
+}
+blockquote p { margin: .35em 0; }
+code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: .88em; background: var(--code-bg); padding: .15em .4em; border-radius: 4px;
+}
+pre {
+  position: relative;
+  background: #282c34; color: #abb2bf; padding: 16px 18px; border-radius: 8px;
+  overflow-x: auto; line-height: 1.6; font-size: .86em;
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  font-family: inherit; font-size: 12px; padding: 3px 10px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.08); color: #d5dae3; cursor: pointer;
+  opacity: .75; transition: .15s;
+}
+.copy-btn:hover { opacity: 1; background: rgba(255,255,255,.18); color: #fff; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: .95em; }
+th, td { border: 1px solid var(--border); padding: .55em .8em; text-align: left; vertical-align: top; }
+th { background: var(--accent-soft); }
+tr:nth-child(even) td { background: #f6f5f2; }
+ul, ol { padding-left: 1.6em; }
+li { margin: .3em 0; }
+li.task-item { list-style: none; margin-left: -1.2em; padding: .28em .55em; border-radius: 6px; transition: background .15s; }
+li.task-item:hover { background: #f3f1ec; }
+li.task-item.done { background: #edf7f3; color: #3c6e5b; }
+li input[type="checkbox"] { margin-right: .55em; transform: scale(1.2); cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.check-progress {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: .55em .9em; margin: .8em 0 .6em; background: #fff; border: 1px solid var(--border);
+  border-radius: 8px; font-size: .88em; color: var(--muted);
+}
+.check-bar-wrap { flex: 1; height: 8px; background: #ece9e2; border-radius: 99px; overflow: hidden; }
+.check-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+hr { border: none; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+em { color: var(--muted); }
+strong { color: #1a1a1a; }
+img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figure { margin: 1.6em 0; text-align: center; }
+figure img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+figcaption { font-size: .88em; color: var(--muted); margin-top: .5em; }
+.img-placeholder .ph-box {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 42px 20px;
+  color: var(--muted); background: #fff; font-size: .95em;
+}
+.widget-missing { border: 1px dashed #d00; padding: 1em; color: #d00; }
+/* ---- 顶部与底部课程导航 ---- */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: .55em .9em; margin-bottom: 1.2em; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; font-size: .88em; box-shadow: 0 1px 4px rgba(0,0,0,.03);
+}
+.top-nav a { text-decoration: none; font-weight: 600; color: var(--accent); }
+.top-nav a:hover { text-decoration: underline; }
+.top-nav .meta-pill { color: var(--muted); font-size: .92em; }
+.top-nav .quick-jump { display: flex; gap: 10px; align-items: center; }
+.top-nav .quick-jump a {
+  padding: .2em .65em; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-weight: 500; font-size: .9em;
+}
+.top-nav .quick-jump a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.pager {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch;
+  margin-top: 3em; padding-top: 1.6em; border-top: 2px solid var(--border);
+}
+.pager a, .pager .pager-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: .85em 1.1em; border-radius: 10px; border: 1px solid var(--border);
+  background: #fff; text-decoration: none; color: var(--fg); transition: .15s;
+}
+.pager a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pager .pager-empty { background: transparent; border-style: dashed; color: var(--muted); font-size: .88em; align-items: center; }
+.pager .dir { font-size: .8em; color: var(--muted); margin-bottom: .2em; }
+.pager .ttl { font-weight: 600; color: var(--accent); font-size: .95em; line-height: 1.4; }
+.pager .next { text-align: right; }
+.pager .home-btn { align-items: center; font-weight: 600; color: var(--accent); font-size: .9em; white-space: nowrap; }
+/* ---- 交互动画组件通用外壳 ---- */
+.wgt {
+  margin: 1.8em 0; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+}
+.wgt pre { background: transparent; padding: 0; border-radius: 0; }
+.wgt-head {
+  padding: .6em 1em; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+  font-size: .9em; font-weight: 600; color: var(--accent); display: flex;
+  justify-content: space-between; align-items: center; gap: .5em; flex-wrap: wrap;
+}
+.wgt-body { padding: 1em; }
+.wgt-hint { font-size: .82em; color: var(--muted); margin-top: .6em; }
+.wgt button {
+  font-family: inherit; font-size: .9em; padding: .45em 1em; border-radius: 8px;
+  border: 1px solid var(--border); background: #fff; cursor: pointer; transition: .15s;
+}
+.wgt button:hover { border-color: var(--accent); color: var(--accent); }
+.wgt button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (max-width: 640px) {
+  .wrap { padding: 20px 16px 64px; }
+  body { font-size: 15.5px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top-nav">
+  <a href="index.html">← 课程总目录</a>
+  <span class="meta-pill">阶段四 · 外接无线物联 · 第 10 / 15 课</span>
+  <span class="quick-jump">
+    <a href="09-SPI%E9%AB%98%E9%80%9F%E9%80%9A%E4%BF%A1%E4%B8%8ETFT%E5%BD%A9%E5%B1%8F.html" title="第 9 课：SPI 高速通信——TFT 彩屏刷起来">‹ 上一课</a>
+    <a href="11-ESP8266%E4%B8%8EWeb%E6%9C%8D%E5%8A%A1%E5%99%A8.html" title="第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯">下一课 ›</a>
+  </span>
+</nav>
+<h1>第 10 课：蓝牙控制与 millis——delay 的罪状</h1>
+<blockquote>
+<p><strong>阶段四 · 外接无线物联</strong> ｜ 难度：★★★★☆ ｜ 预计用时：70 分钟（接线 15 分钟 + 写代码 35 分钟 + AT 模式实验 20 分钟）</p>
+<p><strong>本课材料</strong>：Blue Pill ×1、<strong>HC-05 蓝牙串口模块 ×1</strong>（带 STATE/EN 引脚的版本）、按键 ×1（沿用 PB12）、LED + 220Ω（沿用 PA8）、杜邦线若干
+<strong>无硬件替代</strong>：Wokwi <strong>不仿真蓝牙无线链路</strong>——用 <strong>Serial Monitor 当&quot;手机&quot;替身</strong>：发送框里敲 <code>1</code>/<code>0</code>/<code>b</code>，代码一行不用改（真机接 HC-05 后行为完全一致）；AT 模式与配对实验<strong>必须真机</strong></p>
+</blockquote>
+<hr>
+<h2>🎬 先看效果（10 秒演示）</h2>
+<p><img src="assets/lesson10-hero.svg" alt="第 10 课效果预告：手机经 HC-05 遥控 Blue Pill，delay 时间轴现出原形"></p>
+<blockquote>
+<p>你将做出：<strong>手机上点一下，面包板上的灯立刻响应</strong>；同一份逻辑换成 <code>delay</code> 写法，指令延迟 2 秒、偶尔丢包、心跳断档——<strong>同一个功能，两种写法，一个能用一个&quot;像断线&quot;</strong>。</p>
+</blockquote>
+<p>前九课 <code>delay</code> 只是&quot;不够优雅&quot;；从这一课起它变成<strong>罪状</strong>：蓝牙、网络这类<strong>随时可能来数据</strong>的场景，<code>delay</code> 一罚站你就聋了。同时，第 2 课埋的<strong>按键抖动</strong>、第 5 课埋的<strong>串口烧录口共用</strong>，都将在这一课结清。</p>
+<p><strong>本课学习目标（完成后你将拥有）：</strong></p>
+<ol>
+<li>✅ 回收第 1/3 课的雷：<strong>delay 的三条罪状</strong>（冻结、缓冲区溢出、心跳断档），并亲手对比验证</li>
+<li>✅ 回收第 2 课的雷：用 <strong>millis + 时间戳</strong>根治按键抖动（不再靠 <code>delay(300)</code> 硬压）</li>
+<li>✅ 回收第 5 课的账：认清 <code>PA9/PA10</code> <strong>烧录口与蓝牙共用</strong>的取舍与操作纪律</li>
+<li>✅ 接入 HC-05，实现<strong>手机遥控 + 心跳上报</strong>的完整非阻塞程序</li>
+<li>✅ 会用 <strong>AT 模式</strong>查模块参数（名称、波特率、配对密码）</li>
+</ol>
+<hr>
+<h2>🔁 开课先清算：三颗旧雷 + delay 的三宗罪</h2>
+<h3>旧雷 ①：<code>PA9/PA10</code> 是&quot;一女二嫁&quot;的脚（第 5 课埋）</h3>
+<p>蓝牙模块要串口，而 <code>PA9/PA10</code>（USART1）<strong>同时是第 1 课的串口 ISP 烧录口</strong>。后果很实际：</p>
+<blockquote>
+<p><strong>烧录时蓝牙模块占着 RX/TX，程序可能烧不进去。</strong>
+<strong>操作纪律：烧录 → 拔掉 HC-05 的 TX/RX 两根线 → 烧完再插回。</strong></p>
+</blockquote>
+<p>不想拔线的进阶方案：把蓝牙搬到 <code>Serial2</code>（<code>PA2/PA3</code>，实例化那一行照旧，见第 5 课挑战 3 / 第 11 课）——第 5 课挑战 3 你已经试过一次，那时是预告，现在是刚需。</p>
+<h3>旧雷 ②：按键抖动（第 2 课埋）</h3>
+<p>第 2 课你靠 <code>delay(300)</code> 硬把抖动压住——<strong>代价是每次按键灯都僵 0.3 秒</strong>。现在用第 3/4/5 课练熟的 <code>millis</code> 思维根治它，完整代码里就有。</p>
+<h3>delay 的三宗罪（本课主角）</h3>
+<table>
+<thead>
+<tr>
+<th>罪状</th>
+<th>机制</th>
+<th>用户看到的现象</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>① 冻结</strong></td>
+<td><code>delay(2000)</code> 期间 <code>loop()</code> 停转，<code>Serial.available()</code> 根本不会被检查</td>
+<td>指令晚 2 秒才执行，&quot;点了没反应&quot;</td>
+</tr>
+<tr>
+<td><strong>② 溢出</strong></td>
+<td>接收缓冲区只有 <strong>64 字节</strong>，冻结期攒满了，后续字节被<strong>直接丢弃</strong></td>
+<td>偶尔丢命令，怎么都复现不了</td>
+</tr>
+<tr>
+<td><strong>③ 心跳断档</strong></td>
+<td>任何周期性上报出现 2 秒空窗</td>
+<td>对端判你掉线、App 自动断开</td>
+</tr>
+</tbody></table>
+<p>先把这三宗罪看在眼里——<strong>同一段遥控逻辑，两种写法对照</strong>：</p>
+<p><!-- 组件：delay 罪状对照台 · 用于第 10 课 -->
+<div class="wgt wgt-bt" id="wg-bt">
+  <div class="wgt-head"><span>⚡ 交互实验：手机遥控，delay 版 vs millis 版——谁在断线？</span><span class="wgt-badge">先跑 delay 版，看指令怎么被罚站拖死</span></div>
+  <div class="wgt-body">
+    <div class="wg-bt-ctl">
+      <button type="button" id="wg-bt-mode" class="bad">当前：delay 版（反例）</button>
+      <button type="button" id="wg-bt-auto" class="active">⏸ 手机自动连发中</button>
+      <button type="button" id="wg-bt-on">📱 发 '1'（开灯）</button>
+      <button type="button" id="wg-bt-off">📱 发 '0'（关灯）</button>
+      <button type="button" id="wg-bt-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-bt-main">
+      <!-- 手机 -->
+      <div class="wg-bt-phone">
+        <div class="wg-bt-screen">
+          <div class="wg-bt-ph-head">蓝牙串口 · 已连接</div>
+          <div id="wg-bt-sent" class="wg-bt-sent">等待发送…</div>
+          <div class="wg-bt-keys">
+            <button type="button" id="wg-bt-k1">1</button>
+            <button type="button" id="wg-bt-k0">0</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- loop 时间轴 -->
+      <div class="wg-bt-lane">
+        <div class="wg-bt-lanename">Blue Pill 的 <code>loop()</code> 时间轴（最近 8 秒）</div>
+        <div class="wg-bt-track" id="wg-bt-track"></div>
+        <div class="wg-bt-marks" id="wg-bt-marks">红条 = delay 罚站冻结期（期间一切指令只能干等）｜绿点 = 指令被处理的时刻</div>
+      </div>
+    </div>
+
+    <div class="wg-bt-grid">
+      <div class="wg-bt-cell"><span>已处理 / 共发送</span><b id="wg-bt-done">0 / 0</b></div>
+      <div class="wg-bt-cell"><span>缓冲区溢出丢弃</span><b id="wg-bt-drop">0 条</b></div>
+      <div class="wg-bt-cell"><span>平均响应延迟</span><b id="wg-bt-avg">0 ms</b></div>
+      <div class="wg-bt-cell"><span>最大响应延迟</span><b id="wg-bt-max">0 ms</b></div>
+    </div>
+
+    <div class="wg-bt-verdict" id="wg-bt-verdict">delay 版正在罚站：手机发来的指令在缓冲区里排队，平均延迟正被拖向 2 秒——用户体感就是"蓝牙断了"。</div>
+
+    <p class="wgt-hint"><b>delay(2000) 的罪状有三条</b>：① <b>冻结</b>——罚站期间 <code>loop()</code> 停转，<code>Serial.available()</code> 根本不会被检查，指令只能在接收缓冲区（64 字节 FIFO）里干等；② <b>溢出</b>——缓冲区满了再来的字节被直接丢弃，这就是"偶尔丢命令"的来源；③ <b>心跳断档</b>——任何依赖周期性发送的协议（心跳、状态上报）出现 2 秒空窗，对端就可能判你掉线。切到 <b>millis 版</b>对比：同样的连发频率，延迟立刻掉到 100ms 级、丢弃为 0。<b>第 2 课埋的按键抖动，也是同一套 millis + 时间戳思路根治的</b>——它就在本课完整代码里。</p>
+  </div>
+</div>
+<style>
+.wgt-bt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-bt-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-bt-ctl button { font-size: .84em; padding: .45em .8em; }
+.wg-bt-main { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: stretch; }
+.wg-bt-phone { display: flex; }
+.wg-bt-screen { background: #14212b; border: 3px solid #2c3e50; border-radius: 14px; padding: .5em; width: 100%; display: flex; flex-direction: column; gap: .5em; }
+.wg-bt-ph-head { color: #8fd6bd; font-size: .72em; border-bottom: 1px solid #2a3140; padding-bottom: .35em; }
+.wg-bt-sent { background: #0b1620; border-radius: 6px; min-height: 3.4em; padding: .35em .45em; font-family: Consolas, monospace; font-size: .72em; color: #d6e3ea; line-height: 1.5; overflow: hidden; }
+.wg-bt-keys { display: flex; gap: .5em; }
+.wg-bt-keys button { flex: 1; font-size: 1em; padding: .35em 0; border-radius: 8px; border: 1px solid #3d566e; background: #1e2f3d; color: #9fd0f0; cursor: pointer; }
+.wg-bt-keys button:hover { background: #27405a; }
+.wg-bt-lanename { font-size: .8em; color: var(--muted); margin-bottom: .45em; }
+.wg-bt-lanename code { background: #f2f4f7; padding: 0 4px; border-radius: 4px; }
+.wg-bt-track { position: relative; height: 64px; background: #12161f; border-radius: 8px; overflow: hidden; }
+.wg-bt-freeze { position: absolute; top: 0; bottom: 0; background: rgba(231,76,60,.42); border-left: 1px solid #e74c3c; border-right: 1px solid #e74c3c; }
+.wg-bt-pulse { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 7px #2ecc71; }
+.wg-bt-pulse.miss { background: #f1c40f; box-shadow: 0 0 7px #f1c40f; }
+.wg-bt-now { position: absolute; top: 0; bottom: 0; width: 2px; background: #8fa3bd; right: 0; }
+.wg-bt-marks { font-size: .74em; color: var(--muted); margin-top: .4em; }
+.wg-bt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+.wg-bt-cell { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; text-align: center; }
+.wg-bt-cell span { display: block; font-size: .76em; color: var(--muted); min-height: 2.2em; }
+.wg-bt-cell b { font-size: 1.1em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-bt-cell b.bad { color: #c0392b; }
+.wg-bt-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-bt-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-bt-main { grid-template-columns: 1fr; } .wg-bt-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-bt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var modeBtn = document.getElementById('wg-bt-mode');
+  var autoBtn = document.getElementById('wg-bt-auto');
+  var onBtn = document.getElementById('wg-bt-on');
+  var offBtn = document.getElementById('wg-bt-off');
+  var resetBtn = document.getElementById('wg-bt-reset');
+  var k1 = document.getElementById('wg-bt-k1');
+  var k0 = document.getElementById('wg-bt-k0');
+  var sentEl = document.getElementById('wg-bt-sent');
+  var trackEl = document.getElementById('wg-bt-track');
+  var doneEl = document.getElementById('wg-bt-done');
+  var dropEl = document.getElementById('wg-bt-drop');
+  var avgEl = document.getElementById('wg-bt-avg');
+  var maxEl = document.getElementById('wg-bt-max');
+  var verdictEl = document.getElementById('wg-bt-verdict');
+
+  var delayMode = true;          // true = delay 版（反例），false = millis 版
+  var auto = true;
+  var now = 0;                   // 模拟时钟 ms
+  var freezeUntil = 0;           // delay 版：罚站结束时刻
+  var queue = [];                // 排队中的指令 {at: 发送时刻}
+  var events = [];               // 时间轴事件 {t, type:'freeze'|'done', from, to}
+  var sent = 0, done = 0, drop = 0, sumLat = 0, maxLat = 0;
+  var nextSend = 0;
+  var WINDOW = 8000;             // 时间轴窗口 8 秒
+
+  function sendCmd(ch) {
+    sent++;
+    sentEl.textContent = '发送：' + ch + '（t=' + (now / 1000).toFixed(1) + 's）';
+    queue.push({ at: now, ch: ch });
+    if (queue.length > 8) {                          // 64 字节 FIFO 溢出
+      queue.shift();
+      drop++;
+      dropEl.textContent = drop + ' 条';
+      dropEl.className = drop > 0 ? 'bad' : '';
+    }
+  }
+
+  function stats() {
+    doneEl.textContent = done + ' / ' + sent;
+    avgEl.textContent = done ? Math.round(sumLat / done) + ' ms' : '0 ms';
+    maxEl.textContent = Math.round(maxLat) + ' ms';
+  }
+
+  function processQueue() {
+    // delay 版：只有罚站结束才有机会检查缓冲区；millis 版：每 100ms tick 都能查
+    var freeAt = delayMode ? Math.max(now, freezeUntil) : now;
+    while (queue.length && queue[0].at <= freeAt) {
+      var cmd = queue.shift();
+      var lat = freeAt - cmd.at;
+      if (lat > maxLat) maxLat = lat;
+      sumLat += lat;
+      done++;
+      events.push({ t: freeAt, type: 'done', miss: lat > 800 });
+    }
+  }
+
+  function drawTrack() {
+    var html = '';
+    var t0 = now - WINDOW;
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i];
+      if (e.t < t0) continue;
+      if (e.type === 'freeze') {
+        var x1 = Math.max(0, (e.from - t0) / WINDOW * 100);
+        var x2 = Math.min(100, (e.to - t0) / WINDOW * 100);
+        html += '<div class="wg-bt-freeze" style="left:' + x1.toFixed(2) + '%;width:' + (x2 - x1).toFixed(2) + '%"></div>';
+      } else {
+        var x = (e.t - t0) / WINDOW * 100;
+        if (x >= 0 && x <= 100) html += '<div class="wg-bt-pulse' + (e.miss ? ' miss' : '') + '" style="left:' + x.toFixed(2) + '%"></div>';
+      }
+    }
+    html += '<div class="wg-bt-now"></div>';
+    trackEl.innerHTML = html;
+    events = events.filter(function (e) { return e.t >= t0 - 500; });
+  }
+
+  function tick() {
+    now += 100;                                       // 100ms 一拍
+
+    // 手机自动连发：每 1.5–2.5 秒一条
+    if (auto && now >= nextSend) {
+      sendCmd(Math.random() < 0.5 ? '1' : '0');
+      nextSend = now + 1500 + Math.random() * 1000;
+    }
+
+    if (!delayMode) {
+      // millis 版：每一拍都清醒，随时检查缓冲区
+      processQueue();
+    } else if (now >= freezeUntil) {
+      // delay 版：罚站结束才轮到检查缓冲区；处理完立刻再罚站 2 秒
+      var before = done;
+      processQueue();
+      if (done > before) {
+        freezeUntil = now + 2000;                     // delay(2000) 罚站开始
+        events.push({ type: 'freeze', from: now, to: freezeUntil });
+      }
+    }
+
+    drawTrack();
+    stats();
+
+    if (!delayMode) {
+      verdictEl.className = 'wg-bt-verdict good';
+      verdictEl.textContent = 'millis 版：loop 每 100ms 醒一次检查缓冲区，延迟稳定在 100ms 级、零丢弃——手机点一下，灯立刻响应。';
+    } else {
+      verdictEl.className = 'wg-bt-verdict';
+      verdictEl.textContent = 'delay 版正在罚站：指令在缓冲区里干等，平均延迟 ' +
+        (done ? Math.round(sumLat / done) : 0) + 'ms、丢弃 ' + drop + ' 条——用户体感就是"蓝牙断了"。';
+    }
+    timer = setTimeout(tick, 100);
+  }
+
+  var timer = 0;
+
+  function reset() {
+    now = 0; freezeUntil = 0; queue = []; events = [];
+    sent = 0; done = 0; drop = 0; sumLat = 0; maxLat = 0;
+    nextSend = 800;
+    sentEl.textContent = '等待发送…';
+    dropEl.textContent = '0 条';
+    dropEl.className = '';
+    stats();
+    drawTrack();
+  }
+
+  modeBtn.addEventListener('click', function () {
+    delayMode = !delayMode;
+    modeBtn.textContent = delayMode ? '当前：delay 版（反例）' : '当前：millis 版（本课代码）';
+    modeBtn.className = delayMode ? 'bad' : 'good';
+    reset();
+  });
+  autoBtn.addEventListener('click', function () {
+    auto = !auto;
+    autoBtn.textContent = auto ? '⏸ 手机自动连发中' : '▶ 已暂停，手动发';
+    autoBtn.className = auto ? 'active' : '';
+  });
+  function manual(ch) { sendCmd(ch); }
+  onBtn.addEventListener('click', function () { manual('1'); });
+  offBtn.addEventListener('click', function () { manual('0'); });
+  k1.addEventListener('click', function () { manual('1'); });
+  k0.addEventListener('click', function () { manual('0'); });
+  resetBtn.addEventListener('click', reset);
+
+  reset();
+  timer = setTimeout(tick, 100);
+})();
+</script>
+</p>
+<p>切到 <strong>millis 版</strong>，延迟立刻回到 100ms 级、丢弃归零。<strong>这不是理论，是你马上要写进代码的写法。</strong></p>
+<hr>
+<h2>📡 新知识一：HC-05——把串口变成无线电</h2>
+<p>HC-05 的本质是一台&quot;串口网线&quot;——手机发的字节，它原样从 TXD 引脚吐出来；Blue Pill 发的字节，它原样无线上抛。<strong>它不知道也不关心内容</strong>——这就是&quot;透传&quot;。</p>
+<pre><code>   手机 App ←—蓝牙—→ HC-05 ←—串口(PA9/PA10)—→ Blue Pill
+      你敲 &#39;1&#39;  ──────────────────────────→  digitalWrite(PA8, HIGH)
+      你敲 &#39;0&#39;  ──────────────────────────→  digitalWrite(PA8, LOW)
+</code></pre>
+<p><strong>三种常见引脚</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>引脚</th>
+<th>作用</th>
+<th>怎么用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>VCC</strong></td>
+<td>供电</td>
+<td>模块多带稳压，接板上 <strong>5V</strong> 最稳（<strong>模块逻辑仍是 3.3V</strong>，TX 输出对 Blue Pill 安全）；裸 3.3V 模块才接 3.3V</td>
+</tr>
+<tr>
+<td><strong>TXD / RXD</strong></td>
+<td>串口收发</td>
+<td><strong>TXD → PA10（RX）、RXD ← PA9（TX）</strong>，交叉；共地必须接</td>
+</tr>
+<tr>
+<td><strong>STATE / EN（KEY）</strong></td>
+<td>状态指示 / 进入 AT 模式</td>
+<td>STATE 输出连接状态（灯快闪=配对中）；<strong>EN/KEY 拉高再上电 = 进入 AT 模式</strong></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>⚠️ <strong>电平安全</strong>：Blue Pill 的 <code>PA9/PA10</code> 是 5V 耐受脚，HC-05 的 3.3V 逻辑更没问题——<strong>这一课是全系列唯一允许用 5V 供电的模块</strong>（因为模块板载稳压），但<strong>信号线永远按 3.3V 理解</strong>。</p>
+</blockquote>
+<hr>
+<h2>📡 新知识二：millis 状态机的两条基本套路</h2>
+<p>这一课把 <code>millis()</code> 从&quot;定时器&quot;升级成&quot;状态机骨架&quot;。两个模式背下来，后面 11/12 课反复用：</p>
+<p><strong>套路 A：周期任务（心跳、刷新、采样）</strong></p>
+<pre><code class="language-cpp">if (millis() - lastBeat &gt;= HEARTBEAT_MS) { lastBeat = millis(); ...干活... }
+</code></pre>
+<p><strong>套路 B：事件消抖（按键、光耦、继电器触点）</strong></p>
+<pre><code class="language-cpp">bool raw = digitalRead(BTN_PIN);                       // 本次原始读数
+if (raw != lastRaw) { lastDebounce = millis(); lastRaw = raw; }   // 电平变了，重置计时
+if (millis() - lastDebounce &gt;= DEBOUNCE_MS &amp;&amp; raw != stable) {    // 稳定超过 20ms
+  stable = raw;                                          // 才算一次有效跳变
+  if (stable == LOW) ledOn = !ledOn;                     // 按下沿翻转
+}
+</code></pre>
+<p><strong>消抖的本质</strong>：机械触点在 5–20ms 内会弹跳数次——<strong>&quot;电平保持 20ms 不变&quot;才是人手的真实意图</strong>。时间戳法不冻结、不漏检，比 <code>delay(300)</code> 高明一个量级（第 2 课的雷，正式拆除）。</p>
+<hr>
+<h2>🔌 接线（HC-05 ↔ Blue Pill）</h2>
+<p>断电操作！四根线（沿用第 5 课 USB-TTL 的位置）：</p>
+<table>
+<thead>
+<tr>
+<th>从（HC-05）</th>
+<th>到（Blue Pill）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>VCC</strong></td>
+<td>板上 <strong>5V</strong></td>
+<td>模块带稳压；裸模块改接 3.3V</td>
+</tr>
+<tr>
+<td><strong>GND</strong></td>
+<td>面包板 GND 轨</td>
+<td>共地（铁律）</td>
+</tr>
+<tr>
+<td><strong>TXD</strong></td>
+<td><strong>PA10</strong>（RX1）</td>
+<td>模块发 → 板收</td>
+</tr>
+<tr>
+<td><strong>RXD</strong></td>
+<td><strong>PA9</strong>（TX1）</td>
+<td>板发 → 模块收（交叉）</td>
+</tr>
+<tr>
+<td><strong>EN / KEY</strong></td>
+<td>悬空（数据模式）</td>
+<td>需要 AT 模式时拉到 3.3V 再上电</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>🧭 <strong>口诀</strong>：<strong>&quot;烧录拔线、通信插线&quot;</strong>——<code>PA9/PA10</code> 是三用途脚（烧录 / 打印 / 蓝牙），一次只干一件事。</p>
+<p>🔌 <strong>供电说明</strong>：本课 LED、按键接线全部沿用（PA8 / PB12），只新增 HC-05 四根线。</p>
+</blockquote>
+<p><strong>Wokwi 替身方案</strong>：不接任何蓝牙元件，<strong>Serial Monitor 就是手机</strong>：发送框敲 <code>1</code>/<code>0</code>/<code>b</code>，代码零改动。</p>
+<hr>
+<h2>💡 完整代码（直接复制）</h2>
+<pre><code class="language-cpp">// ============================================
+// 第 10 课：手机遥控 + 心跳 + 按键消抖（全 millis，零 delay）
+// ============================================
+const int LED_PIN = PA8;      // 外接 LED（沿用第 3 课）
+const int BTN_PIN = PB12;     // 按键（沿用第 2 课，INPUT_PULLUP）
+
+// —— 时间戳状态机的三组变量（各管各的，谁也不许清别人的）——
+const unsigned long DEBOUNCE_MS   = 20;     // 消抖稳定窗
+const unsigned long HEARTBEAT_MS  = 2000;   // 心跳周期
+const unsigned long STEP_MS       = 20;     // 呼吸灯步进周期
+
+unsigned long lastDebounce = 0;   // 消抖：上次电平跳变时刻
+unsigned long lastBeat    = 0;    // 心跳：上次发送时刻
+unsigned long lastStep    = 0;    // 呼吸：上次步进时刻
+
+bool rawState = HIGH;             // 本次原始读数
+bool stable   = HIGH;             // 消抖后的稳定状态
+bool ledOn    = false;            // 灯开关（手机遥控的目标）
+bool breathing = false;           // 呼吸模式开关（手机发 &#39;b&#39; 切换）
+int  brightness = 0;              // 呼吸亮度 0–255
+int  dir = 1;                     // 呼吸方向
+
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  Serial.begin(115200);           // HC-05 接的就是这一对脚
+  Serial.println(&quot;L10 ready: 1=on 0=off b=breath&quot;);
+}
+
+void loop() {
+  unsigned long now = millis();   // ① 全场只读一次时钟
+
+  // —— ② 事件消抖：拆除第 2 课的雷 ——
+  bool raw = digitalRead(BTN_PIN);
+  if (raw != rawState) {                 // 电平一变就重置计时
+    lastDebounce = now;
+    rawState = raw;
+  }
+  if (now - lastDebounce &gt;= DEBOUNCE_MS &amp;&amp; raw != stable) {
+    stable = raw;
+    if (stable == LOW) {                 // 只在&quot;稳定按下&quot;时动作
+      ledOn = !ledOn;
+      breathing = false;                 // 手动按键优先，退出呼吸模式
+      Serial.println(&quot;btn: toggle&quot;);
+    }
+  }
+
+  // —— ③ 收手机指令（蓝牙透传 = 串口字节）——
+  if (Serial.available() &gt; 0) {
+    char c = Serial.read();
+    switch (c) {
+      case &#39;1&#39;: ledOn = true;  breathing = false; Serial.println(&quot;echo: ON&quot;);  break;
+      case &#39;0&#39;: ledOn = false; breathing = false; Serial.println(&quot;echo: OFF&quot;); break;
+      case &#39;b&#39;: breathing = !breathing; Serial.println(breathing ? &quot;echo: breath ON&quot; : &quot;echo: breath OFF&quot;); break;
+      case &#39;\r&#39;: case &#39;\n&#39;: break;
+      default:  Serial.print(&quot;echo: &quot;); Serial.println(c);
+    }
+  }
+
+  // —— ④ 心跳：每 2 秒报一次活（对端据此判断你在线）——
+  if (now - lastBeat &gt;= HEARTBEAT_MS) {
+    lastBeat = now;
+    Serial.print(&quot;alive led=&quot;);
+    Serial.println(ledOn ? 1 : 0);
+  }
+
+  // —— ⑤ 输出：呼吸或开关 ——
+  if (breathing) {
+    if (now - lastStep &gt;= STEP_MS) {          // 20ms 走一步，无阻塞
+      lastStep = now;
+      brightness += dir * 5;
+      if (brightness &gt;= 255) { brightness = 255; dir = -1; }
+      if (brightness &lt;= 0)   { brightness = 0;   dir = 1; }
+      analogWrite(LED_PIN, brightness);
+    }
+  } else {
+    analogWrite(LED_PIN, ledOn ? 255 : 0);
+  }
+}
+</code></pre>
+<hr>
+<h2>🔍 逐行拆解（挑关键行讲人话）</h2>
+<p><strong>① <code>unsigned long now = millis();</code></strong>
+一帧只读一次时钟，后面全部用 <code>now</code> 做差——<strong>好处是本帧内时间基准完全一致</strong>，多个时间戳任务不会因为中途时钟走动产生 1ms 级的错位。这是状态机的书写规范。</p>
+<p><strong>② 消抖三行</strong>（第 2 课的雷，正式拆除）
+<code>raw != rawState → 重置计时</code> 捕捉每一次触点弹跳；<code>稳定 ≥20ms 才更新 stable</code> 把 5–20ms 的机械毛刺全部过滤。<strong>对比第 2 课的 <code>delay(300)</code></strong>：那时按键会僵 300ms、期间啥也不能干；现在按键响应即时、<code>loop</code> 从不冻结。</p>
+<p><strong>③ <code>Serial.available()</code> 处理手机指令</strong>
+蓝牙透传进来的字节和 USB 串口<strong>走的是同一个 USART1 缓冲区</strong>——所以这段代码在 Wokwi（Serial Monitor）和真机（手机 App）上<strong>一字不差</strong>。注意 <code>case &#39;1&#39;</code> 里顺手 <code>breathing = false</code>：<strong>遥控指令优先级高于自动呼吸</strong>，避免&quot;关了灯还在呼吸&quot;的逻辑打架。</p>
+<p><strong>④ 心跳 <code>alive led=1</code></strong>
+每 2 秒一行。它的作用有二：① 对端 App 靠它判断链路活着（对应罪状③）；② <strong>它是你的调试心电图</strong>——屏幕上心跳停了 = 程序死了，心跳在但指令没反应 = 问题在接收方向。<strong>排障永远先看心跳。</strong></p>
+<p><strong>⑤ 呼吸 20ms 步进</strong>
+第 3 课的呼吸灯原样搬进状态机：<code>STEP_MS = 20</code> 就是当年 <code>delay(20)</code> 的位置，但现在<strong>到点才走一步，没到点直接跳过</strong>——50 次/秒的步进和&quot;读按键、收指令、发心跳&quot;完全并发。</p>
+<p><strong>三个时间戳各管各的</strong>：<code>lastDebounce</code>、<code>lastBeat</code>、<code>lastStep</code>——<strong>独立命名是纪律</strong>（AGENTS 铁律：重连/重试计时器必须按职责独立命名，防止互相清零）。第 11 课接 WiFi 时，你会有第四个：<code>lastRetry</code>。</p>
+<hr>
+<h2>✅ 验收 Checklist（全部打勾才算过关）</h2>
+<ul>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="0"> 接线核对：HC-05 VCC→5V、GND 共地、TXD→PA10、RXD→PA9（交叉），EN 悬空</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="1"> 一次编译上传无报错（<strong>烧录时拔掉 TX/RX 两根线</strong>，烧完插回）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="2"> 串口监视器看到 <code>L10 ready</code> 与每 2 秒一次的 <code>alive led=0</code></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="3"> 手机（或 Wokwi Serial Monitor）发 <code>1</code> → 灯亮回显 <code>echo: ON</code>；发 <code>0</code> 灭；发 <code>b</code> 进入呼吸</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="4"> <strong>拆雷实验 A（delay 三宗罪）</strong>：把心跳段临时包进 <code>delay(2000);</code>——记录：指令延迟多少秒、连发 10 条丢几条、心跳变成什么样。<strong>现象抄进笔记本，然后改回 millis 版</strong></li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="5"> <strong>拆雷实验 B（按键消抖）</strong>：快速连按 20 次，每次只翻转一次灯（第 2 课的旧账当面对清）</li>
+<li class="task-item"><input type="checkbox" class="task-cb" data-cb-idx="6"> 能向外行解释三句话：①delay 为什么会让蓝牙&quot;像断线&quot; ②消抖的时间戳原理 ③HC-05 是不是&quot;串口变无线&quot;</li>
+</ul>
+<p><strong>全部打勾 → 无线的第一根天线已经接上。进入第 11 课，把控制权从 App 搬到浏览器。</strong></p>
+<hr>
+<h2>🏆 课后挑战（10 分钟，做完再进下一课）</h2>
+<ol>
+<li><strong>遥控呼吸（必做）</strong>：新增指令 <code>s</code> = 停止呼吸并保持当前亮度（提示：记录 <code>brightness</code> 后关掉 <code>breathing</code>）。</li>
+<li><strong>状态回传（重点）</strong>：手机发 <code>?</code> 时回传 <code>state: ON/OFF breathing=0/1</code>——<strong>遥控系统的&quot;状态查询&quot;是标配</strong>。</li>
+<li><strong>双时间戳合并测试（选做）</strong>：把 <code>HEARTBEAT_MS</code> 改成 500、<code>STEP_MS</code> 改成 5，确认三组时间戳互不干扰——<strong>故意把它们写成同一个变量</strong>再试一次，看看会出什么鬼（这就是&quot;独立命名&quot;铁律的反证实验）。</li>
+<li><strong>AT 模式实操（真机，重点）</strong>：EN/KEY 接 3.3V 重新上电 → 串口监视器改 <strong>38400</strong> → 发 <code>AT+NAME?</code>、<code>AT+PIN?</code>、<code>AT+UART?</code>——记录模块的名称、密码、波特率。<strong>AT 指令是第 11 课 ESP8266 的预演</strong>（同样是&quot;发文本指令、收 OK 回应&quot;的对话模型）。</li>
+</ol>
+<hr>
+<h2>🐛 常见报错诊断（遇到怪现象先查这里）</h2>
+<table>
+<thead>
+<tr>
+<th>现象 / 报错关键词</th>
+<th>原因</th>
+<th>解决办法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>手机搜不到设备</td>
+<td>① HC-05 没上电 ② 已被别的手机连走</td>
+<td>查 STATE 灯（快闪=可配对）；关掉其他已配对设备的蓝牙</td>
+</tr>
+<tr>
+<td>配对成功但发指令没反应</td>
+<td>① TX/RX 没交叉 ② 波特率不一致（模块默认多为 9600 或 38400）</td>
+<td>核对接线；<code>Serial.begin(9600)</code> 或用 AT 改成 115200</td>
+</tr>
+<tr>
+<td>烧录失败、时好时坏</td>
+<td><strong>HC-05 占着 PA9/PA10</strong>（本课的账）</td>
+<td>烧录时拔掉 TX/RX 两根线</td>
+</tr>
+<tr>
+<td>指令偶尔丢失</td>
+<td>缓冲区溢出（罪状②）——检查是否还残留长 <code>delay</code></td>
+<td>用本课代码；用组件复现对照</td>
+</tr>
+<tr>
+<td>心跳有、指令无</td>
+<td>接收方向问题：模块 TX → PA10 那根线</td>
+<td>单查这一根</td>
+</tr>
+<tr>
+<td>灯自己开始呼吸/乱变</td>
+<td>串口监视器自动发送了字符，或有幽灵指令</td>
+<td>关掉自动发送；看 <code>echo:</code> 回显判断来源</td>
+</tr>
+<tr>
+<td>AT 模式发指令无回应</td>
+<td>① EN/KEY 没拉高就上电 ② 波特率应为 38400</td>
+<td>断电 → EN 接 3.3V → 上电 → 监视器改 38400</td>
+</tr>
+<tr>
+<td><code>delay(2000)</code> 改回去后一切&quot;其实也能用&quot;</td>
+<td>单发指令时延迟不明显</td>
+<td>用组件开&quot;自动连发&quot;对比，或连发 10 条数丢包——<strong>低频测试测不出并发问题</strong></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>🔜 下一课预告</h2>
+<p>蓝牙的射程只有 10 米，控制权还在屋里。<strong>第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯</strong>：接上 ESP8266，用 AT 指令让它连路由器，Blue Pill 起一个最小 Web 服务器——<strong>手机浏览器打开一个网址就能开关灯、看传感器读数</strong>。到时你会撞上本系列最经典的一次&quot;资源争夺&quot;：<strong>串口只有一对，打印口、蓝牙、WiFi 怎么分？</strong>（第 5 课埋的账，第 11 课给出最终方案——ESP 走 <code>Serial2</code>、日志留在 <code>PA9/PA10</code>，各归各位。）</p>
+<hr>
+<p><em>本课程系列：从点亮一盏灯，到设计一台会自己思考的机器。</em></p>
+
+<nav class="pager">
+  <a class="prev" href="09-SPI%E9%AB%98%E9%80%9F%E9%80%9A%E4%BF%A1%E4%B8%8ETFT%E5%BD%A9%E5%B1%8F.html"><span class="dir">← 上一课</span><span class="ttl">第 9 课：SPI 高速通信——TFT 彩屏刷起来</span></a>
+  <a class="home-btn" href="index.html">📚 课程总目录</a>
+  <a class="next" href="11-ESP8266%E4%B8%8EWeb%E6%9C%8D%E5%8A%A1%E5%99%A8.html"><span class="dir">下一课 →</span><span class="ttl">第 11 课：ESP8266 与 Web 服务器——手机浏览器控灯</span></a>
+</nav>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = 'stm32_tutorial_progress_v1';
+  var LESSON_KEY = "10";
+  var TOTAL = 7;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function saveStore(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {}
+  }
+
+  // 1. 代码块一键复制按钮（排除交互组件内部的 <pre>）
+  document.querySelectorAll('pre').forEach(function (pre) {
+    if (pre.closest('.wgt')) return;
+    var code = pre.querySelector('code');
+    if (!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制代码';
+    btn.addEventListener('click', function () {
+      var text = code.innerText || code.textContent || '';
+      function done() {
+        btn.textContent = '✓ 已复制';
+        btn.classList.add('copied');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 2. 验收 Checklist 持久化打勾与进度条
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input.task-cb'));
+  if (!boxes.length) return;
+
+  var store = loadStore();
+  var saved = Array.isArray(store[LESSON_KEY]) ? store[LESSON_KEY] : [];
+
+  var firstUl = boxes[0].closest('ul');
+  var barFill = null, barLabel = null;
+  if (firstUl && firstUl.parentNode) {
+    var wrap = document.createElement('div');
+    wrap.className = 'check-progress';
+    wrap.innerHTML = '<span>📋 本课验收进度</span><div class="check-bar-wrap"><div class="check-bar-fill"></div></div><strong class="check-count"></strong>';
+    firstUl.parentNode.insertBefore(wrap, firstUl);
+    barFill = wrap.querySelector('.check-bar-fill');
+    barLabel = wrap.querySelector('.check-count');
+  }
+
+  function refreshUI() {
+    var checkedIdx = [];
+    boxes.forEach(function (cb, i) {
+      var li = cb.closest('li.task-item');
+      if (cb.checked) {
+        checkedIdx.push(i);
+        if (li) li.classList.add('done');
+      } else if (li) {
+        li.classList.remove('done');
+      }
+    });
+    if (barFill && barLabel) {
+      var pct = Math.round((checkedIdx.length / boxes.length) * 100);
+      barFill.style.width = pct + '%';
+      barLabel.textContent = checkedIdx.length + ' / ' + boxes.length + (checkedIdx.length === boxes.length ? ' 🎉 已通关' : '');
+    }
+    var cur = loadStore();
+    cur[LESSON_KEY] = { checked: checkedIdx, total: TOTAL || boxes.length };
+    saveStore(cur);
+  }
+
+  var initChecked = Array.isArray(saved) ? saved : (saved && Array.isArray(saved.checked) ? saved.checked : []);
+  boxes.forEach(function (cb, i) {
+    if (initChecked.indexOf(i) !== -1) cb.checked = true;
+    cb.addEventListener('change', refreshUI);
+    var li = cb.closest('li.task-item');
+    if (li) {
+      li.addEventListener('click', function (e) {
+        if (e.target === cb || e.target.tagName === 'A' || e.target.tagName === 'CODE') return;
+        cb.checked = !cb.checked;
+        refreshUI();
+      });
+    }
+  });
+  refreshUI();
+})();
+</script>
+</body>
+</html>

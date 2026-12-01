@@ -1,0 +1,212 @@
+<!-- 组件：MQTT 发布订阅试验台 · 用于第 12 课 -->
+<div class="wgt wgt-mqtt" id="wg-mqtt">
+  <div class="wgt-head"><span>⚡ 交互实验：发布 / 订阅 / Topic 通配——数据是怎么"上云"的</span><span class="wgt-badge">发一条 stm32/temp，看谁会收到</span></div>
+  <div class="wgt-body">
+    <div class="wg-mqtt-ctl">
+      <button type="button" id="wg-mqtt-link" class="good">✔ 已连接 broker</button>
+      <label class="wg-mqtt-field"><span>Topic</span>
+        <select id="wg-mqtt-topic">
+          <option value="stm32/temp">stm32/temp（温度）</option>
+          <option value="stm32/alt">stm32/alt（海拔）</option>
+          <option value="home/living/led">home/living/led（开关）</option>
+        </select>
+      </label>
+      <label class="wg-mqtt-field"><span>载荷</span>
+        <input type="range" id="wg-mqtt-payload" min="0" max="100" value="25">
+        <b id="wg-mqtt-pv">25.3</b>
+      </label>
+      <label class="wg-mqtt-field"><span>QoS</span>
+        <select id="wg-mqtt-qos"><option>0</option><option>1</option><option>2</option></select>
+      </label>
+      <label class="wg-mqtt-field"><input type="checkbox" id="wg-mqtt-retain"> Retain</label>
+      <button type="button" id="wg-mqtt-pub" class="active">▶ 发布</button>
+      <button type="button" id="wg-mqtt-join" class="ghost">+ 新订阅者加入</button>
+    </div>
+
+    <div class="wg-mqtt-flow">
+      <!-- 发布者 -->
+      <div class="wg-mqtt-node">
+        <div class="wg-mqtt-name">发布者 · Blue Pill</div>
+        <div class="wg-mqtt-body">
+          <div class="wg-mqtt-chip" id="wg-mqtt-pubchip">待发布…</div>
+          <div class="wg-mqtt-sub">publish()</div>
+        </div>
+      </div>
+      <div class="wg-mqtt-arrow" id="wg-mqtt-a1">→</div>
+      <!-- Broker -->
+      <div class="wg-mqtt-node broker">
+        <div class="wg-mqtt-name">Broker（EMQX / 公共云）</div>
+        <div class="wg-mqtt-body">
+          <div class="wg-mqtt-topiclist" id="wg-mqtt-broker">订阅表：<br>（空）</div>
+          <div class="wg-mqtt-sub">按 Topic 分发，不关心你是谁</div>
+        </div>
+      </div>
+      <div class="wg-mqtt-arrow" id="wg-mqtt-a2">→</div>
+      <!-- 订阅者列 -->
+      <div class="wg-mqtt-subs" id="wg-mqtt-subs"></div>
+    </div>
+
+    <div class="wg-mqtt-verdict" id="wg-mqtt-verdict">MQTT 与 HTTP 的根本区别：HTTP 是"你去请求它"，MQTT 是"你只管发，谁订阅谁就会收到"——发布者和订阅者互相不知道对方存在。</div>
+
+    <p class="wgt-hint">三个概念用一次发布全讲完：<b>Topic</b> 是带层级的字符串地址（<code>/</code> 分层，和文件夹一样），订阅端用 <b><code>#</code></b>（多层）和 <b><code>+</code></b>（单层）通配——所以 <code>stm32/#</code> 能收到 <code>stm32/temp</code> 和 <code>stm32/alt</code>；<b>QoS</b> 是投递保险等级（0 发完不管、1 至少一次、2 恰好一次），越高越可靠也越费流量；<b>Retain</b> 让 broker 记住每个 Topic 的最后一条消息，<b>新订阅者一上线立刻补发</b>——仪表盘刷新就能看到"最近一次读数"而不用等设备下次上报。断线开关演示的是第 10 课的老朋友：重连必须用独立时间戳 <code>lastMqttRetry</code> 计时。</p>
+  </div>
+</div>
+<style>
+.wgt-mqtt .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-mqtt-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.wg-mqtt-field { display: flex; align-items: center; gap: 5px; font-size: .8em; color: var(--muted); }
+.wg-mqtt-field select, .wg-mqtt-field input[type=text] { font-size: .95em; padding: .25em .35em; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: #2d3748; }
+.wg-mqtt-field input[type=range] { width: 90px; accent-color: var(--accent); }
+.wg-mqtt-field input[type=checkbox] { accent-color: var(--accent); }
+.wg-mqtt-field b { min-width: 3em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wg-mqtt-flow { display: grid; grid-template-columns: 1fr 34px 1.2fr 34px 1.3fr; gap: 8px; align-items: stretch; }
+.wg-mqtt-node { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .6em .7em; display: flex; flex-direction: column; }
+.wg-mqtt-node.broker { background: #eef4fb; border-color: #bcd3e8; }
+.wg-mqtt-name { font-size: .8em; font-weight: 700; color: var(--accent); margin-bottom: .45em; }
+.wg-mqtt-body { flex: 1; display: flex; flex-direction: column; gap: .4em; justify-content: center; }
+.wg-mqtt-chip { background: #14212b; color: #8fd6bd; font-family: Consolas, monospace; font-size: .74em; padding: .4em .5em; border-radius: 6px; min-height: 2.4em; white-space: pre-line; line-height: 1.5; }
+.wg-mqtt-topiclist { background: #14212b; color: #ffe9a8; font-family: Consolas, monospace; font-size: .74em; padding: .4em .5em; border-radius: 6px; min-height: 4em; line-height: 1.55; }
+.wg-mqtt-sub { font-size: .7em; color: var(--muted); }
+.wg-mqtt-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.3em; transition: color .2s, transform .2s; }
+.wg-mqtt-arrow.hot { color: var(--accent); transform: scale(1.35); }
+.wg-mqtt-subs { display: flex; flex-direction: column; gap: 8px; }
+.wg-mqtt-sub-card { background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .5em .65em; font-size: .78em; }
+.wg-mqtt-sub-card.new { border-style: dashed; opacity: .75; }
+.wg-mqtt-sub-head { display: flex; justify-content: space-between; gap: 6px; margin-bottom: .3em; }
+.wg-mqtt-sub-head b { color: var(--accent); }
+.wg-mqtt-sub-head span { color: var(--muted); font-family: Consolas, monospace; }
+.wg-mqtt-msg { background: #14212b; color: #8fd6bd; font-family: Consolas, monospace; font-size: .92em; padding: .35em .5em; border-radius: 6px; min-height: 1.8em; }
+.wg-mqtt-msg.none { color: #5f7484; }
+.wg-mqtt-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #e8f4ee; color: #0b6e4f; }
+.wg-mqtt-verdict.bad { background: #fdeee9; color: #c0392b; }
+@media (max-width: 720px) { .wg-mqtt-flow { grid-template-columns: 1fr; } .wg-mqtt-arrow { transform: rotate(90deg); } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-mqtt');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var linkBtn = document.getElementById('wg-mqtt-link');
+  var topicSel = document.getElementById('wg-mqtt-topic');
+  var payloadIn = document.getElementById('wg-mqtt-payload');
+  var pvEl = document.getElementById('wg-mqtt-pv');
+  var qosSel = document.getElementById('wg-mqtt-qos');
+  var retainChk = document.getElementById('wg-mqtt-retain');
+  var pubBtn = document.getElementById('wg-mqtt-pub');
+  var joinBtn = document.getElementById('wg-mqtt-join');
+  var pubChip = document.getElementById('wg-mqtt-pubchip');
+  var brokerEl = document.getElementById('wg-mqtt-broker');
+  var subsEl = document.getElementById('wg-mqtt-subs');
+  var a1 = document.getElementById('wg-mqtt-a1');
+  var a2 = document.getElementById('wg-mqtt-a2');
+  var verdict = document.getElementById('wg-mqtt-verdict');
+
+  var connected = true;
+  var retained = {};                      // topic -> 最后一条 Retain 消息
+  var subs = [
+    { name: '手机仪表盘', filter: 'stm32/#', msg: '（还没收到）', fresh: false },
+    { name: '网页开关', filter: 'home/+/led', msg: '（还没收到）', fresh: false }
+  ];
+  var subSeq = 0;
+
+  function payloadText() {
+    var v = parseInt(payloadIn.value, 10);
+    if (topicSel.value.indexOf('led') >= 0) return v >= 50 ? 'ON' : 'OFF';
+    return (v / 10).toFixed(1);
+  }
+
+  function match(filter, topic) {
+    var f = filter.split('/'), t = topic.split('/');
+    for (var i = 0; i < f.length; i++) {
+      if (f[i] === '#') return true;
+      if (i >= t.length) return false;
+      if (f[i] !== '+' && f[i] !== t[i]) return false;
+    }
+    return f.length === t.length;
+  }
+
+  function renderSubs() {
+    var html = '';
+    subs.forEach(function (s) {
+      html += '<div class="wg-mqtt-sub-card' + (s.fresh ? ' new' : '') + '">' +
+        '<div class="wg-mqtt-sub-head"><b>' + s.name + '</b><span>sub: ' + s.filter + '</span></div>' +
+        '<div class="wg-mqtt-msg' + (s.msg.indexOf('（') === 0 ? ' none' : '') + '">' + s.msg + '</div></div>';
+    });
+    subsEl.innerHTML = html;
+    var subsLine = subs.map(function (s) { return s.filter; }).join('<br>') || '（空）';
+    brokerEl.innerHTML = '订阅表：<br>' + subsLine;
+  }
+
+  function flash(el) {
+    el.classList.add('hot');
+    setTimeout(function () { el.classList.remove('hot'); }, 350);
+  }
+
+  function publish() {
+    if (!connected) {
+      verdict.className = 'wg-mqtt-verdict bad';
+      verdict.textContent = '未连接 broker：发布直接失败（离线时的消息策略见课后挑战）。重连要用独立时间戳 lastMqttRetry 计时——第 10 课的纪律。';
+      return;
+    }
+    var topic = topicSel.value;
+    var msg = payloadText();
+    var qos = qosSel.value;
+    pubChip.textContent = topic + '\n→ ' + msg + '  (QoS' + qos + ')';
+    flash(a1);
+    setTimeout(function () {
+      flash(a2);
+      var hit = 0;
+      subs.forEach(function (s) {
+        if (match(s.filter, topic)) {
+          s.msg = topic + ' = ' + msg;
+          hit++;
+        }
+      });
+      if (retainChk.checked) retained[topic] = msg;
+      renderSubs();
+      verdict.className = 'wg-mqtt-verdict';
+      verdict.textContent = '发布 ' + topic + ' = ' + msg + '：命中 ' + hit + ' 个订阅者' +
+        (retainChk.checked ? '，并已 Retain（新订阅者上线即补发）' : '') +
+        '——broker 只按 Topic 分发，发布者与订阅者互不相识。';
+    }, 320);
+  }
+
+  pubBtn.addEventListener('click', publish);
+  payloadIn.addEventListener('input', function () { pvEl.textContent = payloadText(); });
+  topicSel.addEventListener('change', function () { pvEl.textContent = payloadText(); });
+
+  linkBtn.addEventListener('click', function () {
+    connected = !connected;
+    linkBtn.textContent = connected ? '✔ 已连接 broker' : '✖ 连接断开';
+    linkBtn.className = connected ? 'good' : 'bad';
+    if (!connected) {
+      verdict.className = 'wg-mqtt-verdict bad';
+      verdict.textContent = '断线中：发布会失败。真机代码里要启动 lastMqttRetry 独立计时重连（不能和 WiFi 重连共用一个时间戳！）。';
+    } else {
+      verdict.className = 'wg-mqtt-verdict';
+      verdict.textContent = '连接恢复。点「新订阅者加入」看看 Retain 的魔力。';
+    }
+  });
+
+  joinBtn.addEventListener('click', function () {
+    subSeq++;
+    var fresh = { name: '新仪表盘 #' + subSeq, filter: 'stm32/#', msg: '（还没收到）', fresh: true };
+    // Retain：上线立刻补发该前缀下每个 Topic 的最后一条
+    var got = false;
+    Object.keys(retained).forEach(function (t) {
+      if (match(fresh.filter, t)) { fresh.msg = t + ' = ' + retained[t] + ' (retain)'; got = true; }
+    });
+    if (!got && !retainChk.checked) fresh.msg = '（空空如也——没 Retain 就只能等下次上报）';
+    subs.push(fresh);
+    renderSubs();
+    verdict.className = 'wg-mqtt-verdict' + (got ? '' : ' bad');
+    verdict.textContent = got
+      ? '新订阅者一上线就拿到了 Retain 的历史值——仪表盘刷新即显"最近读数"，这就是 Retain 的用途。'
+      : '新订阅者两手空空：没开 Retain，broker 不记旧账，只能干等设备下一次上报。';
+    setTimeout(function () { fresh.fresh = false; renderSubs(); }, 4000);
+  });
+
+  renderSubs();
+})();
+</script>

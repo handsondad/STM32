@@ -1,0 +1,191 @@
+<!-- 组件：ESP8266 AT 指令与请求链路 · 用于第 11 课 -->
+<div class="wgt wgt-esp" id="wg-esp">
+  <div class="wgt-head"><span>⚡ 交互实验：AT 握手 → 手机浏览器点一下 → 灯亮（完整链路）</span><span class="wgt-badge">先跑 AT 序列，再用右边的"手机"点灯</span></div>
+  <div class="wgt-body">
+    <div class="wg-esp-ctl">
+      <button type="button" id="wg-esp-run" class="active">▶ 执行 AT 握手序列</button>
+      <button type="button" id="wg-esp-share" class="bad">✖ 调试打印与 AT 挤同一串口</button>
+      <button type="button" id="wg-esp-reset" class="ghost">↺ 重置</button>
+    </div>
+
+    <div class="wg-esp-main">
+      <!-- 终端 -->
+      <div class="wg-esp-term">
+        <div class="wg-esp-termhead">Serial2（PA2/PA3 ↔ ESP8266）· 115200</div>
+        <div id="wg-esp-log"><div class="wg-esp-idle">点「执行 AT 握手序列」开始…</div></div>
+      </div>
+
+      <!-- 手机浏览器 -->
+      <div class="wg-esp-phone">
+        <div class="wg-esp-bar"><span id="wg-esp-url">http://192.168.4.1/</span></div>
+        <div class="wg-esp-page">
+          <div class="wg-esp-title">Blue Pill Web 控灯</div>
+          <div class="wg-esp-led" id="wg-esp-led"></div>
+          <div class="wg-esp-state" id="wg-esp-state">LED = OFF</div>
+          <div class="wg-esp-btns">
+            <button type="button" id="wg-esp-on">打开 LED</button>
+            <button type="button" id="wg-esp-off">关闭 LED</button>
+            <button type="button" id="wg-esp-refresh">刷新页面</button>
+          </div>
+          <div class="wg-esp-note">这就是普通网页——服务器跑在 Blue Pill 上</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wg-esp-verdict" id="wg-esp-verdict">还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。</div>
+
+    <p class="wgt-hint">链路一共五段：<b>手机点按钮 → 浏览器发 HTTP GET → ESP8266 收下并通过串口吐出 <code>+IPD,1,10:GET /led=1</code> → Blue Pill 解析这行字 → 改写 PA8</b>。注意两件事：① AT 握手里 <code>AT+CIPSERVER=1,80</code> 让 ESP 变成 80 端口的 TCP 服务器，浏览器的请求才有人收；② 调试打印若和 AT 响应挤在同一对串口上，<b>你的 println 会插进 AT 回复中间把 <code>OK</code> 打断</b>——解析直接发疯。所以本课的取舍是：<b>ESP 走 Serial2（PA2/PA3），调试走 Serial1（PA9/PA10）</b>，第 5 课挑战 3 的伏笔在这里兑现。Wokwi 的 <code>board-esp-01</code> 元件自带 ESP-AT 固件，<b>AT 握手这一半可在仿真里完整复现</b>；后半段"手机连它自建的热点"在免费版 Wokwi 里没有对应设备，请到真机验证。</p>
+  </div>
+</div>
+<style>
+.wgt-esp .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-esp-ctl { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-esp-ctl button { font-size: .84em; padding: .45em .8em; }
+.wg-esp-main { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.wg-esp-term { background: #14212b; border-radius: 8px; padding: .5em .7em; font-family: Consolas, "Courier New", monospace; font-size: .76em; color: #8fd6bd; min-height: 280px; display: flex; flex-direction: column; }
+.wg-esp-termhead { color: #9fb6c4; border-bottom: 1px solid #2a3140; padding-bottom: .4em; margin-bottom: .4em; }
+#wg-esp-log { flex: 1; overflow: hidden; line-height: 1.6; }
+.wg-esp-idle { color: #5f7484; }
+.wg-esp-tx { color: #ffe9a8; }
+.wg-esp-rx { color: #8fd6bd; }
+.wg-esp-bad { color: #ff7675; }
+.wg-esp-dim { color: #5f7484; }
+.wg-esp-phone { background: #f2f4f7; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.wg-esp-bar { background: #e4e8ee; padding: .45em .6em; font-family: Consolas, monospace; font-size: .74em; color: #445; border-bottom: 1px solid var(--border); }
+.wg-esp-page { flex: 1; padding: 1em .8em; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .55em; }
+.wg-esp-title { font-weight: 700; color: var(--accent); font-size: .95em; }
+.wg-esp-led { width: 42px; height: 42px; border-radius: 50%; background: #c9d2dd; border: 4px solid #9aa7b6; transition: all .15s; }
+.wg-esp-led.on { background: #ffd36b; border-color: #e6a700; box-shadow: 0 0 18px rgba(255,211,107,.9); }
+.wg-esp-state { font-size: .85em; color: #445; font-family: Consolas, monospace; }
+.wg-esp-btns { display: flex; gap: .45em; flex-wrap: wrap; justify-content: center; }
+.wg-esp-btns button { font-size: .8em; padding: .4em .7em; }
+.wg-esp-note { font-size: .7em; color: var(--muted); margin-top: auto; }
+.wg-esp-verdict { margin-top: 12px; padding: .6em .9em; border-radius: 8px; font-size: .88em; font-weight: 600; background: #fdeee9; color: #c0392b; }
+.wg-esp-verdict.good { background: #e8f4ee; color: #0b6e4f; }
+@media (max-width: 640px) { .wg-esp-main { grid-template-columns: 1fr; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-esp');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  var runBtn = document.getElementById('wg-esp-run');
+  var shareBtn = document.getElementById('wg-esp-share');
+  var resetBtn = document.getElementById('wg-esp-reset');
+  var logEl = document.getElementById('wg-esp-log');
+  var verdictEl = document.getElementById('wg-esp-verdict');
+  var ledEl = document.getElementById('wg-esp-led');
+  var stateEl = document.getElementById('wg-esp-state');
+  var onBtn = document.getElementById('wg-esp-on');
+  var offBtn = document.getElementById('wg-esp-off');
+  var refreshBtn = document.getElementById('wg-esp-refresh');
+
+  var shared = false;         // 调试打印与 AT 挤同串口（反例）
+  var online = false;         // AT 序列跑完
+  var ledOn = false;
+  var busy = false;
+
+  function log(text, cls) {
+    var idle = logEl.querySelector('.wg-esp-idle');
+    if (idle) idle.remove();
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    logEl.appendChild(d);
+    while (logEl.children.length > 12) logEl.removeChild(logEl.firstChild);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var SEQ = [
+    ['>> AT', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CWMODE=2        (AP 模式)', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CWSAP="BluePill","12345678",5,3', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CIPMUX=1        (允许多连接)', 'tx'],
+    ['<< OK', 'rx'],
+    ['>> AT+CIPSERVER=1,80  (开 80 端口 HTTP)', 'tx'],
+    ['<< OK', 'rx'],
+    ['<< WIFI CONNECTED      (手机已连上)', 'rx'],
+    ['>> ready: 串口日志改走 Serial1，AT 走 Serial2', 'dim']
+  ];
+
+  function runSeq() {
+    if (busy) return;
+    busy = true;
+    runBtn.textContent = '握手中…';
+    logEl.innerHTML = '';
+    var i = 0;
+    (function step() {
+      if (i >= SEQ.length) {
+        busy = false;
+        online = true;
+        runBtn.textContent = '✔ AT 握手完成';
+        verdictEl.className = 'wg-esp-verdict good';
+        verdictEl.textContent = '链路五段全部打通：手机的每一次点击都会变成一行 +IPD 字节流进 Blue Pill。现在点右边的按钮试试。';
+        return;
+      }
+      var item = SEQ[i++];
+      if (shared && item[1] === 'rx') {
+        log('debug>> 电压=3.30V  ' + item[0], 'wg-esp-bad');   // 打印插进 AT 回复中间
+      }
+      log(item[0], 'wg-esp-' + item[1]);
+      setTimeout(step, 260);
+    })();
+  }
+
+  function request(path) {
+    if (!online) {
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。';
+      return;
+    }
+    if (shared) {
+      log('debug>> 正在采样…(打印插队)', 'wg-esp-bad');
+      log('+IPD,0,14:GET ' + path + ' HTTP/1.1', 'wg-esp-bad');
+      log('OK  ← 被 println 截断的回复，解析失败', 'wg-esp-bad');
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '挤在同一串口：调试打印插进 AT/IPD 字节流里，Blue Pill 解析到脏数据——灯没反应。这就是"串口取舍"的反例。';
+      return;
+    }
+    log('+IPD,0,14:GET ' + path + ' HTTP/1.1', 'wg-esp-rx');
+    if (path.indexOf('led=1') >= 0) ledOn = true;
+    if (path.indexOf('led=0') >= 0) ledOn = false;
+    if (path === '/') { /* 刷新：状态不变 */ }
+    ledEl.className = 'wg-esp-led' + (ledOn ? ' on' : '');
+    stateEl.textContent = 'LED = ' + (ledOn ? 'ON' : 'OFF');
+    log('>> digitalWrite(PA8, ' + (ledOn ? 'HIGH' : 'LOW') + ')', 'wg-esp-tx');
+    log('>> HTTP/1.1 200 OK  (响应原路返回)', 'wg-esp-tx');
+    verdictEl.className = 'wg-esp-verdict good';
+    verdictEl.textContent = '请求 ' + path + ' 已处理：ESP 只是搬运工，真正的服务器是 Blue Pill 上你写的那几十行代码。';
+  }
+
+  runBtn.addEventListener('click', runSeq);
+  shareBtn.addEventListener('click', function () {
+    shared = !shared;
+    shareBtn.textContent = shared ? '✖ 调试打印与 AT 挤同一串口' : '✔ 调试走 Serial1，AT 走 Serial2';
+    shareBtn.className = shared ? 'bad' : 'good';
+    if (shared) {
+      verdictEl.className = 'wg-esp-verdict';
+      verdictEl.textContent = '反例模式：调试打印会插进 AT 回复中间——握手和请求都可能被脏数据打断（点按钮看现场）。';
+    } else {
+      verdictEl.className = online ? 'wg-esp-verdict good' : 'wg-esp-verdict';
+      verdictEl.textContent = online ? '两条串口各干各的：AT 响应干净、日志随便打——这就是本课的最终方案。' : '已切回正确方案：先跑 AT 握手。';
+    }
+  });
+  resetBtn.addEventListener('click', function () {
+    online = false; ledOn = false; busy = false;
+    runBtn.textContent = '▶ 执行 AT 握手序列';
+    ledEl.className = 'wg-esp-led';
+    stateEl.textContent = 'LED = OFF';
+    logEl.innerHTML = '<div class="wg-esp-idle">点「执行 AT 握手序列」开始…</div>';
+    verdictEl.className = 'wg-esp-verdict';
+    verdictEl.textContent = '还没握手：AT 序列没跑之前，ESP 只是一块砖，手机连不上它建的 Wi-Fi。';
+  });
+  onBtn.addEventListener('click', function () { request('/led=1'); });
+  offBtn.addEventListener('click', function () { request('/led=0'); });
+  refreshBtn.addEventListener('click', function () { request('/'); });
+})();
+</script>

@@ -1,0 +1,179 @@
+<!-- 组件：40 针引脚真相表 · 用于第 6 课 -->
+<div class="wgt wgt-pinmap" id="wg-pinmap">
+  <div class="wgt-head"><span>⚡ 交互实验：Blue Pill 40 针真相表（点任意引脚看它的脾气）</span><span class="wgt-badge">前面五课埋的雷，全在这张表里</span></div>
+  <div class="wgt-body">
+    <div class="wg-pin-filters" id="wg-pin-filters">
+      <button type="button" class="active" data-f="all">全部</button>
+      <button type="button" data-f="pwm">PWM 定时器</button>
+      <button type="button" data-f="adc">ADC 模拟</button>
+      <button type="button" data-f="uart">串口</button>
+      <button type="button" data-f="bus">I2C / SPI</button>
+      <button type="button" data-f="danger">危险 / 特殊</button>
+    </div>
+
+    <div class="wg-pin-boards">
+      <div class="wg-pin-col" id="wg-pin-left"></div>
+      <div class="wg-pin-core" aria-hidden="true">
+        <div class="wg-pin-chip">STM32<br>F103C8T6</div>
+        <div class="wg-pin-legend">
+          <span><i class="d-pwm"></i>PWM</span>
+          <span><i class="d-adc"></i>ADC</span>
+          <span><i class="d-uart"></i>串口</span>
+          <span><i class="d-bus"></i>总线</span>
+          <span><i class="d-danger"></i>特殊</span>
+        </div>
+      </div>
+      <div class="wg-pin-col" id="wg-pin-right"></div>
+    </div>
+
+    <div class="wg-pin-detail" id="wg-pin-detail">点上面任意一个引脚：看它的复用功能、默认状态，以及它是第几课埋的雷。</div>
+
+    <p class="wgt-hint">这张表就是第 6 课要交付的<b>引脚真相</b>：同一颗引脚往往身兼数职（复用功能），而<b>默认状态</b>决定了你能不能直接用它——<code>PA15/PB3/PB4</code> 出厂被 JTAG 占着，<code>PA13/PA14</code> 是 SWD 烧录线（拔了就烧不进程序），<code>PC13</code> 只有 3mA 还是低电平点亮。<b>接任何模块前先来这张表点一遍</b>，能省掉一整晚的排查。表中 PWM 列出的是默认引出的定时器通道，标「需重映射」的要在代码里显式改。</p>
+  </div>
+</div>
+<style>
+.wgt-pinmap .wgt-badge { font-weight: 400; font-size: .8em; color: var(--muted); }
+.wg-pin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.wg-pin-filters button { font-size: .82em; padding: .4em .8em; }
+.wg-pin-boards { display: grid; grid-template-columns: 1fr 150px 1fr; gap: 12px; align-items: center; }
+.wg-pin-col { display: flex; flex-direction: column; gap: 4px; }
+.wg-pin { display: flex; align-items: center; gap: 8px; padding: .28em .5em; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: .8em; cursor: pointer; transition: opacity .15s, border-color .15s; font-family: Consolas, monospace; width: 100%; text-align: left; color: #2d3748; }
+.wg-pin:hover { border-color: var(--accent); }
+.wg-pin.dim { opacity: .22; }
+.wg-pin.hit { border-color: var(--accent); background: var(--accent-soft); }
+.wg-pin i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; background: #cbd5e1; }
+.wg-pin i.d-pwm { background: #27ae60; }
+.wg-pin i.d-adc { background: #e67e22; }
+.wg-pin i.d-uart { background: #2980b9; }
+.wg-pin i.d-bus { background: #8e44ad; }
+.wg-pin i.d-danger { background: #e74c3c; }
+.wg-pin b { margin-left: auto; font-weight: 400; color: var(--muted); font-size: .92em; }
+.wg-pin-core { text-align: center; }
+.wg-pin-chip { background: #1c1c22; color: #c9ccd1; border-radius: 6px; padding: 1.1em .4em; font-size: .82em; line-height: 1.6; letter-spacing: .04em; }
+.wg-pin-legend { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: .74em; color: var(--muted); align-items: center; }
+.wg-pin-legend span { display: flex; align-items: center; gap: 5px; }
+.wg-pin-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.wg-pin-legend .d-pwm { background: #27ae60; }
+.wg-pin-legend .d-adc { background: #e67e22; }
+.wg-pin-legend .d-uart { background: #2980b9; }
+.wg-pin-legend .d-bus { background: #8e44ad; }
+.wg-pin-legend .d-danger { background: #e74c3c; }
+.wg-pin-detail { margin-top: 14px; background: #f7f8fa; border: 1px solid var(--border); border-radius: 10px; padding: .7em .9em; font-size: .88em; line-height: 1.75; min-height: 4.6em; }
+.wg-pin-detail b { color: var(--accent); }
+@media (max-width: 640px) { .wg-pin-boards { grid-template-columns: 1fr; } .wg-pin-core { order: -1; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('wg-pinmap');
+  if (!root || root.dataset.bound) return;
+  root.dataset.bound = '1';
+
+  // tags: pwm / adc / uart / bus / danger ｜ pwmR = 需重映射
+  var LEFT = [
+    ['PB12', ['gpio'], '普通 IO。第 2 课按键就接在它上面（INPUT_PULLUP，按下读 LOW）。'],
+    ['PB13', ['gpio'], '普通 IO，带 SPI2 复用。'],
+    ['PB14', ['gpio'], '普通 IO，带 SPI2 复用。'],
+    ['PB15', ['gpio', 'bus'], '普通 IO，也是 SPI2 的 MOSI（第 9 课 SPI 预告）。'],
+    ['PA8', ['pwm', 'uart'], 'TIM1_CH1，**第 2/3/4 课的外接 LED 就在这**：能 PWM、能开漏。USART1 的时钟也复用在此。'],
+    ['PA9', ['uart'], 'USART1_TX：串口打印 + 第 1 课串口烧录的发送脚（第 10 课接蓝牙时它会很忙）。'],
+    ['PA10', ['uart'], 'USART1_RX：串口接收 + 串口烧录的接收脚。'],
+    ['PA11', ['danger'], 'GPIO，但它是 **USB 的 D−**（板载 micro-USB 接这两脚）。用 USB 时不能当普通 IO。'],
+    ['PA12', ['danger'], 'GPIO，**USB 的 D+**。同上，用 USB 时被占用。'],
+    ['PA15', ['danger', 'pwm'], '默认被 **JTAG（JTDO）** 占用，普通 `digitalRead` 读不到（第 2 课挑战 2 埋的雷）。释放后可当 GPIO / TIM2_CH1（需重映射）。'],
+    ['PB3', ['danger', 'pwm'], '默认被 **JTAG（JTDO/SWO）** 占用。释放后可当 GPIO / TIM2_CH2（需重映射）。'],
+    ['PB4', ['danger', 'pwm'], '默认被 **JTAG（NJTRST）** 占用。释放后可当 GPIO / TIM3_CH1（需重映射）。'],
+    ['PB5', ['gpio', 'pwm'], '普通 IO，TIM3_CH2（需重映射）。'],
+    ['PB6', ['bus', 'pwm'], '**I2C1_SCL**（第 7 课起的默认时钟线，需外接 4.7kΩ 上拉）；TIM4_CH1 可 PWM。'],
+    ['PB7', ['bus', 'pwm'], '**I2C1_SDA**（第 7 课起的默认数据线）；TIM4_CH2 可 PWM。'],
+    ['PB8', ['pwm', 'bus'], 'TIM4_CH3 可 PWM；也是 I2C1 重映射后的 SCL。'],
+    ['PB9', ['pwm', 'bus'], 'TIM4_CH4 可 PWM；也是 I2C1 重映射后的 SDA。'],
+    ['5V', ['danger'], '**电源脚**：与 USB 5V 直连、无保护——**严禁 USB 与外部供电同时接入**（第 1 课铁律）。'],
+    ['GND', ['danger'], '地。**一切通讯的公共 0V 基准**（第 5 课你已经领教过没共地的下场）。'],
+    ['3.3V', ['danger'], '板载 LDO 输出，**只有约 300mA**：够传感器用，别拿它带马达/继电器。']
+  ];
+  var RIGHT = [
+    ['VBAT', ['danger'], '备用电池输入脚。普通用法直接接 3.3V 或悬空（视板子设计），别接 5V。'],
+    ['PC13', ['danger'], '板载 LED：**低电平点亮、驱动仅约 3mA**——第 1 课"灯为什么那么暗"的谜底（灌电流 + 弱驱动）。'],
+    ['PC14', ['danger'], 'LSE 32.768kHz 晶振脚，**尽量别当普通输出**（第 1 课现象，第 6 课回收）。'],
+    ['PC15', ['danger'], 'LSE 32.768kHz 晶振脚，同上。'],
+    ['PA0', ['adc', 'pwm'], '**ADC1_IN0**：第 4 课电位器接这。模拟脚**不耐受 5V**；TIM2_CH1 可 PWM。'],
+    ['PA1', ['adc', 'pwm'], 'ADC1_IN1；TIM2_CH2 可 PWM。模拟脚不耐受 5V。'],
+    ['PA2', ['adc', 'pwm', 'uart'], 'ADC1_IN2；TIM2_CH3；**USART2_TX**（第 10 课蓝牙搬家到这里）。'],
+    ['PA3', ['adc', 'pwm', 'uart'], 'ADC1_IN3；TIM2_CH4；**USART2_RX**（第 10 课蓝牙）。'],
+    ['PA4', ['adc', 'bus'], 'ADC1_IN4；也是 SPI1 的 NSS 片选。'],
+    ['PA5', ['adc', 'bus'], 'ADC1_IN5；**SPI1_SCK**（第 9 课）。'],
+    ['PA6', ['adc', 'bus', 'pwm'], 'ADC1_IN6；SPI1_MISO；TIM3_CH1 可 PWM。'],
+    ['PA7', ['adc', 'bus', 'pwm'], 'ADC1_IN7；SPI1_MOSI；TIM3_CH2 可 PWM。'],
+    ['PB0', ['adc', 'pwm'], 'ADC1_IN8；TIM3_CH3 可 PWM（TIM1_CH2N 也可）。'],
+    ['PB1', ['adc', 'pwm'], 'ADC1_IN9；TIM3_CH4 可 PWM（TIM1_CH3N 也可）。'],
+    ['PB10', ['uart', 'bus'], '**USART3_TX**（第 11 课 ESP8266 走这里）；同时是 I2C2_SCL——**二选一**。'],
+    ['PB11', ['uart', 'bus'], '**USART3_RX**（第 11 课）；同时是 I2C2_SDA——**二选一**。'],
+    ['NRST', ['danger'], '复位脚。外接复位按键/电平复位用，正常运行别乱拉低。'],
+    ['3.3V', ['danger'], '3.3V 输出（另一处引出）。'],
+    ['GND', ['danger'], '地。'],
+    ['GND', ['danger'], '地（共三处地，随便挑最近的用）。']
+  ];
+
+  var leftBox = document.getElementById('wg-pin-left');
+  var rightBox = document.getElementById('wg-pin-right');
+  var detailEl = document.getElementById('wg-pin-detail');
+  var filterBox = document.getElementById('wg-pin-filters');
+
+  function tagsOf(p) { return p[1]; }
+  function dotClass(p) {
+    var t = tagsOf(p);
+    if (t.indexOf('danger') >= 0) return 'd-danger';
+    if (t.indexOf('pwm') >= 0) return 'd-pwm';
+    if (t.indexOf('adc') >= 0) return 'd-adc';
+    if (t.indexOf('uart') >= 0) return 'd-uart';
+    if (t.indexOf('bus') >= 0) return 'd-bus';
+    return '';
+  }
+
+  function makeCol(box, list) {
+    list.forEach(function (p) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'wg-pin';
+      el.innerHTML = '<i class="' + dotClass(p) + '"></i>' + p[0] + '<b>' + shortTag(p) + '</b>';
+      el.addEventListener('click', function () {
+        var note = p[2].replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+        detailEl.innerHTML = '<b>' + p[0] + '</b> —— ' + note;
+        Array.prototype.forEach.call(document.querySelectorAll('.wg-pin'), function (n) { n.classList.remove('hit'); });
+        el.classList.add('hit');
+      });
+      box.appendChild(el);
+    });
+  }
+  function shortTag(p) {
+    var t = tagsOf(p);
+    if (t.indexOf('danger') >= 0) return '特殊';
+    if (t.indexOf('pwm') >= 0) return 'PWM';
+    if (t.indexOf('adc') >= 0) return 'ADC';
+    if (t.indexOf('uart') >= 0) return '串口';
+    if (t.indexOf('bus') >= 0) return '总线';
+    return 'IO';
+  }
+
+  makeCol(leftBox, LEFT);
+  makeCol(rightBox, RIGHT);
+
+  filterBox.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var f = btn.getAttribute('data-f');
+    Array.prototype.forEach.call(filterBox.querySelectorAll('button'), function (b) { b.className = ''; });
+    btn.className = 'active';
+    Array.prototype.forEach.call(document.querySelectorAll('.wg-pin'), function (n, i) {
+      var all = LEFT.concat(RIGHT);
+      var t = all[i][1];
+      var show = (f === 'all') || t.indexOf(f) >= 0;
+      n.classList.toggle('dim', !show);
+      n.classList.toggle('hit', false);
+    });
+    detailEl.innerHTML = (f === 'all')
+      ? '全部引脚已显示。点任意一个引脚看它的复用功能与默认状态。'
+      : '已高亮 <b>' + btn.textContent + '</b> 相关的引脚——这就是第 6 课要交付给你的分类真相表。';
+  });
+})();
+</script>
